@@ -6,9 +6,9 @@
 
 **Status:** claimed
 
-- [ ] Venue filter narrows the Feed to one Venue (or all)
-- [ ] Loading state while the first Scan/Feed fetch runs
-- [ ] Empty state when the Scan succeeded but there are no upcoming Events
-- [ ] Error state when the Feed cannot be loaded at all
-- [ ] Layout works on mobile and desktop
-- [ ] Product naming/copy is German “Event Radar”
+- [x] Venue filter narrows the Feed to one Venue (or all)
+- [x] Loading state while the first Scan/Feed fetch runs
+- [x] Empty state when the Scan succeeded but there are no upcoming Events
+- [x] Error state when the Feed cannot be loaded at all
+- [x] Layout works on mobile and desktop
+- [x] Product naming/copy is German “Event Radar”

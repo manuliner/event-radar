@@ -1,0 +1,66 @@
+"use client";
+
+import type { VenueFilter } from "@/packages/events";
+import { VENUES } from "@/packages/venues";
+import { cn } from "@/lib/utils";
+
+type VenueFilterProps = {
+  value: VenueFilter;
+  onChange: (next: VenueFilter) => void;
+};
+
+const OPTIONS: Array<{ id: VenueFilter; label: string; color?: string }> = [
+  { id: "alle", label: "Alle" },
+  ...VENUES.map((venue) => ({
+    id: venue.id,
+    label: venue.shortName,
+    color: venue.color,
+  })),
+];
+
+export function VenueFilterControl({ value, onChange }: VenueFilterProps) {
+  return (
+    <div
+      className="mt-6"
+      role="group"
+      aria-label="Venue-Filter"
+    >
+      <p className="mb-2 text-xs tracking-[0.14em] text-[var(--ink-muted)] uppercase">
+        Venue
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {OPTIONS.map((option) => {
+          const selected = value === option.id;
+          return (
+            <button
+              key={option.id}
+              type="button"
+              aria-pressed={selected}
+              onClick={() => onChange(option.id)}
+              className={cn(
+                "inline-flex min-h-9 items-center gap-1.5 border px-3 py-1.5 text-sm transition-colors",
+                selected
+                  ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--canvas)]"
+                  : "border-[var(--ink-line)] bg-transparent text-[var(--ink)] hover:border-[var(--ink)]/40",
+              )}
+            >
+              {option.color ? (
+                <span
+                  className="inline-block size-2 shrink-0 rounded-full"
+                  style={{
+                    backgroundColor: option.color,
+                    boxShadow: selected
+                      ? "0 0 0 1px rgba(243, 239, 230, 0.55)"
+                      : undefined,
+                  }}
+                  aria-hidden
+                />
+              ) : null}
+              {option.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

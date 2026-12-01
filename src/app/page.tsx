@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { FeedList } from "@/components/feed-list";
+import { FeedErrorState, FeedLoadingState } from "@/components/feed-states";
+import { FeedPanel } from "@/components/feed-panel";
 import { RefreshControl } from "@/components/refresh-control";
 import { ScanStatus } from "@/components/scan-status";
 import { getEvents } from "@/lib/store";
@@ -35,13 +36,7 @@ export default function Home() {
           className="animate-[fade-rise_0.8s_ease-out_0.12s_both]"
           aria-label="Event-Feed"
         >
-          <Suspense
-            fallback={
-              <p className="mt-10 text-base text-[var(--ink-muted)]">
-                Feed wird geladen…
-              </p>
-            }
-          >
+          <Suspense fallback={<FeedLoadingState />}>
             <FeedSection />
           </Suspense>
         </section>
@@ -79,13 +74,7 @@ async function FeedSection() {
     <>
       <RefreshControl scannedLabel={scannedLabel} />
       <ScanStatus statuses={statuses} />
-      {error ? (
-        <p className="mt-10 text-base text-[var(--signal)]" role="alert">
-          Feed konnte nicht geladen werden: {error}
-        </p>
-      ) : (
-        <FeedList events={events} />
-      )}
+      {error ? <FeedErrorState detail={error} /> : <FeedPanel events={events} />}
     </>
   );
 }
