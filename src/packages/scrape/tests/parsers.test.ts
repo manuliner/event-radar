@@ -36,35 +36,68 @@ describe("parseVenueHtml", () => {
   it("parses Alte Hackerei programme cards", () => {
     const listings = parseVenueHtml("altehackerei", load("altehackerei.html"));
     expect(listings.length).toBeGreaterThanOrEqual(2);
-    expect(listings.every((l) => l.venueId === "altehackerei")).toBe(true);
-    expect(listings.every((l) => /\/program\//.test(l.url))).toBe(true);
-    expect(listings[0]?.startsAt).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:00$/);
+    const coffin = listings.find((l) => /C\.O\.F\.F\.I\.N/i.test(l.title));
+    expect(coffin).toMatchObject({
+      venueId: "altehackerei",
+      startsAt: "2026-12-01T20:00:00",
+      url: "https://altehackerei.de/program/konzert-c-o-f-f-i-n",
+    });
   });
 
   it("parses ZKM event teasers", () => {
     const listings = parseVenueHtml("zkm", load("zkm.html"));
     expect(listings.length).toBeGreaterThanOrEqual(2);
     const talk = listings.find((l) => /ukraine/i.test(l.title));
-    expect(talk?.startsAt).toBe("2026-12-02T17:00:00");
+    expect(talk).toMatchObject({
+      venueId: "zkm",
+      startsAt: "2026-12-02T17:00:00",
+      url: "https://zkm.de/de/2026/12/trotz-allem-kuratorische-perspektiven-aus-der-ukraine",
+    });
     expect(talk?.category).toMatch(/Gespräch/i);
   });
 
   it("parses Kulturküche calendar day blocks", () => {
     const listings = parseVenueHtml("kulturkueche", load("kulturkueche.html"));
-    expect(listings.length).toBeGreaterThanOrEqual(1);
-    expect(listings[0]?.venueId).toBe("kulturkueche");
-    expect(listings[0]?.title.length).toBeGreaterThan(2);
-    expect(listings[0]?.startsAt.startsWith("2026-")).toBe(true);
+    const cafe = listings.find((l) => /Zukunftswelten-Café/i.test(l.title));
+    expect(cafe).toMatchObject({
+      venueId: "kulturkueche",
+      startsAt: "2026-12-01T00:00:00",
+      url: "https://kulturkueche-karlsruhe.de/veranstaltungen/zukunftswelten-cafe/?appt=34",
+    });
+    expect(listings.some((l) => /Mittwochs-Meditation/i.test(l.title))).toBe(
+      true,
+    );
   });
 
   it("extracts dated Electric Eel posts that look like events", () => {
     const listings = parseVenueHtml("electriceel", load("electriceel.html"));
-    expect(listings.some((l) => /glüh|gluh|werder/i.test(l.title))).toBe(true);
+    const gluh = listings.find((l) => /glüh|gluh|werder/i.test(l.title));
+    expect(gluh).toMatchObject({
+      venueId: "electriceel",
+      startsAt: "2026-11-27T18:00:00",
+    });
+    expect(listings.every((l) => !/pouring|psychosis|ipa/i.test(l.title))).toBe(
+      true,
+    );
   });
 
-  it("handles ROTAG closed / festival signals", () => {
+  it("parses ROTAG festival and public-viewing Listings", () => {
     const listings = parseVenueHtml("rotag", load("rotag.html"));
-    expect(listings.length).toBeGreaterThanOrEqual(1);
-    expect(listings.every((l) => l.venueId === "rotag")).toBe(true);
+    const festival = listings.find((l) => /Spielraum Festival/i.test(l.title));
+    expect(festival).toMatchObject({
+      venueId: "rotag",
+      startsAt: "2026-10-10T11:00:00",
+      endsAt: "2026-10-10T23:00:00",
+      category: "Festival",
+    });
+    expect(
+      listings.some((l) => /Public Viewing:.*DEUTSCHLAND/i.test(l.title)),
+    ).toBe(true);
+    expect(listings.every((l) => !/geschlossen/i.test(l.title))).toBe(true);
+  });
+
+  it("returns no Listings for a closed ROTAG page without dates", () => {
+    const listings = parseVenueHtml("rotag", load("rotag-closed.html"));
+    expect(listings).toEqual([]);
   });
 });

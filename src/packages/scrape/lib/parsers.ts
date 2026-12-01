@@ -175,7 +175,10 @@ export function parseAlteHackerei(html: string): Listing[] {
 
     const date = parseGermanDayMonthYear(dateText);
     if (!date) return;
-    const time = parseTime(doors) ?? { hour: 20, minute: 0 };
+    const beginMatch = doors.match(/Beginn(?:\s+ab)?\s*:?\s*(\d{1,2}):(\d{2})/i);
+    const time = beginMatch
+      ? { hour: Number(beginMatch[1]), minute: Number(beginMatch[2]) }
+      : (parseTime(doors) ?? { hour: 20, minute: 0 });
     const startsAt = toIsoLocal(
       date.year,
       date.month,
@@ -230,36 +233,52 @@ export function parseZkm(html: string): Listing[] {
   return out;
 }
 
+function electricEelPostBlob(
+  $: cheerio.CheerioAPI,
+  heading: cheerio.Element,
+): string[] {
+  const bits: string[] = [];
+  let node = $(heading).next();
+  while (node.length > 0 && !node.is("h1, h2, h3")) {
+    const text = cleanText(node.text());
+    if (text) bits.push(text);
+    node = node.next();
+  }
+  return bits;
+}
+
 export function parseElectricEel(html: string): Listing[] {
   const $ = cheerio.load(html);
   const out: Listing[] = [];
   const year = new Date().getFullYear();
+  const roots = $("main, article, .post, .entry");
+  const scopes = roots.length > 0 ? roots : $("body");
 
-  $("main, article, .post, .entry, body").each((_, scope) => {
+  scopes.each((_, scope) => {
     $(scope)
       .find("h2")
       .each((__, heading) => {
+        if (
+          roots.length > 0 &&
+          $(heading).closest("main, article, .post, .entry").get(0) !== scope
+        ) {
+          return;
+        }
         const $h = $(heading);
         const title = cleanText($h.text());
         if (!title) return;
 
-        const bits: string[] = [];
-        const container = $h.parent().length ? $h.parent() : $h;
-        container.find("p").each((___, p) => {
-          bits.push(cleanText($(p).text()));
-        });
-        if (bits.length === 0) bits.push(cleanText(container.text()));
+        const bits = electricEelPostBlob($, heading);
         const blob = bits.join(" ");
+        if (!blob) return;
 
         const dateMatches = [
-          ...blob.matchAll(
-            /(\d{1,2})\.(\d{1,2})\.?(?:\d{2,4})?/g,
-          ),
+          ...blob.matchAll(/(\d{1,2})\.(\d{1,2})\.?(?:\d{2,4})?/g),
         ];
         if (dateMatches.length === 0) return;
 
         const looksLikeEvent =
-          /friday|saturday|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|abend|um\s+\d|ab\s+\d|uhr|event|cinema|film|glüh|gluh|platz|live|show|open/i.test(
+          /friday|saturday|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|abend|um\s+\d|ab\s+\d|uhr|event|cinema|film|glüh|gluh|platz|live|show|concert|gig/i.test(
             `${title} ${blob}`,
           );
         if (!looksLikeEvent) return;
@@ -364,27 +383,6 @@ export function parseRotag(html: string): Listing[] {
     });
     if (row) out.push(row);
   });
-
-  if (
-    out.length === 0 &&
-    /vorübergehend geschlossen|Sommer \d{2}\?/i.test(text)
-  ) {
-    const now = new Date();
-    const row = listing("rotag", {
-      title: "ROTAG Garten vorübergehend geschlossen",
-      startsAt: toIsoLocal(
-        now.getFullYear(),
-        now.getMonth() + 1,
-        now.getDate(),
-        0,
-        0,
-      ),
-      url: "https://rotag-garten.de/",
-      description: "Aktuell keine laufenden Termine auf der Website.",
-      category: "Hinweis",
-    });
-    if (row) out.push(row);
-  }
 
   return out;
 }

@@ -435,4 +435,126 @@ describe("createScanService", () => {
     );
     expect(result.events.every((e) => e.title === "Open Mic")).toBe(true);
   });
+
+  it("returns Events from every Venue that supplies dated Listings", async () => {
+    const scan = createScanService({
+      runners: [
+        {
+          venueId: "kulturkueche",
+          run: async () => [
+            {
+              venueId: "kulturkueche",
+              title: "Zukunftswelten-Café",
+              startsAt: "2026-12-01T00:00:00",
+              url: "https://kulturkueche-karlsruhe.de/veranstaltungen/zukunftswelten-cafe/",
+            },
+          ],
+        },
+        {
+          venueId: "electriceel",
+          run: async () => [
+            {
+              venueId: "electriceel",
+              title: "WerderWeinGlühPlatz 2026",
+              startsAt: "2026-12-05T18:00:00",
+              url: "https://electriceelcafe.de/",
+            },
+          ],
+        },
+        {
+          venueId: "rotag",
+          run: async () => [
+            {
+              venueId: "rotag",
+              title: "Spielraum Festival",
+              startsAt: "2026-12-10T11:00:00",
+              url: "https://rotag-garten.de/",
+            },
+          ],
+        },
+        {
+          venueId: "altehackerei",
+          run: async () => [
+            {
+              venueId: "altehackerei",
+              title: "PUB QUIZ: Hack off!",
+              startsAt: "2026-12-03T20:00:00",
+              url: "https://altehackerei.de/program/pub-quiz-hack-off",
+            },
+          ],
+        },
+        {
+          venueId: "zkm",
+          run: async () => [
+            {
+              venueId: "zkm",
+              title: "Trotz allem: Kuratorische Perspektiven aus der Ukraine",
+              startsAt: "2026-12-02T17:00:00",
+              url: "https://zkm.de/de/2026/12/trotz-allem-kuratorische-perspektiven-aus-der-ukraine",
+            },
+          ],
+        },
+      ],
+      ttlMs: 60_000,
+      storage: {
+        async read() {
+          return null;
+        },
+        async write() {},
+      },
+      now: () => new Date("2026-12-01T12:00:00+01:00"),
+    });
+
+    const result = await scan.getFeed({ force: true });
+
+    expect(result.events.map((e) => e.venueId).sort()).toEqual([
+      "altehackerei",
+      "electriceel",
+      "kulturkueche",
+      "rotag",
+      "zkm",
+    ]);
+    expect(result.statuses.every((s) => s.ok && s.count === 1)).toBe(true);
+  });
+
+  it("adds no Feed rows when a Venue Scan succeeds with zero dated Listings", async () => {
+    const scan = createScanService({
+      runners: [
+        {
+          venueId: "p8",
+          run: async () => [
+            {
+              venueId: "p8",
+              title: "Band A",
+              startsAt: "2026-12-10T20:00:00",
+              url: "https://p-acht.org/event/a",
+            },
+          ],
+        },
+        {
+          venueId: "rotag",
+          run: async () => [],
+        },
+      ],
+      ttlMs: 60_000,
+      storage: {
+        async read() {
+          return null;
+        },
+        async write() {},
+      },
+      now: () => new Date("2026-12-01T12:00:00+01:00"),
+    });
+
+    const result = await scan.getFeed({ force: true });
+
+    expect(result.events.map((e) => e.venueId)).toEqual(["p8"]);
+    expect(result.events.every((e) => !/geschlossen/i.test(e.title))).toBe(
+      true,
+    );
+    expect(result.statuses.find((s) => s.venueId === "rotag")).toMatchObject({
+      ok: true,
+      count: 0,
+    });
+  });
 });

@@ -3,17 +3,17 @@ import path from "node:path";
 import type { ScanSnapshot } from "@/packages/events";
 import { createScanService, type VenueRunner } from "@/packages/scan";
 import { fetchHtml, parseVenueHtml } from "@/packages/scrape";
-import { SCAN_TTL_MS, VENUE_BY_ID } from "@/packages/venues";
+import { SCAN_TTL_MS, VENUES, type VenueId } from "@/packages/venues";
 
 const CACHE_PATH = path.join(process.cwd(), ".data", "scan-cache.json");
 
-function htmlVenueRunner(
-  venueId: "p8" | "kohi",
-): VenueRunner {
+function htmlVenueRunner(venueId: VenueId): VenueRunner {
   return {
     venueId,
     async run() {
-      const html = await fetchHtml(VENUE_BY_ID[venueId].scrapeUrl);
+      const venue = VENUES.find((v) => v.id === venueId);
+      if (!venue) throw new Error(`Unknown Venue: ${venueId}`);
+      const html = await fetchHtml(venue.scrapeUrl);
       return parseVenueHtml(venueId, html);
     },
   };
@@ -35,7 +35,7 @@ const diskStorage = {
 };
 
 const scan = createScanService({
-  runners: [htmlVenueRunner("p8"), htmlVenueRunner("kohi")],
+  runners: VENUES.map((venue) => htmlVenueRunner(venue.id)),
   ttlMs: SCAN_TTL_MS,
   storage: diskStorage,
 });
