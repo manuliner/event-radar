@@ -64,6 +64,9 @@ export function FeedList({ events, emptyMessage }: FeedListProps) {
                   aria-hidden
                 />
                 {venue?.name ?? event.venueId}
+                {event.category ? (
+                  <span> · {event.category}</span>
+                ) : null}
               </p>
             </div>
             <a

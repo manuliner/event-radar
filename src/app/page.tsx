@@ -4,7 +4,7 @@ import { FeedErrorState, FeedLoadingState } from "@/components/feed-states";
 import { FeedPanel } from "@/components/feed-panel";
 import { RefreshControl } from "@/components/refresh-control";
 import { ScanStatus } from "@/components/scan-status";
-import { getEvents } from "@/lib/store";
+import { getFeed } from "@/lib/store";
 import type { Event, VenueScanStatus } from "@/packages/events";
 
 export default function Home() {
@@ -54,7 +54,7 @@ async function FeedSection() {
   let error: string | null = null;
 
   try {
-    const feed = await getEvents();
+    const feed = await getFeed();
     events = feed.events;
     scannedAt = feed.scannedAt;
     statuses = feed.statuses;

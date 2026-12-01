@@ -13,7 +13,7 @@ function htmlVenueRunner(venueId: VenueId): VenueRunner {
     async run() {
       const venue = VENUES.find((v) => v.id === venueId);
       if (!venue) throw new Error(`Unknown Venue: ${venueId}`);
-      const html = await fetchHtml(venue.scrapeUrl);
+      const html = await fetchHtml(venue.sourcePageUrl);
       return parseVenueHtml(venueId, html);
     },
   };
@@ -41,19 +41,8 @@ const scan = createScanService({
 });
 
 /** Run or return the cached Scan snapshot (TTL handled inside scan). */
-export async function getEvents(options?: {
+export async function getFeed(options?: {
   force?: boolean;
 }): Promise<ScanSnapshot> {
   return scan.getFeed(options);
-}
-
-/** Best-effort disk peek without starting a new Scan. */
-export async function getCachedOrEmpty(): Promise<ScanSnapshot | null> {
-  try {
-    const disk = await diskStorage.read();
-    if (disk) return { ...disk, fromCache: true };
-  } catch {
-    // ignore
-  }
-  return null;
 }

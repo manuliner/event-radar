@@ -1,3 +1,3 @@
-# TTL-Scan-Cache statt Dauer-Polling
+# TTL Scan cache (~6h) instead of a database
 
-Ein **Scan** trifft viele externe Sites und ändert sich langsam. Der letzte **Feed** wird gecacht und nach ~6 Stunden als veraltet behandelt; zusätzlich gibt es manuellen Refresh. Keine Push-Notifications und keine DB in v1 — persönliches Tool, frisch genug beim Öffnen.
+A **Scan** hits many external **Source pages** and changes slowly. Cache the last **Feed** in memory plus a best-effort on-disk JSON snapshot; treat it as stale after ~6 hours or when the user forces refresh. No durable multi-user DB in v1 — a cold start just rescans.

@@ -347,6 +347,55 @@ describe("createScanService", () => {
     expect(result.statuses.find((s) => s.venueId === "p8")?.count).toBe(2);
   });
 
+  it("filters past Events by Europe/Berlin calendar day for naive and UTC startsAt", async () => {
+    // 00:30 Berlin on 2026-12-01 (CET = UTC+1)
+    const nowBerlinMorning = () => new Date("2026-11-30T23:30:00.000Z");
+
+    const scan = createScanService({
+      runners: [
+        {
+          venueId: "p8",
+          run: async () => [
+            {
+              venueId: "p8",
+              title: "Yesterday naive",
+              startsAt: "2026-11-30T20:00:00",
+              url: "https://p-acht.org/event/yesterday",
+            },
+            {
+              venueId: "p8",
+              title: "Today via UTC instant",
+              // 23:00 UTC Nov 30 → 00:00 Berlin Dec 1
+              startsAt: "2026-11-30T23:00:00.000Z",
+              url: "https://p-acht.org/event/utc-today",
+            },
+            {
+              venueId: "p8",
+              title: "Today naive",
+              startsAt: "2026-12-01T01:00:00",
+              url: "https://p-acht.org/event/today",
+            },
+          ],
+        },
+      ],
+      ttlMs: 60_000,
+      storage: {
+        async read() {
+          return null;
+        },
+        async write() {},
+      },
+      now: nowBerlinMorning,
+    });
+
+    const result = await scan.getFeed({ force: true });
+
+    expect(result.events.map((e) => e.title)).toEqual([
+      "Today via UTC instant",
+      "Today naive",
+    ]);
+  });
+
   it("includes KOHI Events in the Feed alongside P8", async () => {
     const scan = createScanService({
       runners: [

@@ -98,12 +98,25 @@ export function dateKey(iso: string): string {
   return iso.slice(0, 10);
 }
 
+const HAS_TZ_OFFSET = /Z$|[+-]\d{2}:\d{2}$/;
+
+/** Naive Listing timestamps are Europe/Berlin wall clock; zoned ISO is converted. */
+function berlinWallClock(iso: string): string {
+  if (HAS_TZ_OFFSET.test(iso)) {
+    return toBerlinWallClock(iso);
+  }
+  const match = iso.match(
+    /^(\d{4}-\d{2}-\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?/,
+  );
+  if (!match) return iso;
+  return `${match[1]}T${match[2]}:${match[3]}:${match[4] ?? "00"}`;
+}
+
 export function isPast(iso: string, now = new Date()): boolean {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return false;
-  const startOfToday = new Date(now);
-  startOfToday.setHours(0, 0, 0, 0);
-  return d < startOfToday;
+  const eventDay = berlinWallClock(iso).slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(eventDay)) return false;
+  const todayDay = toBerlinWallClock(now.toISOString()).slice(0, 10);
+  return eventDay < todayDay;
 }
 
 export function toBerlinWallClock(isoOrDate: string): string {
@@ -128,31 +141,37 @@ export function formatEventWhen(iso: string): {
   time: string;
   weekday: string;
 } {
-  const hasTz = /Z$|[+-]\d{2}:\d{2}$/.test(iso);
-  const display = new Date(iso);
-  if (Number.isNaN(display.getTime())) {
+  const wall = berlinWallClock(iso);
+  const match = wall.match(
+    /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?/,
+  );
+  if (!match) {
     return { day: iso.slice(0, 10), time: "", weekday: "" };
   }
 
-  const opts = hasTz ? { timeZone: "Europe/Berlin" as const } : undefined;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const dayNum = Number(match[3]);
+  const hour = Number(match[4]);
+  const minute = Number(match[5]);
 
+  // Noon UTC on the civil day → weekday independent of host TZ / DST edges
   const weekday = new Intl.DateTimeFormat("de-DE", {
     weekday: "short",
-    ...opts,
-  }).format(display);
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(year, month - 1, dayNum, 12)));
 
   const day = new Intl.DateTimeFormat("de-DE", {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
-    ...opts,
-  }).format(display);
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(year, month - 1, dayNum, 12)));
 
-  const time = new Intl.DateTimeFormat("de-DE", {
-    hour: "2-digit",
-    minute: "2-digit",
-    ...opts,
-  }).format(display);
+  const time =
+    hour === 0 && minute === 0
+      ? ""
+      : `${pad(hour)}:${pad(minute)}`;
 
-  return { day, time: time === "00:00" ? "" : time, weekday };
+  return { day, time, weekday };
 }

@@ -1,5 +1,5 @@
 const USER_AGENT =
-  "EventRadar/1.0 (+Karlsruhe venue aggregator; respectful crawl)";
+  "EventRadar/1.0 (+Karlsruhe venue aggregator; respectful scan)";
 
 export async function fetchHtml(
   url: string,

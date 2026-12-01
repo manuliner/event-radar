@@ -12,7 +12,7 @@ export type Venue = {
   name: string;
   shortName: string;
   url: string;
-  scrapeUrl: string;
+  sourcePageUrl: string;
   color: string;
 };
 
@@ -22,7 +22,7 @@ export const VENUES: readonly Venue[] = [
     name: "Kulturküche",
     shortName: "Kulturküche",
     url: "https://kulturkueche-karlsruhe.de/",
-    scrapeUrl: "https://kulturkueche-karlsruhe.de/veranstaltungen/",
+    sourcePageUrl: "https://kulturkueche-karlsruhe.de/veranstaltungen/",
     color: "#ea593d",
   },
   {
@@ -30,7 +30,7 @@ export const VENUES: readonly Venue[] = [
     name: "P8",
     shortName: "P8",
     url: "https://p-acht.org/",
-    scrapeUrl: "https://p-acht.org/",
+    sourcePageUrl: "https://p-acht.org/",
     color: "#1a1a1a",
   },
   {
@@ -38,7 +38,7 @@ export const VENUES: readonly Venue[] = [
     name: "Electric Eel Cafe",
     shortName: "Electric Eel",
     url: "https://electriceelcafe.de/",
-    scrapeUrl: "https://electriceelcafe.de/",
+    sourcePageUrl: "https://electriceelcafe.de/",
     color: "#c45c26",
   },
   {
@@ -46,7 +46,7 @@ export const VENUES: readonly Venue[] = [
     name: "ROTAG Garten",
     shortName: "ROTAG",
     url: "https://rotag-garten.de/",
-    scrapeUrl: "https://rotag-garten.de/",
+    sourcePageUrl: "https://rotag-garten.de/",
     color: "#2f6b4f",
   },
   {
@@ -54,7 +54,7 @@ export const VENUES: readonly Venue[] = [
     name: "KOHI Kulturraum",
     shortName: "KOHI",
     url: "https://kohi.de/",
-    scrapeUrl: "https://kohi.de/",
+    sourcePageUrl: "https://kohi.de/",
     color: "#8b1e3f",
   },
   {
@@ -62,7 +62,7 @@ export const VENUES: readonly Venue[] = [
     name: "Alte Hackerei",
     shortName: "Hackerei",
     url: "https://altehackerei.de/",
-    scrapeUrl: "https://altehackerei.de/program",
+    sourcePageUrl: "https://altehackerei.de/program",
     color: "#d4a017",
   },
   {
@@ -70,7 +70,7 @@ export const VENUES: readonly Venue[] = [
     name: "ZKM",
     shortName: "ZKM",
     url: "https://zkm.de/de",
-    scrapeUrl: "https://zkm.de/de/veranstaltungen",
+    sourcePageUrl: "https://zkm.de/de/veranstaltungen",
     color: "#0077c8",
   },
 ] as const;

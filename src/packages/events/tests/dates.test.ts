@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  formatEventWhen,
+  isPast,
   parseFlexibleDateTime,
   toBerlinWallClock,
 } from "@/packages/events";
@@ -24,5 +26,42 @@ describe("toBerlinWallClock", () => {
     expect(toBerlinWallClock("2026-12-01T18:00:00.000Z")).toBe(
       "2026-12-01T19:00:00",
     );
+  });
+});
+
+describe("isPast (Europe/Berlin start of today)", () => {
+  // 10:00 Berlin on 2026-12-01
+  const now = new Date("2026-12-01T09:00:00.000Z");
+
+  it("keeps a UTC instant that falls on today in Berlin", () => {
+    // 23:30 UTC Nov 30 → 00:30 Berlin Dec 1
+    expect(isPast("2026-11-30T23:30:00.000Z", now)).toBe(false);
+  });
+
+  it("drops a naive wall-clock time from yesterday in Berlin", () => {
+    expect(isPast("2026-11-30T22:00:00", now)).toBe(true);
+  });
+
+  it("keeps a naive wall-clock time from today in Berlin", () => {
+    expect(isPast("2026-12-01T00:30:00", now)).toBe(false);
+  });
+});
+
+describe("formatEventWhen (Europe/Berlin display)", () => {
+  it("formats a UTC instant in Berlin wall clock", () => {
+    // 18:00 UTC → 19:00 CET
+    expect(formatEventWhen("2026-12-01T18:00:00.000Z")).toEqual({
+      weekday: "Di",
+      day: "01.12.2026",
+      time: "19:00",
+    });
+  });
+
+  it("formats a naive ISO as Berlin wall-clock digits", () => {
+    expect(formatEventWhen("2026-12-01T20:00:00")).toEqual({
+      weekday: "Di",
+      day: "01.12.2026",
+      time: "20:00",
+    });
   });
 });

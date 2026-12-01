@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getEvents } from "@/lib/store";
+import { getFeed } from "@/lib/store";
 
 /**
  * Feed read. Optional `refresh=1` forces a Scan.
@@ -10,7 +10,7 @@ export async function GET(request: Request) {
   const force = searchParams.get("refresh") === "1";
 
   try {
-    const result = await getEvents({ force });
+    const result = await getFeed({ force });
     return NextResponse.json(result);
   } catch (err) {
     return NextResponse.json(

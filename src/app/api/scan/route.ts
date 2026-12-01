@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getEvents } from "@/lib/store";
+import { getFeed } from "@/lib/store";
 
 /**
  * Manual / cron-friendly scan trigger.
@@ -7,7 +7,7 @@ import { getEvents } from "@/lib/store";
  */
 export async function POST() {
   try {
-    const result = await getEvents({ force: true });
+    const result = await getFeed({ force: true });
     return NextResponse.json({
       ok: true,
       scannedAt: result.scannedAt,
