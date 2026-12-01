@@ -4,10 +4,14 @@
 
 **Blocked by:** 01
 
-**Status:** claimed
+**Status:** resolved
 
-- [ ] KOHI Source page parsing is covered by a fixture at `parseVenueHtml`
-- [ ] KOHI Events show up in the Feed UI alongside P8
-- [ ] Same-Venue same-day near-duplicate Listings become one Event (sources merged)
-- [ ] Same title on KOHI and P8 on the same day remains two Events
-- [ ] Exercised through the `scan` seam (injected runners / fixtures), not by testing private helpers
+- [x] KOHI Source page parsing is covered by a fixture at `parseVenueHtml`
+- [x] KOHI Events show up in the Feed UI alongside P8
+- [x] Same-Venue same-day near-duplicate Listings become one Event (sources merged)
+- [x] Same title on KOHI and P8 on the same day remains two Events
+- [x] Exercised through the `scan` seam (injected runners / fixtures), not by testing private helpers
+
+## Answer
+
+KOHI is wired beside P8 in the live store; fixture + scan-seam tests lock parseVenueHtml and same-venue near-duplicate merge (cross-venue titles stay two Events). Merged into integration at `f249a423894855e5556f9a1b5c773c306f59e2b8` (fast-forward).
