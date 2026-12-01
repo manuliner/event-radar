@@ -96,8 +96,9 @@ describe("createScanService", () => {
     expect(cached.events).toHaveLength(1);
   });
 
-  it("force refresh rebuilds the Feed", async () => {
+  it("force refresh rebuilds the Feed and updates scannedAt", async () => {
     let runs = 0;
+    let nowMs = Date.parse("2026-12-01T10:00:00.000Z");
     const counting: VenueRunner[] = [
       {
         venueId: "p8",
@@ -118,6 +119,7 @@ describe("createScanService", () => {
     const scan = createScanService({
       runners: counting,
       ttlMs: 60_000,
+      now: () => new Date(nowMs),
       storage: {
         async read() {
           return null;
@@ -126,12 +128,104 @@ describe("createScanService", () => {
       },
     });
 
-    await scan.getFeed({ force: true });
+    const first = await scan.getFeed({ force: true });
+    nowMs = Date.parse("2026-12-01T10:05:00.000Z");
     const again = await scan.getFeed({ force: true });
 
     expect(runs).toBe(2);
     expect(again.fromCache).toBe(false);
     expect(again.events[0]?.title).toBe("Band 2");
+    expect(first.scannedAt).toBe("2026-12-01T10:00:00.000Z");
+    expect(again.scannedAt).toBe("2026-12-01T10:05:00.000Z");
+  });
+
+  it("rescans when the cache is older than the TTL", async () => {
+    let runs = 0;
+    let nowMs = Date.parse("2026-12-01T10:00:00.000Z");
+    const ttlMs = 6 * 60 * 60 * 1000;
+
+    const counting: VenueRunner[] = [
+      {
+        venueId: "p8",
+        run: async () => {
+          runs += 1;
+          return [
+            {
+              venueId: "p8",
+              title: `Band ${runs}`,
+              startsAt: "2026-12-10T20:00:00",
+              url: `https://p-acht.org/event/${runs}`,
+            },
+          ];
+        },
+      },
+    ];
+
+    const scan = createScanService({
+      runners: counting,
+      ttlMs,
+      now: () => new Date(nowMs),
+      storage: {
+        async read() {
+          return null;
+        },
+        async write() {},
+      },
+    });
+
+    const first = await scan.getFeed({ force: true });
+    expect(runs).toBe(1);
+    expect(first.scannedAt).toBe("2026-12-01T10:00:00.000Z");
+
+    nowMs = Date.parse("2026-12-01T15:59:59.000Z");
+    const stillFresh = await scan.getFeed();
+    expect(runs).toBe(1);
+    expect(stillFresh.fromCache).toBe(true);
+    expect(stillFresh.scannedAt).toBe("2026-12-01T10:00:00.000Z");
+
+    nowMs = Date.parse("2026-12-01T16:00:00.000Z");
+    const staleRescan = await scan.getFeed();
+    expect(runs).toBe(2);
+    expect(staleRescan.fromCache).toBe(false);
+    expect(staleRescan.scannedAt).toBe("2026-12-01T16:00:00.000Z");
+    expect(staleRescan.events[0]?.title).toBe("Band 2");
+  });
+
+  it("does not fetch caller-supplied URLs — only injected Venue runners run", async () => {
+    const fetched: string[] = [];
+    const scan = createScanService({
+      runners: [
+        {
+          venueId: "p8",
+          run: async () => {
+            fetched.push("catalog:p8");
+            return [
+              {
+                venueId: "p8",
+                title: "Band A",
+                startsAt: "2026-12-10T20:00:00",
+                url: "https://p-acht.org/event/a",
+              },
+            ];
+          },
+        },
+      ],
+      ttlMs: 60_000,
+      storage: {
+        async read() {
+          return null;
+        },
+        async write() {},
+      },
+    });
+
+    await scan.getFeed({
+      force: true,
+      // Extra fields must not open a proxy to arbitrary URLs.
+      url: "https://evil.example/steal",
+    } as { force: true });
+
+    expect(fetched).toEqual(["catalog:p8"]);
   });
 
   it("turns an injected P8 runner into Feed Events without live network", async () => {

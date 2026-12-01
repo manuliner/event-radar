@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { FeedList } from "@/components/feed-list";
+import { RefreshControl } from "@/components/refresh-control";
 import { getEvents } from "@/lib/store";
 
 export default function Home() {
@@ -72,11 +73,7 @@ async function FeedSection() {
 
   return (
     <>
-      {scannedLabel ? (
-        <p className="mt-3 text-xs tracking-wide text-[var(--ink-muted)]">
-          Zuletzt gescannt: {scannedLabel}
-        </p>
-      ) : null}
+      <RefreshControl scannedLabel={scannedLabel} />
       {error ? (
         <p className="mt-10 text-base text-[var(--signal)]" role="alert">
           Feed konnte nicht geladen werden: {error}
