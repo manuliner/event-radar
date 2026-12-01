@@ -2,7 +2,9 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { FeedList } from "@/components/feed-list";
 import { RefreshControl } from "@/components/refresh-control";
+import { ScanStatus } from "@/components/scan-status";
 import { getEvents } from "@/lib/store";
+import type { Event, VenueScanStatus } from "@/packages/events";
 
 export default function Home() {
   return (
@@ -51,14 +53,16 @@ export default function Home() {
 async function FeedSection() {
   await connection();
 
-  let events: Awaited<ReturnType<typeof getEvents>>["events"] = [];
+  let events: Event[] = [];
   let scannedAt: string | null = null;
+  let statuses: VenueScanStatus[] = [];
   let error: string | null = null;
 
   try {
     const feed = await getEvents();
     events = feed.events;
     scannedAt = feed.scannedAt;
+    statuses = feed.statuses;
   } catch (err) {
     error = err instanceof Error ? err.message : "Scan fehlgeschlagen";
   }
@@ -74,6 +78,7 @@ async function FeedSection() {
   return (
     <>
       <RefreshControl scannedLabel={scannedLabel} />
+      <ScanStatus statuses={statuses} />
       {error ? (
         <p className="mt-10 text-base text-[var(--signal)]" role="alert">
           Feed konnte nicht geladen werden: {error}

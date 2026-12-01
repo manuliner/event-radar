@@ -53,9 +53,54 @@ describe("createScanService", () => {
     const result = await scan.getFeed({ force: true });
 
     expect(result.events.map((e) => e.venueId).sort()).toEqual(["p8", "zkm"]);
-    expect(result.statuses.find((s) => s.venueId === "kohi")?.ok).toBe(false);
-    expect(result.statuses.find((s) => s.venueId === "p8")?.ok).toBe(true);
+    expect(result.statuses.find((s) => s.venueId === "kohi")).toEqual(
+      expect.objectContaining({
+        venueId: "kohi",
+        ok: false,
+        count: 0,
+        error: "KOHI down",
+      }),
+    );
+    expect(result.statuses.find((s) => s.venueId === "p8")).toEqual(
+      expect.objectContaining({ venueId: "p8", ok: true, count: 1 }),
+    );
+    expect(result.statuses.find((s) => s.venueId === "zkm")).toEqual(
+      expect.objectContaining({ venueId: "zkm", ok: true, count: 1 }),
+    );
     expect(result.fromCache).toBe(false);
+    expect(result.scannedAt).toEqual(expect.any(String));
+  });
+
+  it("records a non-Error throw as Scan status error text", async () => {
+    const scan = createScanService({
+      runners: [
+        {
+          venueId: "p8",
+          run: async () => {
+            throw "P8 unreachable";
+          },
+        },
+      ],
+      ttlMs: 60_000,
+      storage: {
+        async read() {
+          return null;
+        },
+        async write() {},
+      },
+    });
+
+    const result = await scan.getFeed({ force: true });
+
+    expect(result.events).toEqual([]);
+    expect(result.statuses).toEqual([
+      expect.objectContaining({
+        venueId: "p8",
+        ok: false,
+        count: 0,
+        error: "P8 unreachable",
+      }),
+    ]);
   });
 
   it("returns a fresh cache without re-running Venue runners", async () => {
