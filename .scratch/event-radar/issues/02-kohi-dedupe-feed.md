@@ -4,7 +4,7 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** claimed
 
 - [ ] KOHI Source page parsing is covered by a fixture at `parseVenueHtml`
 - [ ] KOHI Events show up in the Feed UI alongside P8

@@ -4,7 +4,7 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** claimed
 
 - [ ] Fresh cache returns the Feed without re-running Venue runners (`scan` seam)
 - [ ] Force refresh rebuilds the Feed and updates `scannedAt`
