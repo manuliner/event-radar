@@ -7,13 +7,17 @@ import { SCAN_TTL_MS, VENUE_BY_ID } from "@/packages/venues";
 
 const CACHE_PATH = path.join(process.cwd(), ".data", "scan-cache.json");
 
-const p8Runner: VenueRunner = {
-  venueId: "p8",
-  async run() {
-    const html = await fetchHtml(VENUE_BY_ID.p8.scrapeUrl);
-    return parseVenueHtml("p8", html);
-  },
-};
+function htmlVenueRunner(
+  venueId: "p8" | "kohi",
+): VenueRunner {
+  return {
+    venueId,
+    async run() {
+      const html = await fetchHtml(VENUE_BY_ID[venueId].scrapeUrl);
+      return parseVenueHtml(venueId, html);
+    },
+  };
+}
 
 const diskStorage = {
   async read(): Promise<ScanSnapshot | null> {
@@ -31,7 +35,7 @@ const diskStorage = {
 };
 
 const scan = createScanService({
-  runners: [p8Runner],
+  runners: [htmlVenueRunner("p8"), htmlVenueRunner("kohi")],
   ttlMs: SCAN_TTL_MS,
   storage: diskStorage,
 });

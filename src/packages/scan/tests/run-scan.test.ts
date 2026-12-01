@@ -96,8 +96,9 @@ describe("createScanService", () => {
     expect(cached.events).toHaveLength(1);
   });
 
-  it("force refresh rebuilds the Feed", async () => {
+  it("force refresh rebuilds the Feed and updates scannedAt", async () => {
     let runs = 0;
+    let nowMs = Date.parse("2026-12-01T10:00:00.000Z");
     const counting: VenueRunner[] = [
       {
         venueId: "p8",
@@ -118,6 +119,7 @@ describe("createScanService", () => {
     const scan = createScanService({
       runners: counting,
       ttlMs: 60_000,
+      now: () => new Date(nowMs),
       storage: {
         async read() {
           return null;
@@ -126,12 +128,104 @@ describe("createScanService", () => {
       },
     });
 
-    await scan.getFeed({ force: true });
+    const first = await scan.getFeed({ force: true });
+    nowMs = Date.parse("2026-12-01T10:05:00.000Z");
     const again = await scan.getFeed({ force: true });
 
     expect(runs).toBe(2);
     expect(again.fromCache).toBe(false);
     expect(again.events[0]?.title).toBe("Band 2");
+    expect(first.scannedAt).toBe("2026-12-01T10:00:00.000Z");
+    expect(again.scannedAt).toBe("2026-12-01T10:05:00.000Z");
+  });
+
+  it("rescans when the cache is older than the TTL", async () => {
+    let runs = 0;
+    let nowMs = Date.parse("2026-12-01T10:00:00.000Z");
+    const ttlMs = 6 * 60 * 60 * 1000;
+
+    const counting: VenueRunner[] = [
+      {
+        venueId: "p8",
+        run: async () => {
+          runs += 1;
+          return [
+            {
+              venueId: "p8",
+              title: `Band ${runs}`,
+              startsAt: "2026-12-10T20:00:00",
+              url: `https://p-acht.org/event/${runs}`,
+            },
+          ];
+        },
+      },
+    ];
+
+    const scan = createScanService({
+      runners: counting,
+      ttlMs,
+      now: () => new Date(nowMs),
+      storage: {
+        async read() {
+          return null;
+        },
+        async write() {},
+      },
+    });
+
+    const first = await scan.getFeed({ force: true });
+    expect(runs).toBe(1);
+    expect(first.scannedAt).toBe("2026-12-01T10:00:00.000Z");
+
+    nowMs = Date.parse("2026-12-01T15:59:59.000Z");
+    const stillFresh = await scan.getFeed();
+    expect(runs).toBe(1);
+    expect(stillFresh.fromCache).toBe(true);
+    expect(stillFresh.scannedAt).toBe("2026-12-01T10:00:00.000Z");
+
+    nowMs = Date.parse("2026-12-01T16:00:00.000Z");
+    const staleRescan = await scan.getFeed();
+    expect(runs).toBe(2);
+    expect(staleRescan.fromCache).toBe(false);
+    expect(staleRescan.scannedAt).toBe("2026-12-01T16:00:00.000Z");
+    expect(staleRescan.events[0]?.title).toBe("Band 2");
+  });
+
+  it("does not fetch caller-supplied URLs — only injected Venue runners run", async () => {
+    const fetched: string[] = [];
+    const scan = createScanService({
+      runners: [
+        {
+          venueId: "p8",
+          run: async () => {
+            fetched.push("catalog:p8");
+            return [
+              {
+                venueId: "p8",
+                title: "Band A",
+                startsAt: "2026-12-10T20:00:00",
+                url: "https://p-acht.org/event/a",
+              },
+            ];
+          },
+        },
+      ],
+      ttlMs: 60_000,
+      storage: {
+        async read() {
+          return null;
+        },
+        async write() {},
+      },
+    });
+
+    await scan.getFeed({
+      force: true,
+      // Extra fields must not open a proxy to arbitrary URLs.
+      url: "https://evil.example/steal",
+    } as { force: true });
+
+    expect(fetched).toEqual(["catalog:p8"]);
   });
 
   it("turns an injected P8 runner into Feed Events without live network", async () => {
@@ -206,5 +300,139 @@ describe("createScanService", () => {
 
     expect(result.events.map((e) => e.title)).toEqual(["Band A"]);
     expect(result.statuses.find((s) => s.venueId === "p8")?.count).toBe(2);
+  });
+
+  it("includes KOHI Events in the Feed alongside P8", async () => {
+    const scan = createScanService({
+      runners: [
+        {
+          venueId: "p8",
+          run: async () => [
+            {
+              venueId: "p8",
+              title: "Band A",
+              startsAt: "2026-12-10T20:00:00",
+              url: "https://p-acht.org/event/a",
+            },
+          ],
+        },
+        {
+          venueId: "kohi",
+          run: async () => [
+            {
+              venueId: "kohi",
+              title: "KINDERZIMMER PRODUCTIONS",
+              startsAt: "2026-12-01T20:00:00",
+              url: "https://kohi.de/#26-12-01_20-00_kinderzimmer-productions",
+            },
+          ],
+        },
+      ],
+      ttlMs: 60_000,
+      storage: {
+        async read() {
+          return null;
+        },
+        async write() {},
+      },
+      now: () => new Date("2026-12-01T12:00:00+01:00"),
+    });
+
+    const result = await scan.getFeed({ force: true });
+
+    expect(result.events.map((e) => e.venueId).sort()).toEqual(["kohi", "p8"]);
+    expect(result.statuses).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ venueId: "p8", ok: true, count: 1 }),
+        expect.objectContaining({ venueId: "kohi", ok: true, count: 1 }),
+      ]),
+    );
+  });
+
+  it("collapses same-Venue same-day near-duplicate Listings into one Event", async () => {
+    const scan = createScanService({
+      runners: [
+        {
+          venueId: "kohi",
+          run: async () => [
+            {
+              venueId: "kohi",
+              title: "SHY GUY AT THE SHOW + TYLES",
+              startsAt: "2026-12-19T20:00:00",
+              url: "https://kohi.de/#main",
+            },
+            {
+              venueId: "kohi",
+              title: "SHY GUY AT THE SHOW + TYLES live",
+              startsAt: "2026-12-19T20:00:00",
+              url: "https://kohi.de/#vvk",
+            },
+          ],
+        },
+      ],
+      ttlMs: 60_000,
+      storage: {
+        async read() {
+          return null;
+        },
+        async write() {},
+      },
+      now: () => new Date("2026-12-01T12:00:00+01:00"),
+    });
+
+    const result = await scan.getFeed({ force: true });
+
+    expect(result.events).toHaveLength(1);
+    expect(result.events[0]?.venueId).toBe("kohi");
+    expect(result.events[0]?.sources.map((s) => s.url).sort()).toEqual([
+      "https://kohi.de/#main",
+      "https://kohi.de/#vvk",
+    ]);
+    expect(result.statuses.find((s) => s.venueId === "kohi")?.count).toBe(2);
+  });
+
+  it("keeps the same title on KOHI and P8 on the same day as two Events", async () => {
+    const scan = createScanService({
+      runners: [
+        {
+          venueId: "p8",
+          run: async () => [
+            {
+              venueId: "p8",
+              title: "Open Mic",
+              startsAt: "2026-12-05T20:00:00",
+              url: "https://p-acht.org/event/open-mic",
+            },
+          ],
+        },
+        {
+          venueId: "kohi",
+          run: async () => [
+            {
+              venueId: "kohi",
+              title: "Open Mic",
+              startsAt: "2026-12-05T20:00:00",
+              url: "https://kohi.de/#open-mic",
+            },
+          ],
+        },
+      ],
+      ttlMs: 60_000,
+      storage: {
+        async read() {
+          return null;
+        },
+        async write() {},
+      },
+      now: () => new Date("2026-12-01T12:00:00+01:00"),
+    });
+
+    const result = await scan.getFeed({ force: true });
+
+    expect(result.events).toHaveLength(2);
+    expect(new Set(result.events.map((e) => e.venueId))).toEqual(
+      new Set(["p8", "kohi"]),
+    );
+    expect(result.events.every((e) => e.title === "Open Mic")).toBe(true);
   });
 });

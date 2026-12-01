@@ -25,8 +25,12 @@ describe("parseVenueHtml", () => {
     const listings = parseVenueHtml("kohi", load("kohi.html"));
     expect(listings.length).toBeGreaterThanOrEqual(3);
     const kz = listings.find((l) => /kinderzimmer/i.test(l.title));
-    expect(kz?.startsAt).toBe("2026-12-01T20:00:00");
-    expect(kz?.venueId).toBe("kohi");
+    expect(kz).toMatchObject({
+      venueId: "kohi",
+      startsAt: "2026-12-01T20:00:00",
+    });
+    expect(kz?.url).toContain("kohi.de");
+    expect(kz?.title).toMatch(/KINDERZIMMER PRODUCTIONS/i);
   });
 
   it("parses Alte Hackerei programme cards", () => {
