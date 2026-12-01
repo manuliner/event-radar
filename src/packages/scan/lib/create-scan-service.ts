@@ -1,0 +1,125 @@
+import {
+  isPast,
+  mergeListings,
+  type Listing,
+  type ScanSnapshot,
+  type VenueScanStatus,
+} from "@/packages/events";
+import type { VenueId } from "@/packages/venues";
+
+export type VenueRunner = {
+  venueId: VenueId;
+  run: () => Promise<Listing[]>;
+};
+
+export type ScanStorage = {
+  read: () => Promise<ScanSnapshot | null>;
+  write: (snapshot: ScanSnapshot) => Promise<void>;
+};
+
+export type CreateScanServiceOptions = {
+  runners: VenueRunner[];
+  ttlMs: number;
+  storage: ScanStorage;
+  now?: () => Date;
+};
+
+export type ScanService = {
+  getFeed: (options?: { force?: boolean }) => Promise<ScanSnapshot>;
+};
+
+function isFresh(snapshot: ScanSnapshot, ttlMs: number, now: Date): boolean {
+  const scannedAt = Date.parse(snapshot.scannedAt);
+  if (!Number.isFinite(scannedAt)) return false;
+  return now.getTime() - scannedAt < ttlMs;
+}
+
+async function runVenue(runner: VenueRunner): Promise<{
+  listings: Listing[];
+  status: VenueScanStatus;
+}> {
+  const started = Date.now();
+  try {
+    const listings = await runner.run();
+    return {
+      listings,
+      status: {
+        venueId: runner.venueId,
+        ok: true,
+        count: listings.length,
+        durationMs: Date.now() - started,
+      },
+    };
+  } catch (err) {
+    return {
+      listings: [],
+      status: {
+        venueId: runner.venueId,
+        ok: false,
+        count: 0,
+        error: err instanceof Error ? err.message : String(err),
+        durationMs: Date.now() - started,
+      },
+    };
+  }
+}
+
+export function createScanService(
+  options: CreateScanServiceOptions,
+): ScanService {
+  const { runners, ttlMs, storage } = options;
+  const now = options.now ?? (() => new Date());
+  let memory: ScanSnapshot | null = null;
+
+  async function rebuild(): Promise<ScanSnapshot> {
+    const stamped = now();
+    const results = await Promise.all(runners.map(runVenue));
+    const listings = results.flatMap((r) => r.listings);
+    const upcoming = listings.filter((listing) => !isPast(listing.startsAt, stamped));
+    const events = mergeListings(upcoming);
+    const scannedAt = stamped.toISOString();
+    const snapshot: ScanSnapshot = {
+      scannedAt,
+      events,
+      statuses: results.map((r) => r.status),
+      fromCache: false,
+      nextScanAfter: new Date(stamped.getTime() + ttlMs).toISOString(),
+    };
+    memory = snapshot;
+    try {
+      await storage.write(snapshot);
+    } catch {
+      // best-effort persistence
+    }
+    return snapshot;
+  }
+
+  async function getFeed(opts?: { force?: boolean }): Promise<ScanSnapshot> {
+    const stamped = now();
+    const force = opts?.force === true;
+
+    if (!force && memory && isFresh(memory, ttlMs, stamped)) {
+      return { ...memory, fromCache: true };
+    }
+
+    if (!force && !memory) {
+      try {
+        const persisted = await storage.read();
+        if (persisted && isFresh(persisted, ttlMs, stamped)) {
+          memory = { ...persisted, fromCache: true };
+          return memory;
+        }
+      } catch {
+        // ignore corrupt / missing storage
+      }
+    }
+
+    if (!force && memory && !isFresh(memory, ttlMs, stamped)) {
+      // fall through to rebuild
+    }
+
+    return rebuild();
+  }
+
+  return { getFeed };
+}

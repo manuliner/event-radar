@@ -133,4 +133,78 @@ describe("createScanService", () => {
     expect(again.fromCache).toBe(false);
     expect(again.events[0]?.title).toBe("Band 2");
   });
+
+  it("turns an injected P8 runner into Feed Events without live network", async () => {
+    const scan = createScanService({
+      runners: [
+        {
+          venueId: "p8",
+          run: async () => [
+            {
+              venueId: "p8",
+              title: "THE RUINS OF BEVERAST + ESOTERIC + IMHA TARIKAT Europe Tour 2026",
+              startsAt: "2026-12-01T19:00:00",
+              url: "https://p-acht.org/event/the-ruins-of-beverast-esoteric-imha-tarikat-europe-tour-2026",
+            },
+          ],
+        },
+      ],
+      ttlMs: 60_000,
+      storage: {
+        async read() {
+          return null;
+        },
+        async write() {},
+      },
+    });
+
+    const result = await scan.getFeed({ force: true });
+
+    expect(result.events).toHaveLength(1);
+    expect(result.events[0]).toMatchObject({
+      venueId: "p8",
+      title: "THE RUINS OF BEVERAST + ESOTERIC + IMHA TARIKAT Europe Tour 2026",
+      startsAt: "2026-12-01T19:00:00",
+      url: "https://p-acht.org/event/the-ruins-of-beverast-esoteric-imha-tarikat-europe-tour-2026",
+    });
+    expect(result.statuses).toEqual([
+      expect.objectContaining({ venueId: "p8", ok: true, count: 1 }),
+    ]);
+  });
+
+  it("omits past-dated P8 Listings from the Feed", async () => {
+    const scan = createScanService({
+      runners: [
+        {
+          venueId: "p8",
+          run: async () => [
+            {
+              venueId: "p8",
+              title: "Old Night",
+              startsAt: "2020-01-15T20:00:00",
+              url: "https://p-acht.org/event/old-night",
+            },
+            {
+              venueId: "p8",
+              title: "Band A",
+              startsAt: "2026-12-10T20:00:00",
+              url: "https://p-acht.org/event/a",
+            },
+          ],
+        },
+      ],
+      ttlMs: 60_000,
+      storage: {
+        async read() {
+          return null;
+        },
+        async write() {},
+      },
+    });
+
+    const result = await scan.getFeed({ force: true });
+
+    expect(result.events.map((e) => e.title)).toEqual(["Band A"]);
+    expect(result.statuses.find((s) => s.venueId === "p8")?.count).toBe(2);
+  });
 });
