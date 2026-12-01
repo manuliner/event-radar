@@ -1,0 +1,41 @@
+# Event Radar (Karlsruhe)
+
+Persönliches Aggregator-Tool (**Event Radar**, UI auf Deutsch): liest die Programme fester Karlsruher **Venues** und zeigt einen deduplizierten **Feed** kommender **Events**. Instagram ist in v1 **keine** Scan-Quelle.
+
+## Language
+
+**Venue**:
+Ein fester Veranstaltungsort, dessen öffentliche Website als Scan-Ziel konfiguriert ist (z.B. KOHI, P8, ZKM). Die Menge der Venues ist in v1 fest, nicht vom Nutzer editierbar.
+_Avoid_: Location (mehrdeutig mit Raum-innerhalb-Venue), Club, Site
+
+**Listing**:
+Ein einzelner Programmeintrag, der von einer **Venue**-Seite extrahiert wurde, noch vor der Deduplizierung.
+_Avoid_: Raw event, scrape result, row
+
+**Event**:
+Ein einzigartiger, **datierter** Termin im **Feed** (Konzert, Talk, Brunch, …). Entsteht durch Zusammenführen von einem oder mehreren **Listings**, die dieselbe Nacht/denselben Act beschreiben. Keine reinen News- oder Öffnungszeiten-Texte ohne konkretes Datum.
+_Avoid_: Show, Gig (zu genrespezifisch), Item; Dauerausstellung (nur wenn die Quelle sie als datierten Termin führt)
+
+**Fingerprint**:
+Die stabile Identität eines **Events**, abgeleitet aus **Venue**, Kalendertag und normalisiertem Titel.
+_Avoid_: Hash, Id allein
+
+**Feed**:
+Die chronologische, nach Tag gruppierbare Liste kommender **Events** (heute und Zukunft), filterbar nach **Venue**. Zeigt pro Event mindestens Zeitpunkt, Titel, Venue und Link zur **Source page**.
+_Avoid_: Timeline, Dashboard, Kalender (kein Monats-Kalender in v1)
+
+**Scan status**:
+Pro-**Venue**-Ergebnis eines **Scans** (ok / fehlgeschlagen, Anzahl Listings). Fehlgeschlagene Venues blockieren den Feed der anderen nicht.
+_Avoid_: Health check, monitor
+
+**Scan**:
+Ein Durchlauf, der alle konfigurierten **Venue**-Seiten holt, **Listings** extrahiert und den **Feed** neu aufbaut. Nutzt einen Cache (~6h) und kann manuell erzwungen werden.
+_Avoid_: Crawl (impliziert offene Websuche), Sync, Import
+
+**Source page**:
+Die konkrete URL, die für ein **Venue** gescannt wird (Home, `/program`, `/veranstaltungen`, …).
+_Avoid_: Endpoint, Feed-URL
+
+**Duplicate**:
+Zwei **Listings** derselben **Venue** am selben Tag mit sehr ähnlichem Titel, die zu einem **Event** zusammenfallen müssen. Dieselbe Show an zwei Venues ist **kein** Duplicate — das sind zwei Events.
+_Avoid_: Collision, Clash
