@@ -4,7 +4,7 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** claimed
 
 - [ ] Fixed catalog includes all seven Venues with their Source pages
 - [ ] Fixture-backed `parseVenueHtml` coverage for Kulturküche, Electric Eel, ROTAG, Alte Hackerei, ZKM

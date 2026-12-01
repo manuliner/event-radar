@@ -4,7 +4,7 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** claimed
 
 - [ ] One failing Venue runner does not clear Events from successful Venues (`scan` seam)
 - [ ] Scan status records ok/failure (and error message) per Venue
