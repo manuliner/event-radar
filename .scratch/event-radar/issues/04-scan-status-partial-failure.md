@@ -4,9 +4,13 @@
 
 **Blocked by:** 02
 
-**Status:** claimed
+**Status:** resolved
 
-- [ ] One failing Venue runner does not clear Events from successful Venues (`scan` seam)
-- [ ] Scan status records ok/failure (and error message) per Venue
-- [ ] UI surfaces last Scan time
-- [ ] UI surfaces which Venues failed without treating the whole app as dead
+- [x] One failing Venue runner does not clear Events from successful Venues (`scan` seam)
+- [x] Scan status records ok/failure (and error message) per Venue
+- [x] UI surfaces last Scan time
+- [x] UI surfaces which Venues failed without treating the whole app as dead
+
+## Answer
+
+Partial Venue failure keeps successful Listings; per-Venue ok/error status is recorded at the `scan` seam and surfaced via `ScanStatus` (RefreshControl shows last Scan time). Merged into integration at `e016073` (fast-forward from `4a44b5f`; RefreshControl from 05 retained).
