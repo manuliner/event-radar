@@ -4,7 +4,7 @@
 
 **Blocked by:** 03, 04, 05
 
-**Status:** ready-for-agent
+**Status:** claimed
 
 - [ ] Venue filter narrows the Feed to one Venue (or all)
 - [ ] Loading state while the first Scan/Feed fetch runs
