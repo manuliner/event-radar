@@ -233,12 +233,9 @@ export function parseZkm(html: string): Listing[] {
   return out;
 }
 
-function electricEelPostBlob(
-  $: cheerio.CheerioAPI,
-  heading: cheerio.Element,
-): string[] {
+function electricEelPostBlob($: cheerio.CheerioAPI, heading: object): string[] {
   const bits: string[] = [];
-  let node = $(heading).next();
+  let node = $(heading as never).next();
   while (node.length > 0 && !node.is("h1, h2, h3")) {
     const text = cleanText(node.text());
     if (text) bits.push(text);
