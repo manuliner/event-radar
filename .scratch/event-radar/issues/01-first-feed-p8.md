@@ -4,10 +4,14 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** claimed
+**Status:** resolved
 
-- [ ] A Scan that includes P8 yields dated upcoming Events in the Feed API
-- [ ] The UI lists those Events chronologically with time, title, Venue, and outbound link
-- [ ] P8 fixture test at `parseVenueHtml` asserts title, startsAt, and url
-- [ ] `getFeed` seam test with an injected P8 runner passes without live network
-- [ ] Past-dated P8 Listings do not appear in the Feed
+- [x] A Scan that includes P8 yields dated upcoming Events in the Feed API
+- [x] The UI lists those Events chronologically with time, title, Venue, and outbound link
+- [x] P8 fixture test at `parseVenueHtml` asserts title, startsAt, and url
+- [x] `getFeed` seam test with an injected P8 runner passes without live network
+- [x] Past-dated P8 Listings do not appear in the Feed
+
+## Answer
+
+First feed is live: P8 Scan → Feed API → chronological UI with time/title/venue/source link; fixtures lock `parseVenueHtml` and `getFeed` without network. Merged into integration at `69a5eef207e91fe54b4f45d967fdcd00efb2e029`.
