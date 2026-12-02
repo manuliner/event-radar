@@ -4,7 +4,7 @@
 IMAGE_NAME="${IMAGE_NAME:-manulinger/event-radar}"
 EVENT_RADAR_DEPLOY_HOST="${EVENT_RADAR_DEPLOY_HOST:-185.228.137.40}"
 EVENT_RADAR_DEPLOY_USER="${EVENT_RADAR_DEPLOY_USER:-deploy}"
-PROD_HEALTH_URL="${PROD_HEALTH_URL:-}"
+PROD_HEALTH_URL="${PROD_HEALTH_URL:-https://radar.loco.vision/api/health}"
 SKIP_DEPLOY="${SKIP_DEPLOY:-0}"
 
 docker_available() {
@@ -68,12 +68,6 @@ verify_prod_health() {
   local expected_version="$1"
   local url="$PROD_HEALTH_URL"
   local response deployed_version
-
-  if [[ -z "$url" ]]; then
-    log "ℹ️  PROD_HEALTH_URL unset — skip health version check" "$BLUE"
-    log "   Set after nginx host is configured, e.g. https://events.example.de/api/health" "$BLUE"
-    return 0
-  fi
 
   if ! response="$(curl -sf --retry 5 --retry-delay 3 "$url" 2>/dev/null)"; then
     log "❌ Could not reach ${url}" "$RED"
