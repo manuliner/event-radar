@@ -37,6 +37,10 @@ Semver + Notes + Tag (Schwarmplaner-Muster), optional Docker Hub + mockingbird:
 npm run release:prod:patch   # oder :minor / :major
 ```
 
+Tag `v*.*.*` startet GitHub Actions **Release CD** (`.github/workflows/release-cd.yml`): Image-Push + `event-radar-restart-container` auf mockingbird + Health-Check.
+
+Repo-Secrets: `DOCKER_USERNAME`, `DOCKER_TOKEN`, `EVENT_RADAR_DEPLOY_SSH_KEY`. Public Key gehört in `infrastructure` → `litlabs.services.litlabsWebsite.deployAuthorizedKeys` (shared `deploy` user).
+
 Details: `.agents/skills/release/SKILL.md`.
 
 ## Nützliche Befehle
