@@ -62,6 +62,43 @@ function similarTitles(a: string, b: string): boolean {
   return inter / union >= 0.7;
 }
 
+/** Place strings overlap enough to treat as the same off-site location. */
+function similarPlaces(
+  a: string | null | undefined,
+  b: string | null | undefined,
+): boolean {
+  const na = normalizeTitle(a ?? "");
+  const nb = normalizeTitle(b ?? "");
+  if (!na || !nb) return false;
+  if (na === nb) return true;
+  if (na.includes(nb) || nb.includes(na)) {
+    return Math.min(na.length, nb.length) >= 8;
+  }
+  const ta = new Set(na.split(" ").filter((t) => t.length > 2));
+  const tb = new Set(nb.split(" ").filter((t) => t.length > 2));
+  if (ta.size === 0 || tb.size === 0) return false;
+  let inter = 0;
+  for (const t of ta) if (tb.has(t)) inter += 1;
+  const union = ta.size + tb.size - inter;
+  return inter / union >= 0.7;
+}
+
+/**
+ * Soft-merge when same Venue+day (ADR-0003), or when an Aggregator listing
+ * missed place-alias remap but still names the same day/title/place as a
+ * catalog Venue listing (off-site programmes like Kulturküche @ Schlachthof).
+ */
+function shouldSoftMerge(a: Event, b: Event): boolean {
+  if (dateKey(a.startsAt) !== dateKey(b.startsAt)) return false;
+  if (!similarTitles(a.title, b.title)) return false;
+  if (a.venueId === b.venueId) return true;
+
+  const aAgg = isAggregatorVenue(a.venueId);
+  const bAgg = isAggregatorVenue(b.venueId);
+  if (aAgg === bAgg) return false;
+  return similarPlaces(a.locationHint, b.locationHint);
+}
+
 function enrichEvent(target: Event, source: Listing | Event): void {
   const sourceUrls =
     "sources" in source && Array.isArray(source.sources)
@@ -130,21 +167,36 @@ export function mergeListings(raw: Listing[]): Event[] {
     const current = items[i]!;
     if (used.has(current.id)) continue;
 
+    let survivor = current;
+
     for (let j = i + 1; j < items.length; j++) {
       const other = items[j]!;
       if (used.has(other.id)) continue;
-      if (current.venueId !== other.venueId) continue;
-      if (dateKey(current.startsAt) !== dateKey(other.startsAt)) continue;
-      if (!similarTitles(current.title, other.title)) continue;
+      if (!shouldSoftMerge(survivor, other)) continue;
 
-      if (other.title.length > current.title.length) {
-        current.title = other.title;
+      // Prefer the catalog Venue as the surviving Event identity.
+      if (
+        isAggregatorVenue(survivor.venueId) &&
+        !isAggregatorVenue(other.venueId)
+      ) {
+        if (survivor.title.length > other.title.length) {
+          other.title = survivor.title;
+        }
+        enrichEvent(other, survivor);
+        used.add(survivor.id);
+        survivor = other;
+        continue;
       }
-      enrichEvent(current, other);
+
+      if (other.title.length > survivor.title.length) {
+        survivor.title = other.title;
+      }
+      enrichEvent(survivor, other);
       used.add(other.id);
     }
 
-    merged.push(current);
+    used.add(survivor.id);
+    merged.push(survivor);
   }
 
   return merged.sort((a, b) => a.startsAt.localeCompare(b.startsAt));
