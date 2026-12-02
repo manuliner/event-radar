@@ -53,6 +53,9 @@ describe("createScanService", () => {
     const result = await scan.getFeed({ force: true });
 
     expect(result.events.map((e) => e.venueId).sort()).toEqual(["p8", "zkm"]);
+    expect(result.events.find((e) => e.venueId === "zkm")?.tags).toEqual([
+      "talk",
+    ]);
     expect(result.statuses.find((s) => s.venueId === "kohi")).toEqual(
       expect.objectContaining({
         venueId: "kohi",

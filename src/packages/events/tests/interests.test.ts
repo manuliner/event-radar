@@ -22,6 +22,7 @@ function event(partial: Pick<Event, "id" | "venueId" | "title">): Event {
     startsAt: "2026-12-10T20:00:00",
     url: "https://example.test/event",
     sources: [{ venueId: partial.venueId, url: "https://example.test/event" }],
+    tags: [],
     ...partial,
   };
 }

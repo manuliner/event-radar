@@ -9,6 +9,7 @@ import {
 } from "react";
 import { Heart, RotateCcw, X } from "lucide-react";
 import {
+  eventKindLabel,
   formatEventWhen,
   swipeDeckEmptyMessage,
   type Event,
@@ -193,6 +194,7 @@ export function InterestFinder({
   const venue = VENUE_BY_ID[top.venueId];
   const venueColor = venue?.color ?? "#1a1a1a";
   const venueLabel = venue?.shortName ?? top.venueId;
+  const kindLabel = eventKindLabel(top);
   const rotate = dragX / 18;
   const likeOpacity = Math.min(1, Math.max(0, dragX / SWIPE_THRESHOLD));
   const nopeOpacity = Math.min(1, Math.max(0, -dragX / SWIPE_THRESHOLD));
@@ -278,9 +280,9 @@ export function InterestFinder({
               >
                 {when.day} · {when.time || "ganztägig"}
               </time>
-              {top.category ? (
+              {kindLabel ? (
                 <span className="text-xs tracking-[0.12em] text-[var(--ink-muted)] uppercase">
-                  {top.category}
+                  {kindLabel}
                 </span>
               ) : null}
             </div>

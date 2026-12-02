@@ -1,11 +1,19 @@
 import {
   isPast,
   mergeListings,
+  stampEventsTags,
   type Listing,
   type ScanSnapshot,
   type VenueScanStatus,
 } from "@/packages/events";
 import type { VenueId } from "@/packages/venues";
+
+function withFreshTags(snapshot: ScanSnapshot): ScanSnapshot {
+  return {
+    ...snapshot,
+    events: stampEventsTags(snapshot.events),
+  };
+}
 
 export type VenueRunner = {
   venueId: VenueId;
@@ -109,14 +117,14 @@ export function createScanService(
     const force = opts?.force === true;
 
     if (!force && memory && isFresh(memory, ttlMs, stamped)) {
-      return { ...memory, fromCache: true };
+      return withFreshTags({ ...memory, fromCache: true });
     }
 
     if (!force && !memory) {
       try {
         const persisted = await storage.read();
         if (persisted && isFresh(persisted, ttlMs, stamped)) {
-          memory = { ...persisted, fromCache: true };
+          memory = withFreshTags({ ...persisted, fromCache: true });
           return memory;
         }
       } catch {

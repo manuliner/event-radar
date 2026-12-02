@@ -14,6 +14,18 @@ export {
   type VenueFilter,
 } from "./lib/filter-by-venue";
 export {
+  assignTags,
+  eventKindLabel,
+  filterEventsByTag,
+  stampEventTags,
+  stampEventsTags,
+  TAG_BY_ID,
+  TAGS,
+  type TagDefinition,
+  type TagFilter,
+  type TagId,
+} from "./lib/tags";
+export {
   feedEmptyMessage,
   feedErrorMessage,
   feedLoadingMessage,

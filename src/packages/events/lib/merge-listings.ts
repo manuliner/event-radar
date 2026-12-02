@@ -5,6 +5,7 @@ import {
   type VenueId,
 } from "@/packages/venues";
 import { dateKey } from "./dates";
+import { stampEventsTags } from "./tags";
 import type { Event, Listing } from "./types";
 
 function normalizeTitle(title: string): string {
@@ -153,6 +154,7 @@ export function mergeListings(raw: Listing[]): Event[] {
       id: fingerprint,
       fingerprint,
       sources: [{ venueId: listing.venueId, url: listing.url }],
+      tags: [],
     });
   }
 
@@ -199,5 +201,7 @@ export function mergeListings(raw: Listing[]): Event[] {
     merged.push(survivor);
   }
 
-  return merged.sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+  return stampEventsTags(
+    merged.sort((a, b) => a.startsAt.localeCompare(b.startsAt)),
+  );
 }
