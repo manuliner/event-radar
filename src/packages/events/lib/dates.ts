@@ -101,7 +101,7 @@ export function dateKey(iso: string): string {
 const HAS_TZ_OFFSET = /Z$|[+-]\d{2}:\d{2}$/;
 
 /** Naive Listing timestamps are Europe/Berlin wall clock; zoned ISO is converted. */
-function berlinWallClock(iso: string): string {
+export function berlinWallClock(iso: string): string {
   if (HAS_TZ_OFFSET.test(iso)) {
     return toBerlinWallClock(iso);
   }
