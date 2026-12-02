@@ -43,3 +43,11 @@ _Avoid_: Endpoint, Feed-URL
 **Duplicate**:
 Zwei **Listings** derselben **Venue** am selben Tag mit sehr ähnlichem Titel, die zu einem **Event** zusammenfallen müssen. Dieselbe Show an zwei Venues ist **kein** Duplicate — das sind zwei Events.
 _Avoid_: Collision, Clash
+
+**Merkliste**:
+Die persönliche, sharebare Sammlung gemerkter **Events** eines Besuchers (Interessen-Finder: rechts swipen). Identifiziert über einen unguessbaren Share-Token (`?liste=`), lokal und serverseitig gespeichert — kein Login.
+_Avoid_: Wishlist, Favorites-Account, Bookmark-Sync
+
+**Finder**:
+Der Swipe-Deck-Modus zum Entscheiden über noch offene **Events** (merken / ausblenden). Neue, noch nicht anerkannte Events lösen einen Hinweis aus.
+_Avoid_: Onboarding, Tinder-feed

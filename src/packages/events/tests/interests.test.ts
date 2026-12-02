@@ -3,9 +3,13 @@ import {
   clearInterestDecisions,
   countInterestDecisions,
   decideInterest,
+  filterNewSwipeCandidates,
   filterSavedEvents,
   filterSwipeCandidates,
+  mergeKnownEventIds,
+  newSwipeHintMessage,
   normalizeInterestMap,
+  normalizeKnownEventIds,
   savedFeedEmptyMessage,
   swipeDeckEmptyMessage,
   type Event,
@@ -90,5 +94,35 @@ describe("interest decisions", () => {
         d: 1,
       }),
     ).toEqual({ a: "saved", b: "dismissed" });
+  });
+
+  it("finds undecided Events that are not yet acknowledged", () => {
+    const interests: InterestMap = { a: "saved" };
+    const known = ["b"];
+    expect(
+      filterNewSwipeCandidates(feed, interests, known).map((e) => e.id),
+    ).toEqual(["c"]);
+  });
+
+  it("merges known Event fingerprints without duplicates", () => {
+    expect(mergeKnownEventIds(["a", "b"], ["b", "c"])).toEqual([
+      "a",
+      "b",
+      "c",
+    ]);
+  });
+
+  it("normalizes known Event id lists", () => {
+    expect(normalizeKnownEventIds(null)).toEqual([]);
+    expect(normalizeKnownEventIds(["a", "", "a", 1, "b"])).toEqual([
+      "a",
+      "b",
+    ]);
+  });
+
+  it("explains new swipe candidates in German", () => {
+    expect(newSwipeHintMessage(0)).toBe("");
+    expect(newSwipeHintMessage(1)).toMatch(/Ein neues Event/);
+    expect(newSwipeHintMessage(4)).toMatch(/4 neue Events/);
   });
 });

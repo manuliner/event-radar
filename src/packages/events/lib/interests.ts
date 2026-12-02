@@ -88,3 +88,54 @@ export function swipeDeckEmptyMessage(savedCount: number): string {
   }
   return "Keine offenen Events zum Durchgehen — der Roh-Feed ist leer oder alles ist schon entschieden.";
 }
+
+/**
+ * Undecided Events the visitor has not yet been told about
+ * (new Listings since the last acknowledged Feed snapshot).
+ */
+export function filterNewSwipeCandidates(
+  events: readonly Event[],
+  interests: InterestMap,
+  knownEventIds: ReadonlySet<string> | readonly string[],
+): Event[] {
+  const known =
+    knownEventIds instanceof Set
+      ? knownEventIds
+      : new Set(knownEventIds);
+  return events.filter(
+    (event) => interests[event.id] == null && !known.has(event.id),
+  );
+}
+
+/** Union of previously known fingerprints with the current Feed. */
+export function mergeKnownEventIds(
+  knownEventIds: readonly string[],
+  feedEventIds: readonly string[],
+): string[] {
+  const merged = new Set(knownEventIds);
+  for (const id of feedEventIds) {
+    if (id.length > 0) merged.add(id);
+  }
+  return [...merged];
+}
+
+export function normalizeKnownEventIds(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const result: string[] = [];
+  const seen = new Set<string>();
+  for (const entry of value) {
+    if (typeof entry !== "string" || entry.length === 0) continue;
+    if (seen.has(entry)) continue;
+    seen.add(entry);
+    result.push(entry);
+  }
+  return result;
+}
+
+export function newSwipeHintMessage(count: number): string {
+  if (count <= 0) return "";
+  if (count === 1) {
+    return "Ein neues Event wartet zum Swipen.";
+  }
+  return `${count} neue Events warten zum Swipen.`;
+}
