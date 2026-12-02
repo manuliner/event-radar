@@ -141,6 +141,53 @@ describe("createScanService", () => {
     expect(cached.events).toHaveLength(1);
   });
 
+  it("coalesces concurrent stale rebuilds into one Venue run", async () => {
+    let runs = 0;
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+
+    const counting: VenueRunner[] = [
+      {
+        venueId: "p8",
+        run: async () => {
+          runs += 1;
+          await gate;
+          return [
+            {
+              venueId: "p8",
+              title: "Band",
+              startsAt: "2026-12-10T20:00:00",
+              url: "https://p-acht.org/events/a",
+            },
+          ];
+        },
+      },
+    ];
+
+    const scan = createScanService({
+      runners: counting,
+      ttlMs: 60_000,
+      storage: {
+        async read() {
+          return null;
+        },
+        async write() {},
+      },
+    });
+
+    const first = scan.getFeed();
+    const second = scan.getFeed();
+    release();
+    const [a, b] = await Promise.all([first, second]);
+
+    expect(runs).toBe(1);
+    expect(a.events).toHaveLength(1);
+    expect(b.events).toHaveLength(1);
+    expect(a.scannedAt).toBe(b.scannedAt);
+  });
+
   it("force refresh rebuilds the Feed and updates scannedAt", async () => {
     let runs = 0;
     let nowMs = Date.parse("2026-12-01T10:00:00.000Z");

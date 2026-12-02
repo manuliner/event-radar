@@ -28,6 +28,7 @@ export {
   filterSavedEvents,
   filterSwipeCandidates,
   getInterestDecision,
+  MAX_INTEREST_KEY_LENGTH,
   mergeKnownEventIds,
   newSwipeHintMessage,
   normalizeInterestMap,

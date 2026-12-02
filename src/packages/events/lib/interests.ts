@@ -10,6 +10,9 @@ function isInterestDecision(value: unknown): value is InterestDecision {
   return value === "saved" || value === "dismissed";
 }
 
+/** Fingerprints / Event ids longer than this are dropped (DoS guard). */
+export const MAX_INTEREST_KEY_LENGTH = 200;
+
 /** Keep only valid fingerprint → saved/dismissed entries from unknown JSON. */
 export function normalizeInterestMap(value: unknown): InterestMap {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
@@ -17,7 +20,11 @@ export function normalizeInterestMap(value: unknown): InterestMap {
   }
   const result: InterestMap = {};
   for (const [key, decision] of Object.entries(value)) {
-    if (key.length > 0 && isInterestDecision(decision)) {
+    if (
+      key.length > 0 &&
+      key.length <= MAX_INTEREST_KEY_LENGTH &&
+      isInterestDecision(decision)
+    ) {
       result[key] = decision;
     }
   }
@@ -125,6 +132,7 @@ export function normalizeKnownEventIds(value: unknown): string[] {
   const seen = new Set<string>();
   for (const entry of value) {
     if (typeof entry !== "string" || entry.length === 0) continue;
+    if (entry.length > MAX_INTEREST_KEY_LENGTH) continue;
     if (seen.has(entry)) continue;
     seen.add(entry);
     result.push(entry);
