@@ -9,7 +9,9 @@ import {
 } from "@/packages/events";
 import { readInterestMap, writeInterestMap } from "@/lib/interest-storage";
 
-let memoryInterests: InterestMap = {};
+const EMPTY_INTERESTS: InterestMap = Object.freeze({});
+
+let memoryInterests: InterestMap = EMPTY_INTERESTS;
 const listeners = new Set<() => void>();
 
 function emit() {
@@ -28,12 +30,13 @@ function getSnapshot(): InterestMap {
 }
 
 function getServerSnapshot(): InterestMap {
-  return {};
+  return EMPTY_INTERESTS;
 }
 
 function setInterests(next: InterestMap) {
-  memoryInterests = next;
-  writeInterestMap(next);
+  memoryInterests =
+    Object.keys(next).length === 0 ? EMPTY_INTERESTS : next;
+  writeInterestMap(memoryInterests);
   emit();
 }
 

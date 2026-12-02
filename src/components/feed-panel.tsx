@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FeedList } from "@/components/feed-list";
 import { FeedModeSwitch, type FeedMode } from "@/components/feed-mode-switch";
 import { InterestFinder } from "@/components/interest-finder";
@@ -26,14 +26,20 @@ export function FeedPanel({ events }: FeedPanelProps) {
   const [filter, setFilter] = useState<VenueFilter>("alle");
   const { interests, decide, reset } = useInterests();
   const counts = countInterestDecisions(interests);
+  const panelRef = useRef<HTMLDivElement>(null);
 
   const venueFiltered = filterEventsByVenue(events, filter);
   const savedEvents = filterSavedEvents(venueFiltered, interests);
   const swipeCandidates = filterSwipeCandidates(events, interests);
   const hasAnyDecisions = counts.saved + counts.dismissed > 0;
 
+  useEffect(() => {
+    if (mode !== "finder") return;
+    panelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [mode]);
+
   return (
-    <>
+    <div ref={panelRef}>
       <FeedModeSwitch
         value={mode}
         onChange={setMode}
@@ -65,6 +71,6 @@ export function FeedPanel({ events }: FeedPanelProps) {
           )}
         </>
       )}
-    </>
+    </div>
   );
 }
