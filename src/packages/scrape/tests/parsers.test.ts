@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { isPast } from "@/packages/events";
 import {
   applyKulturkuecheDetail,
   parseKulturkuecheDetail,
@@ -161,14 +162,52 @@ describe("parseVenueHtml", () => {
 
   it("extracts dated Electric Eel posts that look like events", () => {
     const listings = parseVenueHtml("electriceel", load("electriceel.html"));
-    const gluh = listings.find((l) => /glüh|gluh|werder/i.test(l.title));
-    expect(gluh).toMatchObject({
+    const gluh = listings.filter((l) => /glüh|gluh|werder/i.test(l.title));
+    expect(gluh.length).toBeGreaterThanOrEqual(8);
+    expect(gluh[0]).toMatchObject({
       venueId: "electriceel",
+      title: "WerderWeinGlühPlatz 2026",
       startsAt: "2026-11-27T18:00:00",
+      endsAt: "2026-11-27T21:00:00",
     });
+    expect(gluh.map((l) => l.startsAt.slice(0, 10))).toEqual([
+      "2026-11-27",
+      "2026-11-28",
+      "2026-12-04",
+      "2026-12-05",
+      "2026-12-11",
+      "2026-12-12",
+      "2026-12-18",
+      "2026-12-19",
+    ]);
+    expect(gluh[0]?.imageUrl).toMatch(
+      /^https:\/\/electriceelcafe\.de\/wp-content\/uploads\//,
+    );
+    expect(
+      listings.some(
+        (l) =>
+          /DJ night/i.test(l.title) && l.startsAt === "2026-12-06T20:00:00",
+      ),
+    ).toBe(true);
     expect(listings.every((l) => !/pouring|psychosis|ipa/i.test(l.title))).toBe(
       true,
     );
+  });
+
+  it("keeps upcoming Electric Eel series nights after the kickoff date", () => {
+    const listings = parseVenueHtml("electriceel", load("electriceel.html"));
+    const now = new Date("2026-12-02T12:00:00.000Z");
+    const upcoming = listings.filter(
+      (l) => /werder/i.test(l.title) && !isPast(l.startsAt, now),
+    );
+    expect(upcoming.map((l) => l.startsAt.slice(0, 10))).toEqual([
+      "2026-12-04",
+      "2026-12-05",
+      "2026-12-11",
+      "2026-12-12",
+      "2026-12-18",
+      "2026-12-19",
+    ]);
   });
 
   it("parses ROTAG festival and public-viewing Listings", () => {

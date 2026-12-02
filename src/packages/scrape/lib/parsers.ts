@@ -488,6 +488,38 @@ export function parseZkm(html: string): Listing[] {
   return out;
 }
 
+const ENGLISH_MONTHS: Record<string, number> = {
+  january: 1,
+  february: 2,
+  march: 3,
+  april: 4,
+  may: 5,
+  june: 6,
+  july: 7,
+  august: 8,
+  september: 9,
+  october: 10,
+  november: 11,
+  december: 12,
+};
+
+const WEEKDAY_NAME_TO_UTC: Record<string, number> = {
+  sunday: 0,
+  sonntag: 0,
+  monday: 1,
+  montag: 1,
+  tuesday: 2,
+  dienstag: 2,
+  wednesday: 3,
+  mittwoch: 3,
+  thursday: 4,
+  donnerstag: 4,
+  friday: 5,
+  freitag: 5,
+  saturday: 6,
+  samstag: 6,
+};
+
 function electricEelPostBlob($: cheerio.CheerioAPI, heading: object): string[] {
   const bits: string[] = [];
   let node = $(heading as never).next();
@@ -499,12 +531,181 @@ function electricEelPostBlob($: cheerio.CheerioAPI, heading: object): string[] {
   return bits;
 }
 
+function electricEelYear(title: string, blob: string, fallback: number): number {
+  const hit = `${title} ${blob}`.match(/\b(20\d{2})\b/);
+  return hit ? Number(hit[1]) : fallback;
+}
+
+function electricEelEnglishDate(
+  text: string,
+  year: number,
+): { year: number; month: number; day: number } | null {
+  const match = text.match(
+    /\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2})\b/i,
+  );
+  if (!match) return null;
+  const month = ENGLISH_MONTHS[match[1]!.toLowerCase()];
+  if (!month) return null;
+  return { year, month, day: Number(match[2]) };
+}
+
+/** "every Friday and Saturday" / "jeden Freitag und Samstag" → UTC weekday numbers. */
+function electricEelRecurringWeekdays(blob: string): number[] | null {
+  const match = blob.match(
+    /(?:every|jeden)\s+([A-Za-zÄÖÜäöüß]+(?:\s*(?:,|and|und|&)\s*[A-Za-zÄÖÜäöüß]+)*)/i,
+  );
+  if (!match) return null;
+  const days = match[1]!
+    .split(/\s*(?:,|and|und|&)\s*/i)
+    .map((name) => WEEKDAY_NAME_TO_UTC[name.toLowerCase()])
+    .filter((d): d is number => d !== undefined);
+  return days.length > 0 ? [...new Set(days)] : null;
+}
+
+function electricEelSeriesEnd(
+  blob: string,
+  year: number,
+): { year: number; month: number; day: number } | null {
+  const through = blob.match(
+    /(?:through|until|bis)\s+(?:[A-Za-zÄÖÜäöüß]+,?\s+)?(.+)$/i,
+  );
+  const tail = through?.[1] ?? blob;
+  const english = electricEelEnglishDate(tail, year);
+  if (english) return english;
+  const dotted = tail.match(/(\d{1,2})\.(\d{1,2})\.?(\d{2,4})?/);
+  if (!dotted) return null;
+  let endYear = year;
+  if (dotted[3]) {
+    endYear = Number(dotted[3]);
+    if (endYear < 100) endYear += 2000;
+  }
+  return {
+    year: endYear,
+    month: Number(dotted[2]),
+    day: Number(dotted[1]),
+  };
+}
+
+function electricEelEndTime(
+  blob: string,
+  start: { hour: number; minute: number },
+): { hour: number; minute: number } | null {
+  const range = blob.match(
+    /(\d{1,2}):(\d{2})\s*(?:to|bis|[-–])\s*(\d{1,2}):(\d{2})/i,
+  );
+  if (range) {
+    return { hour: Number(range[3]), minute: Number(range[4]) };
+  }
+  // Same start time each night until an explicit end clock ("from 18:00 to 21:00").
+  if (/\bto\s+(\d{1,2}):(\d{2})\b/i.test(blob) || /\bbis\s+(\d{1,2}):(\d{2})\b/i.test(blob)) {
+    const endOnly = blob.match(/(?:to|bis)\s+(\d{1,2}):(\d{2})\b/i);
+    if (endOnly) return { hour: Number(endOnly[1]), minute: Number(endOnly[2]) };
+  }
+  void start;
+  return null;
+}
+
+function eachUtcDay(
+  start: { year: number; month: number; day: number },
+  end: { year: number; month: number; day: number },
+): { year: number; month: number; day: number }[] {
+  const out: { year: number; month: number; day: number }[] = [];
+  const cursor = new Date(Date.UTC(start.year, start.month - 1, start.day));
+  const last = Date.UTC(end.year, end.month - 1, end.day);
+  if (cursor.getTime() > last) return out;
+  // Cap runaway parses (a season should stay well under this).
+  for (let i = 0; i < 120 && cursor.getTime() <= last; i += 1) {
+    out.push({
+      year: cursor.getUTCFullYear(),
+      month: cursor.getUTCMonth() + 1,
+      day: cursor.getUTCDate(),
+    });
+    cursor.setUTCDate(cursor.getUTCDate() + 1);
+  }
+  return out;
+}
+
+function electricEelOccurrences(
+  blob: string,
+  year: number,
+): {
+  startsAt: string;
+  endsAt: string | null;
+}[] {
+  const weekdays = electricEelRecurringWeekdays(blob);
+  const time = parseTime(blob) ?? { hour: 18, minute: 0 };
+  const endTime = electricEelEndTime(blob, time);
+  const dotted = [...blob.matchAll(/(\d{1,2})\.(\d{1,2})\.?(?:\d{2,4})?/g)];
+  const first = dotted[0];
+  if (!first) return [];
+
+  let startYear = year;
+  if (first[3]) {
+    startYear = Number(first[3]);
+    if (startYear < 100) startYear += 2000;
+  }
+  const start = {
+    year: startYear,
+    month: Number(first[2]),
+    day: Number(first[1]),
+  };
+
+  const end = electricEelSeriesEnd(blob, startYear);
+  if (weekdays && end) {
+    return eachUtcDay(start, end)
+      .filter((d) =>
+        weekdays.includes(new Date(Date.UTC(d.year, d.month - 1, d.day)).getUTCDay()),
+      )
+      .map((d) => ({
+        startsAt: toIsoLocal(d.year, d.month, d.day, time.hour, time.minute),
+        endsAt: endTime
+          ? toIsoLocal(d.year, d.month, d.day, endTime.hour, endTime.minute)
+          : null,
+      }));
+  }
+
+  return [
+    {
+      startsAt: toIsoLocal(
+        start.year,
+        start.month,
+        start.day,
+        time.hour,
+        time.minute,
+      ),
+      endsAt: endTime
+        ? toIsoLocal(
+            start.year,
+            start.month,
+            start.day,
+            endTime.hour,
+            endTime.minute,
+          )
+        : null,
+    },
+  ];
+}
+
+function electricEelImageUrl(
+  $: cheerio.CheerioAPI,
+  heading: object,
+  base: string,
+): string | null {
+  const next = $(heading as never).next();
+  if (next.length > 0) {
+    const fromBlock = firstImageUrl(next, base);
+    if (fromBlock) return fromBlock;
+  }
+  return firstImageUrl($(heading as never).parent(), base);
+}
+
 export function parseElectricEel(html: string): Listing[] {
   const $ = cheerio.load(html);
   const out: Listing[] = [];
-  const year = new Date().getFullYear();
+  const fallbackYear = new Date().getFullYear();
   const base = "https://electriceelcafe.de/";
-  const roots = $("main, article, .post, .entry");
+  // Live site uses #content / .content-block, fixtures often use <main>.
+  const roots = $("main, article, .post, .entry, #content, .shit");
   const scopes = roots.length > 0 ? roots : $("body");
 
   scopes.each((_, scope) => {
@@ -513,7 +714,9 @@ export function parseElectricEel(html: string): Listing[] {
       .each((__, heading) => {
         if (
           roots.length > 0 &&
-          $(heading).closest("main, article, .post, .entry").get(0) !== scope
+          $(heading)
+            .closest("main, article, .post, .entry, #content, .shit")
+            .get(0) !== scope
         ) {
           return;
         }
@@ -531,32 +734,33 @@ export function parseElectricEel(html: string): Listing[] {
         if (dateMatches.length === 0) return;
 
         const looksLikeEvent =
-          /friday|saturday|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|abend|um\s+\d|ab\s+\d|uhr|event|cinema|film|glüh|gluh|platz|live|show|concert|gig/i.test(
+          /friday|saturday|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|abend|um\s+\d|ab\s+\d|uhr|cinema|film|glüh|gluh|platz|live|show|concert|gig|kicks\s+off|continues\s+every/i.test(
             `${title} ${blob}`,
           );
         if (!looksLikeEvent) return;
 
-        const first = dateMatches[0]!;
-        const day = Number(first[1]);
-        const month = Number(first[2]);
-        const time = parseTime(blob) ?? { hour: 18, minute: 0 };
-        const startsAt = toIsoLocal(year, month, day, time.hour, time.minute);
+        const year = electricEelYear(title, blob, fallbackYear);
         const href =
           $h.find("a").attr("href") ||
           $h.closest("a").attr("href") ||
           "https://electriceelcafe.de/";
-        const scopeRoot = $(scope);
+        const imageUrl = electricEelImageUrl($, heading, base);
+        const description = bits[0]?.slice(0, 220) ?? null;
+        const priceHint = extractPriceHint(blob);
 
-        const row = listing("electriceel", {
-          title,
-          startsAt,
-          url: absoluteUrl(base, href),
-          description: bits[0]?.slice(0, 220) ?? null,
-          locationHint: "Electric Eel Cafe",
-          imageUrl: firstImageUrl(scopeRoot, base),
-          priceHint: extractPriceHint(blob),
-        });
-        if (row) out.push(row);
+        for (const occurrence of electricEelOccurrences(blob, year)) {
+          const row = listing("electriceel", {
+            title,
+            startsAt: occurrence.startsAt,
+            endsAt: occurrence.endsAt,
+            url: absoluteUrl(base, href),
+            description,
+            locationHint: "Electric Eel Cafe",
+            imageUrl,
+            priceHint,
+          });
+          if (row) out.push(row);
+        }
       });
   });
 
