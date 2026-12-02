@@ -20,6 +20,19 @@ export {
   resolveFeedUiState,
   type FeedUiState,
 } from "./lib/feed-ui-state";
+export {
+  clearInterestDecisions,
+  countInterestDecisions,
+  decideInterest,
+  filterSavedEvents,
+  filterSwipeCandidates,
+  getInterestDecision,
+  normalizeInterestMap,
+  savedFeedEmptyMessage,
+  swipeDeckEmptyMessage,
+  type InterestDecision,
+  type InterestMap,
+} from "./lib/interests";
 export { fingerprintFor, mergeListings } from "./lib/merge-listings";
 export type {
   Event,
