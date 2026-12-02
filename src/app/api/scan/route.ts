@@ -1,12 +1,30 @@
 import { NextResponse } from "next/server";
+import { beginForceScan } from "@/lib/force-scan-guard";
 import { getFeed } from "@/lib/store";
 
 /**
  * Manual / cron-friendly scan trigger.
  * Only scans the configured venue list (no user-controlled URLs).
+ * Cooldown limits resource exhaustion from repeated force scans.
  */
 export async function POST() {
+  const gate = beginForceScan();
+  if (gate.blocked) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: gate.message,
+        retryAfterSec: gate.retryAfterSec,
+      },
+      {
+        status: 429,
+        headers: { "Retry-After": String(gate.retryAfterSec) },
+      },
+    );
+  }
+
   try {
+    gate.mark();
     const result = await getFeed({ force: true });
     return NextResponse.json({
       ok: true,
@@ -16,6 +34,7 @@ export async function POST() {
       nextScanAfter: result.nextScanAfter,
     });
   } catch (err) {
+    gate.clear();
     return NextResponse.json(
       {
         ok: false,

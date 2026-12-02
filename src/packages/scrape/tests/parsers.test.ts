@@ -31,6 +31,9 @@ describe("parseVenueHtml", () => {
     });
     expect(kz?.url).toContain("kohi.de");
     expect(kz?.title).toMatch(/KINDERZIMMER PRODUCTIONS/i);
+    expect(kz?.imageUrl).toMatch(/^https:\/\/kohi\.de\/img\/events\//);
+    expect(kz?.description).toMatch(/Kinderzimmer Productions/i);
+    expect(kz?.locationHint).toMatch(/KOHI/i);
   });
 
   it("parses Alte Hackerei programme cards", () => {
@@ -42,6 +45,8 @@ describe("parseVenueHtml", () => {
       startsAt: "2026-12-01T20:00:00",
       url: "https://altehackerei.de/program/konzert-c-o-f-f-i-n",
     });
+    expect(coffin?.imageUrl).toMatch(/^https:\/\/altehackerei\.de\//);
+    expect(coffin?.description).toMatch(/Sydney/i);
   });
 
   it("parses ZKM event teasers", () => {
@@ -54,6 +59,8 @@ describe("parseVenueHtml", () => {
       url: "https://zkm.de/de/2026/12/trotz-allem-kuratorische-perspektiven-aus-der-ukraine",
     });
     expect(talk?.category).toMatch(/Gespräch/i);
+    expect(talk?.imageUrl).toMatch(/^https:\/\/zkm\.de\//);
+    expect(talk?.locationHint).toBeTruthy();
   });
 
   it("parses Kulturküche calendar day blocks", () => {
@@ -64,9 +71,25 @@ describe("parseVenueHtml", () => {
       startsAt: "2026-12-01T00:00:00",
       url: "https://kulturkueche-karlsruhe.de/veranstaltungen/zukunftswelten-cafe/?appt=34",
     });
+    expect(cafe?.imageUrl).toMatch(
+      /^https:\/\/kulturkueche-karlsruhe\.de\//,
+    );
     expect(listings.some((l) => /Mittwochs-Meditation/i.test(l.title))).toBe(
       true,
     );
+  });
+
+  it("drops unsafe javascript: Source links", () => {
+    const listings = parseVenueHtml(
+      "altehackerei",
+      `<html><body><article class="event">
+        <h2><a href="javascript:alert(1)">Unsafe</a></h2>
+        <em class="date">01.12.2026</em>
+        <p class="doors">Beginn: 20:00</p>
+        <p class="desc">Test</p>
+      </article></body></html>`,
+    );
+    expect(listings[0]?.url).toBe("https://altehackerei.de/");
   });
 
   it("extracts dated Electric Eel posts that look like events", () => {

@@ -1,5 +1,6 @@
 export {
   dateKey,
+  formatDayHeading,
   formatEventWhen,
   isPast,
   parseFlexibleDateTime,

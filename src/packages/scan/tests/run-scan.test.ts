@@ -289,6 +289,7 @@ describe("createScanService", () => {
         },
       ],
       ttlMs: 60_000,
+      now: () => new Date("2026-12-01T09:00:00.000Z"),
       storage: {
         async read() {
           return null;

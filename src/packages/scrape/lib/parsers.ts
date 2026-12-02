@@ -19,13 +19,62 @@ function cleanText(value: string | undefined | null): string {
     .trim();
 }
 
+/** Resolve href against base; only http(s) URLs are kept (blocks javascript:/data:). */
 function absoluteUrl(base: string, href: string | undefined): string {
-  if (!href) return base;
+  const fallback = safeHttpUrl(base) ?? "https://example.invalid/";
+  if (!href) return fallback;
   try {
-    return new URL(href, base).toString();
+    const resolved = new URL(href, base).toString();
+    return safeHttpUrl(resolved) ?? fallback;
   } catch {
-    return base;
+    return fallback;
   }
+}
+
+function safeHttpUrl(value: string | undefined | null): string | null {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
+
+function extractPriceHint(text: string): string | null {
+  const cleaned = cleanText(text);
+  if (!cleaned) return null;
+  if (
+    /\bEintritt\s+ist\s+frei\b/i.test(cleaned) ||
+    /\bfrei(?:er)?\s+Eintritt\b/i.test(cleaned) ||
+    /\bEintritt\s+frei\b/i.test(cleaned)
+  ) {
+    return "Eintritt frei";
+  }
+  const labeled = cleaned.match(
+    /(?:VVK|AK|Eintritt|Tickets?)[:\s]*([^.]{0,48}?\d+[.,]?\d*\s*€[^.]{0,20})/i,
+  );
+  if (labeled) {
+    return cleanText(`${labeled[0]}`).slice(0, 72);
+  }
+  const bare = cleaned.match(/\b\d+[.,]\d{2}\s*€|\b\d+\s*€/);
+  return bare ? bare[0] : null;
+}
+
+function firstImageUrl(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  root: { find: (sel: string) => any },
+  base: string,
+): string | null {
+  const img = root.find("img").first();
+  if (!img || img.length === 0) return null;
+  const raw =
+    img.attr("data-src") ||
+    img.attr("src") ||
+    img.attr("data-lazy-src") ||
+    null;
+  return safeHttpUrl(absoluteUrl(base, raw ?? undefined));
 }
 
 function listing(
@@ -35,17 +84,21 @@ function listing(
   const title = cleanText(partial.title);
   if (!title || title.length < 2) return null;
   if (!partial.startsAt) return null;
+  const url = safeHttpUrl(partial.url);
+  if (!url) return null;
   return {
     venueId,
     title,
     startsAt: partial.startsAt,
     endsAt: partial.endsAt ?? null,
-    url: partial.url,
+    url,
     description: partial.description ? cleanText(partial.description) : null,
     category: partial.category ? cleanText(partial.category) : null,
     locationHint: partial.locationHint
       ? cleanText(partial.locationHint)
       : null,
+    imageUrl: partial.imageUrl ? safeHttpUrl(partial.imageUrl) : null,
+    priceHint: partial.priceHint ? cleanText(partial.priceHint) : null,
   };
 }
 
@@ -65,6 +118,9 @@ export function parseP8(html: string): Listing[] {
             slug: string;
             dateFrom: string;
             dateTo?: string | null;
+            location?: { name?: string | null } | null;
+            image?: { url?: string | null } | string | null;
+            featuredImage?: { url?: string | null } | null;
           }>
         >;
       };
@@ -76,11 +132,21 @@ export function parseP8(html: string): Listing[] {
   for (const items of Object.values(lists)) {
     for (const item of items ?? []) {
       if (!item?.dateFrom || !item?.name) continue;
+      const imageRaw =
+        (typeof item.image === "string" ? item.image : item.image?.url) ||
+        item.featuredImage?.url ||
+        null;
       const row = listing("p8", {
         title: item.name,
         startsAt: toBerlinWallClock(item.dateFrom),
         endsAt: item.dateTo ? toBerlinWallClock(item.dateTo) : null,
         url: `https://p-acht.org/event/${item.slug}`,
+        locationHint: item.location?.name
+          ? cleanText(item.location.name)
+          : "P8",
+        imageUrl: imageRaw
+          ? absoluteUrl("https://p-acht.org/", imageRaw)
+          : null,
       });
       if (row) out.push(row);
     }
@@ -91,6 +157,7 @@ export function parseP8(html: string): Listing[] {
 export function parseKulturkueche(html: string): Listing[] {
   const $ = cheerio.load(html);
   const out: Listing[] = [];
+  const base = "https://kulturkueche-karlsruhe.de/";
 
   $(".event-date-block").each((_, block) => {
     const dateText = cleanText($(block).find("p").first().text());
@@ -101,15 +168,18 @@ export function parseKulturkueche(html: string): Listing[] {
       .find(".event-item")
       .each((__, item) => {
         if ($(item).hasClass("canceled")) return;
+        const $item = $(item);
         const title = cleanText(
-          $(item).find(".event-content h3").first().text(),
+          $item.find(".event-content h3").first().text(),
         );
-        const href = $(item).find("a.dw_button").attr("href");
+        const href = $item.find("a.dw_button").attr("href");
         const startsAt = toIsoLocal(parsed.year, parsed.month, parsed.day, 0, 0);
         const row = listing("kulturkueche", {
           title,
           startsAt,
-          url: absoluteUrl("https://kulturkueche-karlsruhe.de/", href),
+          url: absoluteUrl(base, href),
+          imageUrl: firstImageUrl($item, base),
+          locationHint: "Kulturküche",
         });
         if (row) out.push(row);
       });
@@ -121,6 +191,7 @@ export function parseKulturkueche(html: string): Listing[] {
 export function parseKohi(html: string): Listing[] {
   const $ = cheerio.load(html);
   const out: Listing[] = [];
+  const base = "https://kohi.de/";
 
   $("article.event").each((_, el) => {
     const $el = $(el);
@@ -142,6 +213,13 @@ export function parseKohi(html: string): Listing[] {
     const category = cleanText(
       $el.find(".eventHeading h3").last().text() || $el.find("h3").eq(1).text(),
     );
+    const locationHint =
+      cleanText($el.find(".eventOrt").text()) || "KOHI";
+    const description = cleanText($el.find(".eventInfos").first().text()).slice(
+      0,
+      220,
+    );
+    const priceHint = extractPriceHint($el.text());
     const id = $el.attr("id");
     const url = id ? `https://kohi.de/#${id}` : "https://kohi.de/";
 
@@ -150,6 +228,10 @@ export function parseKohi(html: string): Listing[] {
       startsAt: startsAt ?? "",
       url,
       category: category || null,
+      locationHint: locationHint || null,
+      description: description || null,
+      imageUrl: firstImageUrl($el, base),
+      priceHint,
     });
     if (row) out.push(row);
   });
@@ -160,6 +242,7 @@ export function parseKohi(html: string): Listing[] {
 export function parseAlteHackerei(html: string): Listing[] {
   const $ = cheerio.load(html);
   const out: Listing[] = [];
+  const base = "https://altehackerei.de/";
 
   $("article.event").each((_, el) => {
     const $el = $(el);
@@ -190,8 +273,11 @@ export function parseAlteHackerei(html: string): Listing[] {
     const row = listing("altehackerei", {
       title: title || cleanText($el.find("h2").text()),
       startsAt,
-      url: absoluteUrl("https://altehackerei.de/", href),
+      url: absoluteUrl(base, href),
       description: desc || null,
+      locationHint: "Alte Hackerei",
+      imageUrl: firstImageUrl($el, base),
+      priceHint: extractPriceHint(`${doors} ${desc}`),
     });
     if (row) out.push(row);
   });
@@ -202,6 +288,7 @@ export function parseAlteHackerei(html: string): Listing[] {
 export function parseZkm(html: string): Listing[] {
   const $ = cheerio.load(html);
   const out: Listing[] = [];
+  const base = "https://zkm.de/";
 
   $("article.node--type-event").each((_, el) => {
     const $el = $(el);
@@ -223,9 +310,11 @@ export function parseZkm(html: string): Listing[] {
     const row = listing("zkm", {
       title,
       startsAt: startsAt ?? "",
-      url: absoluteUrl("https://zkm.de/", href),
+      url: absoluteUrl(base, href),
       category: category || null,
       locationHint: locationHint || null,
+      imageUrl: firstImageUrl($el, base),
+      priceHint: extractPriceHint($el.text()),
     });
     if (row) out.push(row);
   });
@@ -248,6 +337,7 @@ export function parseElectricEel(html: string): Listing[] {
   const $ = cheerio.load(html);
   const out: Listing[] = [];
   const year = new Date().getFullYear();
+  const base = "https://electriceelcafe.de/";
   const roots = $("main, article, .post, .entry");
   const scopes = roots.length > 0 ? roots : $("body");
 
@@ -289,12 +379,16 @@ export function parseElectricEel(html: string): Listing[] {
           $h.find("a").attr("href") ||
           $h.closest("a").attr("href") ||
           "https://electriceelcafe.de/";
+        const scopeRoot = $(scope);
 
         const row = listing("electriceel", {
           title,
           startsAt,
-          url: absoluteUrl("https://electriceelcafe.de/", href),
+          url: absoluteUrl(base, href),
           description: bits[0]?.slice(0, 220) ?? null,
+          locationHint: "Electric Eel Cafe",
+          imageUrl: firstImageUrl(scopeRoot, base),
+          priceHint: extractPriceHint(blob),
         });
         if (row) out.push(row);
       });
@@ -314,6 +408,7 @@ export function parseRotag(html: string): Listing[] {
   const text = cleanText($("body").text());
   const out: Listing[] = [];
   const year = new Date().getFullYear();
+  const base = "https://rotag-garten.de/";
 
   const festival = text.match(
     /Spielraum\s*festival.*?(\d{1,2})\.\s*Oktober.*?(\d{1,2}):(\d{2})\s*bis\s*(\d{1,2}):(\d{2})/i,
@@ -336,8 +431,10 @@ export function parseRotag(html: string): Listing[] {
         Number(festival[4]),
         Number(festival[5]),
       ),
-      url: "https://rotag-garten.de/",
+      url: base,
       category: "Festival",
+      locationHint: "ROTAG Garten",
+      priceHint: extractPriceHint(text),
     });
     if (row) out.push(row);
   } else {
@@ -346,8 +443,9 @@ export function parseRotag(html: string): Listing[] {
       const row = listing("rotag", {
         title: "Tagesfestival",
         startsAt: toIsoLocal(year, Number(alt[2]), Number(alt[1]), 11, 0),
-        url: "https://rotag-garten.de/",
+        url: base,
         category: "Festival",
+        locationHint: "ROTAG Garten",
       });
       if (row) out.push(row);
     }
@@ -375,8 +473,9 @@ export function parseRotag(html: string): Listing[] {
         time.hour,
         time.minute,
       ),
-      url: "https://rotag-garten.de/",
+      url: base,
       category: "Public Viewing",
+      locationHint: "ROTAG Garten",
     });
     if (row) out.push(row);
   });

@@ -136,6 +136,32 @@ export function toBerlinWallClock(isoOrDate: string): string {
   return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}:00`;
 }
 
+/** Relative day label for Feed groupings (Europe/Berlin calendar day). */
+export function formatDayHeading(
+  iso: string,
+  now = new Date(),
+): {
+  label: string;
+  secondary: string;
+  isToday: boolean;
+  isTomorrow: boolean;
+} {
+  const when = formatEventWhen(iso);
+  const eventDay = berlinWallClock(iso).slice(0, 10);
+  const todayDay = toBerlinWallClock(now.toISOString()).slice(0, 10);
+  const tomorrow = new Date(now.getTime() + 36 * 60 * 60 * 1000);
+  const tomorrowDay = toBerlinWallClock(tomorrow.toISOString()).slice(0, 10);
+  const isToday = eventDay === todayDay;
+  const isTomorrow = eventDay === tomorrowDay;
+  const label = isToday ? "Heute" : isTomorrow ? "Morgen" : when.weekday;
+  return {
+    label,
+    secondary: when.day,
+    isToday,
+    isTomorrow,
+  };
+}
+
 export function formatEventWhen(iso: string): {
   day: string;
   time: string;

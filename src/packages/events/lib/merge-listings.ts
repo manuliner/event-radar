@@ -66,6 +66,15 @@ export function mergeListings(raw: Listing[]): Event[] {
       if (!existing.category && listing.category) {
         existing.category = listing.category;
       }
+      if (!existing.locationHint && listing.locationHint) {
+        existing.locationHint = listing.locationHint;
+      }
+      if (!existing.imageUrl && listing.imageUrl) {
+        existing.imageUrl = listing.imageUrl;
+      }
+      if (!existing.priceHint && listing.priceHint) {
+        existing.priceHint = listing.priceHint;
+      }
       continue;
     }
 
@@ -108,6 +117,15 @@ export function mergeListings(raw: Listing[]): Event[] {
       }
       if (!current.category && other.category) {
         current.category = other.category;
+      }
+      if (!current.locationHint && other.locationHint) {
+        current.locationHint = other.locationHint;
+      }
+      if (!current.imageUrl && other.imageUrl) {
+        current.imageUrl = other.imageUrl;
+      }
+      if (!current.priceHint && other.priceHint) {
+        current.priceHint = other.priceHint;
       }
       used.add(other.id);
     }

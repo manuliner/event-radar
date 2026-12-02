@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  formatDayHeading,
   formatEventWhen,
   isPast,
   parseFlexibleDateTime,
@@ -62,6 +63,25 @@ describe("formatEventWhen (Europe/Berlin display)", () => {
       weekday: "Di",
       day: "01.12.2026",
       time: "20:00",
+    });
+  });
+});
+
+describe("formatDayHeading", () => {
+  const now = new Date("2026-12-01T09:00:00.000Z"); // 10:00 Berlin
+
+  it("labels today as Heute", () => {
+    expect(formatDayHeading("2026-12-01T20:00:00", now)).toMatchObject({
+      label: "Heute",
+      secondary: "01.12.2026",
+      isToday: true,
+    });
+  });
+
+  it("labels tomorrow as Morgen", () => {
+    expect(formatDayHeading("2026-12-02T17:00:00", now)).toMatchObject({
+      label: "Morgen",
+      isTomorrow: true,
     });
   });
 });
