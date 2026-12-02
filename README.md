@@ -1,6 +1,6 @@
 # Event Radar
 
-Persönliche Übersicht kommender Veranstaltungen aus festen Karlsruhe-Venues (Kulturküche, P8, Electric Eel Cafe, ROTAG Garten, KOHI, Alte Hackerei, ZKM). Die App scannt deren öffentlichen Programm-Seiten, dedupliziert Einträge derselben Venue am selben Tag und zeigt einen chronologischen Feed mit Venue-Filter.
+Persönliche Übersicht kommender Veranstaltungen aus festen Karlsruhe-Venues (Kulturküche, P8, Electric Eel Cafe, ROTAG Garten, KOHI, Alte Hackerei, ZKM) plus den Aggregatoren Keep Karlsruhe Boring und Karlsruher Kind. Die App scannt deren öffentlichen Programm-/API-Quellen, dedupliziert Einträge derselben Venue am selben Tag (Aggregator-Treffer an bekannten Orten werden angereichert statt verdoppelt) und zeigt einen chronologischen Feed mit Venue-Filter.
 
 ## Lokal starten
 
@@ -23,9 +23,9 @@ npm run lint:boundaries
 
 Deep modules unter `src/packages/`:
 
-- **venues** — fester Katalog + Cache-TTL
-- **events** — Listings/Events, Berlin-Zeit, Merge/Dedupe, Feed-Filter
-- **scrape** — HTML-Fetch + Venue-Parser (Fixture-Tests)
+- **venues** — fester Katalog (Venues + Aggregatoren) + Ort-Aliase + Cache-TTL
+- **events** — Listings/Events, Berlin-Zeit, Merge/Dedupe/Enrichment, Feed-Filter
+- **scrape** — HTML/JSON-Fetch + Venue-/Aggregator-Parser (Fixture-Tests)
 - **scan** — Scan-Orchestrierung, Cache, Feed-Snapshot
 
 Instagram wird in v1 nicht gescannt. Spec und Tickets: `.scratch/event-radar/`.

@@ -8,6 +8,10 @@ Persönliches Aggregator-Tool (**Event Radar**, UI auf Deutsch): liest die Progr
 Ein fester Veranstaltungsort, dessen öffentliche Website als Scan-Ziel konfiguriert ist (z.B. KOHI, P8, ZKM). Die Menge der Venues ist in v1 fest, nicht vom Nutzer editierbar.
 _Avoid_: Location (mehrdeutig mit Raum-innerhalb-Venue), Club, Site
 
+**Aggregator**:
+Eine Katalog-Quelle mit `role: "aggregator"` (Keep Karlsruhe Boring, Karlsruher Kind), die Programme vieler Orte bündelt. Kein eigener Club — dient vor allem der Anreicherung (Beschreibung, Bild) und dem Auffinden von Terminen außerhalb der Kern-Venues. Ort-Aliase können ein Listing auf eine bekannte Venue umbiegen.
+_Avoid_: Meta-source, Crawl-Index
+
 **Listing**:
 Ein einzelner Programmeintrag, der von einer **Venue**-Seite extrahiert wurde, noch vor der Deduplizierung.
 _Avoid_: Raw event, scrape result, row

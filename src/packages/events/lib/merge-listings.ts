@@ -1,4 +1,9 @@
 import { createHash } from "node:crypto";
+import {
+  isAggregatorVenue,
+  mapPlaceToVenueId,
+  type VenueId,
+} from "@/packages/venues";
 import { dateKey } from "./dates";
 import type { Event, Listing } from "./types";
 
@@ -11,6 +16,16 @@ function normalizeTitle(title: string): string {
     .replace(/[^a-z0-9äöüß]+/gi, " ")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+/** Prefer the catalog Venue when an Aggregator listing names a known place. */
+export function resolveCanonicalVenueId(listing: Listing): VenueId {
+  if (!isAggregatorVenue(listing.venueId)) {
+    return listing.venueId;
+  }
+  return (
+    mapPlaceToVenueId(listing.locationHint, listing.title) ?? listing.venueId
+  );
 }
 
 export function fingerprintFor(
@@ -47,39 +62,57 @@ function similarTitles(a: string, b: string): boolean {
   return inter / union >= 0.7;
 }
 
+function enrichEvent(target: Event, source: Listing | Event): void {
+  const sourceUrls =
+    "sources" in source && Array.isArray(source.sources)
+      ? source.sources
+      : [{ venueId: source.venueId, url: source.url }];
+
+  for (const entry of sourceUrls) {
+    if (!target.sources.some((s) => s.url === entry.url)) {
+      target.sources.push(entry);
+    }
+  }
+
+  if (!target.description && source.description) {
+    target.description = source.description;
+  }
+  if (!target.category && source.category) {
+    target.category = source.category;
+  }
+  if (!target.locationHint && source.locationHint) {
+    target.locationHint = source.locationHint;
+  }
+  if (!target.imageUrl && source.imageUrl) {
+    target.imageUrl = source.imageUrl;
+  }
+  if (!target.priceHint && source.priceHint) {
+    target.priceHint = source.priceHint;
+  }
+  // Prefer longer description / existing image already handled; prefer
+  // primary-venue title length only when merging soft duplicates below.
+}
+
 /**
  * Turn Listings into unique Events for the Feed.
+ * Aggregator listings that name a known Venue are canonicalised first so
+ * duplicates collapse and missing description/image/price can enrich.
  */
 export function mergeListings(raw: Listing[]): Event[] {
   const byFingerprint = new Map<string, Event>();
 
   for (const listing of raw) {
-    const fingerprint = fingerprintFor(listing);
+    const venueId = resolveCanonicalVenueId(listing);
+    const effective: Listing = { ...listing, venueId };
+    const fingerprint = fingerprintFor(effective);
     const existing = byFingerprint.get(fingerprint);
     if (existing) {
-      if (!existing.sources.some((s) => s.url === listing.url)) {
-        existing.sources.push({ venueId: listing.venueId, url: listing.url });
-      }
-      if (!existing.description && listing.description) {
-        existing.description = listing.description;
-      }
-      if (!existing.category && listing.category) {
-        existing.category = listing.category;
-      }
-      if (!existing.locationHint && listing.locationHint) {
-        existing.locationHint = listing.locationHint;
-      }
-      if (!existing.imageUrl && listing.imageUrl) {
-        existing.imageUrl = listing.imageUrl;
-      }
-      if (!existing.priceHint && listing.priceHint) {
-        existing.priceHint = listing.priceHint;
-      }
+      enrichEvent(existing, listing);
       continue;
     }
 
     byFingerprint.set(fingerprint, {
-      ...listing,
+      ...effective,
       id: fingerprint,
       fingerprint,
       sources: [{ venueId: listing.venueId, url: listing.url }],
@@ -107,26 +140,7 @@ export function mergeListings(raw: Listing[]): Event[] {
       if (other.title.length > current.title.length) {
         current.title = other.title;
       }
-      for (const source of other.sources) {
-        if (!current.sources.some((s) => s.url === source.url)) {
-          current.sources.push(source);
-        }
-      }
-      if (!current.description && other.description) {
-        current.description = other.description;
-      }
-      if (!current.category && other.category) {
-        current.category = other.category;
-      }
-      if (!current.locationHint && other.locationHint) {
-        current.locationHint = other.locationHint;
-      }
-      if (!current.imageUrl && other.imageUrl) {
-        current.imageUrl = other.imageUrl;
-      }
-      if (!current.priceHint && other.priceHint) {
-        current.priceHint = other.priceHint;
-      }
+      enrichEvent(current, other);
       used.add(other.id);
     }
 
