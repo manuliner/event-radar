@@ -27,8 +27,8 @@ export default function Home() {
             Event Radar
           </h1>
           <p className="mt-4 max-w-md text-base leading-relaxed text-[var(--ink-muted)] sm:text-lg">
-            Was als Nächstes ansteht — Programme der Stamm-Venues in einer ruhigen
-            Liste.
+            Was als Nächstes ansteht — Roh-Feed aller Termine, oder nur die
+            gemerkten nach dem Finder-Swipe.
           </p>
         </header>
 
