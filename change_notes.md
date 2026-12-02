@@ -5,23 +5,32 @@
 
 ## 🎉 What's New
 
-<!-- Add new features here -->
+- Erstes Production-Release von Event Radar auf mockingbird (`radar.loco.vision`)
+- Feed aus festen Karlsruhe-Venues plus Aggregatoren Keep Karlsruhe Boring und Karlsruher Kind
+- Deduplizierung/Enrichment: Aggregator-Treffer an bekannten Orten werden zusammengeführt
+- Merkliste mit shareable Deep-Links (`?liste=…`) und Hinweis auf neue Swipe-Events
+- Kontrollierte Auto-Tags / Art-Filter für den Feed
+- Standalone-Docker-Image und Release-CLI (Tag → Docker Hub → `event-radar-restart-container`)
 
 ## 🐛 Bug Fixes
 
-<!-- Add bug fixes here -->
+- Duplicate Bauernmarkt-Einträge durch Aggregator-Offsite-Merge behoben
+- Electric-Eel-Recurring-Series (WerderWeinGlühPlatz) korrekt expandiert
 
 ## 🔧 Improvements
 
-<!-- Add improvements here -->
+- Scan- und Merkliste-Limits für öffentlichen Host gehärtet
+- Merklisten persistieren in Postgres (hosted share links)
+- Event-Zeilen zeigen den vollen Veranstaltungstext; P8-Beschreibungen und Pretix-Ticket-Links
 
 ## 📚 Documentation
 
-<!-- Add documentation changes here -->
+- Release-Skill und mockingbird-Hosting-Hinweise im README
+- Specs/Tickets zu Friends/Matches, Interest lists und Venue-suggestion
 
 ## ⚠️ Breaking Changes
 
-<!-- Add breaking changes here (if any) -->
+<!-- none -->
 
 ---
 *This file is automatically converted to release notes during production release.*
