@@ -25,8 +25,12 @@ Die stabile Identität eines **Events**, abgeleitet aus **Venue**, Kalendertag u
 _Avoid_: Hash, Id allein
 
 **Feed**:
-Die chronologische, nach Tag gruppierbare Liste kommender **Events** (heute und Zukunft), filterbar nach **Venue**. Zeigt pro Event mindestens Zeitpunkt, Titel, Venue und Link zur **Source page**.
+Die chronologische, nach Kalendertag gruppierbare Liste kommender **Events** (heute und Zukunft), filterbar nach **Venue** und **Tag** (Art). Zeigt pro Event mindestens Zeitpunkt, Titel, Venue und Link zur **Source page**.
 _Avoid_: Timeline, Dashboard, Kalender (kein Monats-Kalender in v1)
+
+**Tag**:
+Ein kontrolliertes Art-Label an einem **Event** aus einer festen Taxonomie (Konzert, Party, Talk, Film, Festival, Workshop, Familie). Pro Event 0–2 Tags, vergeben durch deterministische Heuristik — nicht die freien Source-/Aggregator-Hashtags. Roh-`category` der Source bleibt separat.
+_Avoid_: Category (Rohtext), Genre, Hashtag, Label (zu generisch)
 
 **Scan status**:
 Pro-**Venue**-Ergebnis eines **Scans** (ok / fehlgeschlagen, Anzahl Listings). Fehlgeschlagene Venues blockieren den Feed der anderen nicht.

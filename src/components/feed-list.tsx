@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ChevronDown, ExternalLink, MapPin, Ticket } from "lucide-react";
 import {
+  eventKindLabel,
   formatDayHeading,
   formatEventWhen,
   type Event,
@@ -72,6 +73,7 @@ function EventRow({
   const description = event.description?.trim() ?? "";
   const hasDescription = description.length > 0;
   const descriptionId = `event-desc-${event.id}`;
+  const kindLabel = eventKindLabel(event);
 
   return (
     <li>
@@ -120,9 +122,9 @@ function EventRow({
             >
               {when.time || "ganztägig"}
             </time>
-            {event.category ? (
+            {kindLabel ? (
               <span className="text-xs tracking-[0.12em] text-[var(--ink-muted)] uppercase">
-                {event.category}
+                {kindLabel}
               </span>
             ) : null}
           </div>

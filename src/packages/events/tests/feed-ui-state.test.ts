@@ -60,4 +60,12 @@ describe("Feed UI German copy", () => {
   it("names the filtered Venue in the empty message", () => {
     expect(feedEmptyMessage("kohi")).toContain("KOHI");
   });
+
+  it("names the filtered Art Tag in the empty message", () => {
+    expect(feedEmptyMessage("alle", "party")).toContain("Party");
+  });
+
+  it("combines Venue and Art in the empty message", () => {
+    expect(feedEmptyMessage("kohi", "party")).toMatch(/Party.*KOHI/i);
+  });
 });

@@ -1,4 +1,5 @@
 import type { VenueId } from "@/packages/venues";
+import type { TagId } from "./tags";
 
 export type Listing = {
   venueId: VenueId;
@@ -19,6 +20,8 @@ export type Event = Listing & {
   id: string;
   fingerprint: string;
   sources: Array<{ venueId: VenueId; url: string }>;
+  /** Controlled kinds (0–2); assigned after merge, not scraped. */
+  tags: TagId[];
 };
 
 export type VenueScanStatus = {

@@ -1,6 +1,6 @@
 # 08 — Auto-Tags / Event-Kategorisierung
 
-**Status:** needs-info
+**Status:** done
 
 ## Goal
 

@@ -1,5 +1,6 @@
 import { VENUE_BY_ID, type VenueId } from "@/packages/venues";
 import type { VenueFilter } from "./filter-by-venue";
+import { TAG_BY_ID, type TagFilter } from "./tags";
 
 export type FeedUiState = "loading" | "error" | "empty" | "ready";
 
@@ -22,11 +23,25 @@ export function feedErrorMessage(detail: string): string {
   return `Event Radar konnte den Feed nicht laden: ${detail}`;
 }
 
-export function feedEmptyMessage(filter: VenueFilter): string {
-  if (filter === "alle") {
+export function feedEmptyMessage(
+  venueFilter: VenueFilter,
+  tagFilter: TagFilter = "alle",
+): string {
+  const venuePart =
+    venueFilter === "alle"
+      ? null
+      : (VENUE_BY_ID[venueFilter as VenueId]?.shortName ?? venueFilter);
+  const tagPart =
+    tagFilter === "alle" ? null : (TAG_BY_ID[tagFilter]?.label ?? tagFilter);
+
+  if (!venuePart && !tagPart) {
     return "Gerade keine kommenden Termine — der Scan war erfolgreich.";
   }
-  const venue = VENUE_BY_ID[filter as VenueId];
-  const name = venue?.shortName ?? filter;
-  return `Gerade keine kommenden Termine bei ${name}.`;
+  if (venuePart && tagPart) {
+    return `Gerade keine kommenden ${tagPart}-Termine bei ${venuePart}.`;
+  }
+  if (venuePart) {
+    return `Gerade keine kommenden Termine bei ${venuePart}.`;
+  }
+  return `Gerade keine kommenden Termine unter „${tagPart}“.`;
 }

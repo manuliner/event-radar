@@ -6,17 +6,20 @@ import { FeedModeSwitch, type FeedMode } from "@/components/feed-mode-switch";
 import { InterestFinder } from "@/components/interest-finder";
 import { MerklisteShare } from "@/components/merkliste-share";
 import { NewEventsHint } from "@/components/new-events-hint";
+import { TagFilterControl } from "@/components/tag-filter";
 import { VenueFilterControl } from "@/components/venue-filter";
 import { useMerkliste } from "@/hooks/use-merkliste";
 import {
   countInterestDecisions,
   feedEmptyMessage,
+  filterEventsByTag,
   filterEventsByVenue,
   filterNewSwipeCandidates,
   filterSavedEvents,
   filterSwipeCandidates,
   savedFeedEmptyMessage,
   type Event,
+  type TagFilter,
   type VenueFilter,
 } from "@/packages/events";
 
@@ -26,7 +29,8 @@ type FeedPanelProps = {
 
 function FeedPanelInner({ events }: FeedPanelProps) {
   const [mode, setMode] = useState<FeedMode>("raw");
-  const [filter, setFilter] = useState<VenueFilter>("alle");
+  const [venueFilter, setVenueFilter] = useState<VenueFilter>("alle");
+  const [tagFilter, setTagFilter] = useState<TagFilter>("alle");
   const {
     interests,
     knownEventIds,
@@ -40,11 +44,16 @@ function FeedPanelInner({ events }: FeedPanelProps) {
   const counts = countInterestDecisions(interests);
   const panelRef = useRef<HTMLDivElement>(null);
 
-  const venueFiltered = filterEventsByVenue(events, filter);
-  const savedEvents = filterSavedEvents(venueFiltered, interests);
-  const swipeCandidates = filterSwipeCandidates(events, interests);
+  const venueFiltered = filterEventsByVenue(events, venueFilter);
+  const filtered = filterEventsByTag(venueFiltered, tagFilter);
+  const savedEvents = filterSavedEvents(filtered, interests);
+  const swipePool = filterEventsByTag(
+    filterEventsByVenue(events, venueFilter),
+    tagFilter,
+  );
+  const swipeCandidates = filterSwipeCandidates(swipePool, interests);
   const newSwipeCandidates = filterNewSwipeCandidates(
-    events,
+    swipePool,
     interests,
     knownEventIds,
   );
@@ -95,6 +104,9 @@ function FeedPanelInner({ events }: FeedPanelProps) {
         />
       ) : null}
 
+      <VenueFilterControl value={venueFilter} onChange={setVenueFilter} />
+      <TagFilterControl value={tagFilter} onChange={setTagFilter} />
+
       {mode === "finder" ? (
         <InterestFinder
           candidates={swipeCandidates}
@@ -103,21 +115,16 @@ function FeedPanelInner({ events }: FeedPanelProps) {
           onReset={reset}
           onOpenSaved={() => setMode("saved")}
         />
+      ) : mode === "raw" ? (
+        <FeedList
+          events={filtered}
+          emptyMessage={feedEmptyMessage(venueFilter, tagFilter)}
+        />
       ) : (
-        <>
-          <VenueFilterControl value={filter} onChange={setFilter} />
-          {mode === "raw" ? (
-            <FeedList
-              events={venueFiltered}
-              emptyMessage={feedEmptyMessage(filter)}
-            />
-          ) : (
-            <FeedList
-              events={savedEvents}
-              emptyMessage={savedFeedEmptyMessage(hasAnyDecisions)}
-            />
-          )}
-        </>
+        <FeedList
+          events={savedEvents}
+          emptyMessage={savedFeedEmptyMessage(hasAnyDecisions)}
+        />
       )}
     </div>
   );
