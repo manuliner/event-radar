@@ -28,7 +28,7 @@ describe("parseVenueHtml", () => {
     expect(first?.imageUrl).toBeNull();
   });
 
-  it("parses P8 GraphQL events with backend flyer URLs", () => {
+  it("parses P8 GraphQL events with flyers, copy, and ticket links", () => {
     const listings = parseP8Graphql(load("p8-graphql.json"));
     expect(listings.length).toBeGreaterThan(3);
     const first = listings.find((l) => /ruins of beverast/i.test(l.title));
@@ -47,6 +47,14 @@ describe("parseVenueHtml", () => {
       "https://backend.p-acht.org/images/WDEQlQeJHae1tPCYOkQ4zg.png",
     );
     expect(lila?.locationHint).toBe("P8");
+
+    const typhuzz = listings.find((l) => /typhuzz/i.test(l.title));
+    expect(typhuzz?.description).toMatch(/Cosmic Crypt/i);
+    expect(typhuzz?.description).toMatch(/HapHazard/i);
+    expect(typhuzz?.description).toMatch(/Electric Jugs/i);
+    expect(typhuzz?.description).toMatch(
+      /Tickets hier: https:\/\/tickets\.p-acht\.org\/typh\//,
+    );
   });
 
   it("parses KOHI article events with datetime", () => {

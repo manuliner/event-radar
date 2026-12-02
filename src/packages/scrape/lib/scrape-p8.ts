@@ -9,12 +9,14 @@ const P8_EVENTS_QUERY = `query EventRadarP8($start: DateTime!) {
     slug
     dateFrom
     dateTo
+    pretixUrl
     image { url }
     location { name }
+    description { document }
   }
 }`;
 
-/** Fetch upcoming P8 events via Keystone GraphQL (includes flyer URLs). */
+/** Fetch upcoming P8 events via Keystone GraphQL (flyers + copy). */
 export async function scrapeP8(): Promise<Listing[]> {
   const start = new Date().toISOString();
   const body = await fetchText(P8_GRAPHQL_URL, {

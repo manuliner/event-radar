@@ -19,6 +19,18 @@ function cleanText(value: string | undefined | null): string {
     .trim();
 }
 
+/** Like cleanText, but keeps paragraph breaks for multi-block event copy. */
+function cleanMultiline(value: string | undefined | null): string {
+  return (value ?? "")
+    .replace(/\u00a0/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&#8211;/g, "–")
+    .replace(/&#8217;/g, "’")
+    .replace(/[^\S\n]+/g, " ")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 /** Resolve href against base; only http(s) URLs are kept (blocks javascript:/data:). */
 function absoluteUrl(base: string, href: string | undefined): string {
   const fallback = safeHttpUrl(base) ?? "https://example.invalid/";
@@ -92,7 +104,9 @@ function listing(
     startsAt: partial.startsAt,
     endsAt: partial.endsAt ?? null,
     url,
-    description: partial.description ? cleanText(partial.description) : null,
+    description: partial.description
+      ? cleanMultiline(partial.description)
+      : null,
     category: partial.category ? cleanText(partial.category) : null,
     locationHint: partial.locationHint
       ? cleanText(partial.locationHint)
@@ -103,15 +117,24 @@ function listing(
 }
 
 const P8_IMAGE_BASE = "https://backend.p-acht.org";
+const P8_DESCRIPTION_MAX = 900;
+
+type P8DocNode = {
+  type?: string;
+  text?: string;
+  children?: P8DocNode[];
+};
 
 type P8EventItem = {
   name: string;
   slug: string;
   dateFrom: string;
   dateTo?: string | null;
+  pretixUrl?: string | null;
   location?: { name?: string | null } | null;
   image?: { url?: string | null } | string | null;
   featuredImage?: { url?: string | null } | null;
+  description?: { document?: P8DocNode[] | null } | null;
 };
 
 function p8ImageUrl(
@@ -127,8 +150,40 @@ function p8ImageUrl(
   return absoluteUrl(P8_IMAGE_BASE, imageRaw);
 }
 
+function flattenP8DocNode(node: P8DocNode | undefined | null): string {
+  if (!node) return "";
+  if (typeof node.text === "string") return node.text;
+  if (!Array.isArray(node.children)) return "";
+  return node.children.map(flattenP8DocNode).join("");
+}
+
+/** Flatten Keystone document JSON into plain event copy. */
+function flattenP8Description(
+  document: P8DocNode[] | null | undefined,
+): string {
+  if (!Array.isArray(document)) return "";
+  const paragraphs: string[] = [];
+  for (const block of document) {
+    const text = flattenP8DocNode(block).replace(/\r/g, "").trim();
+    if (text) paragraphs.push(text);
+  }
+  return paragraphs.join("\n");
+}
+
+function p8DescriptionText(item: P8EventItem): string | null {
+  const body = flattenP8Description(item.description?.document ?? null);
+  const ticket = safeHttpUrl(item.pretixUrl ?? null);
+  const parts = [
+    body || null,
+    ticket ? `Tickets hier: ${ticket}` : null,
+  ].filter(Boolean) as string[];
+  if (parts.length === 0) return null;
+  return parts.join("\n\n").slice(0, P8_DESCRIPTION_MAX);
+}
+
 function p8Listing(item: P8EventItem): Listing | null {
   if (!item?.dateFrom || !item?.name || !item?.slug) return null;
+  const description = p8DescriptionText(item);
   return listing("p8", {
     title: item.name,
     startsAt: toBerlinWallClock(item.dateFrom),
@@ -138,6 +193,8 @@ function p8Listing(item: P8EventItem): Listing | null {
       ? cleanText(item.location.name)
       : "P8",
     imageUrl: p8ImageUrl(item.image, item.featuredImage),
+    description,
+    priceHint: description ? extractPriceHint(description) : null,
   });
 }
 
