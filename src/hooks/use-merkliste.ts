@@ -15,11 +15,20 @@ import {
 } from "@/lib/merkliste-document";
 import { isValidListId } from "@/lib/merkliste-id";
 import {
+  ensureCredentialsForListId,
+  mintMerklisteCredentials,
+  parseCredentialExport,
+  readMerklisteCredentials,
+  writeMerklisteCredentials,
+  type MerklisteCredentials,
+} from "@/lib/merkliste-credentials";
+import {
   listSharePath,
   readMerklisteLocal,
   writeMerklisteLocal,
 } from "@/lib/interest-storage";
 import { resolveMerklisteSync } from "@/lib/merkliste-sync";
+import { WRITE_TOKEN_HEADER } from "@/lib/merkliste-write-token";
 import {
   clearInterestDecisions,
   decideInterest,
@@ -34,6 +43,7 @@ const EMPTY_DOC: MerklisteDocument = Object.freeze(
 );
 
 let memoryDoc: MerklisteDocument = EMPTY_DOC;
+let memoryCredentials: MerklisteCredentials | null = null;
 const listeners = new Set<() => void>();
 
 function emit() {
@@ -61,6 +71,12 @@ function setMemory(next: MerklisteDocument, persist: boolean) {
   emit();
 }
 
+function setCredentials(next: MerklisteCredentials) {
+  memoryCredentials = next;
+  writeMerklisteCredentials(next);
+  emit();
+}
+
 async function fetchMerkliste(id: string): Promise<MerklisteDocument | null> {
   try {
     const response = await fetch(`/api/lists/${id}`, {
@@ -77,6 +93,7 @@ async function fetchMerkliste(id: string): Promise<MerklisteDocument | null> {
 
 async function pushMerkliste(
   document: MerklisteDocument,
+  writeToken: string,
 ): Promise<MerklisteDocument | null> {
   if (!isValidListId(document.id) || document.id === PLACEHOLDER_ID) {
     return null;
@@ -87,6 +104,7 @@ async function pushMerkliste(
       headers: {
         Accept: "application/json",
         "Content-Type": "application/json",
+        [WRITE_TOKEN_HEADER]: writeToken,
       },
       body: JSON.stringify(document),
     });
@@ -97,9 +115,28 @@ async function pushMerkliste(
   }
 }
 
+async function deleteMerklisteRemote(
+  id: string,
+  writeToken: string,
+): Promise<boolean> {
+  try {
+    const response = await fetch(`/api/lists/${id}`, {
+      method: "DELETE",
+      headers: {
+        Accept: "application/json",
+        [WRITE_TOKEN_HEADER]: writeToken,
+      },
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
 /**
- * Hydrate Merkliste from localStorage + optional `?liste=` deep link,
- * then keep a best-effort server copy for cross-device sharing.
+ * Hydrate Merkliste from localStorage + credentials.
+ * `?liste=` alone no longer adopts a foreign list as writable (use credential
+ * import for multi-device; Friends go through Gemeinsam).
  */
 export function useMerkliste() {
   const document = useSyncExternalStore(
@@ -114,7 +151,6 @@ export function useMerkliste() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
-  const listeParam = searchParams.get("liste");
   const pushTimer = useRef<number | null>(null);
   const seededBaseline = useRef(false);
   const hydratedRef = useRef(false);
@@ -124,39 +160,41 @@ export function useMerkliste() {
 
     async function hydrate() {
       const stored = readMerklisteLocal();
-      const fromUrl = listeParam && isValidListId(listeParam) ? listeParam : null;
-      const preferredId = fromUrl ?? stored.id;
+      const credentials = ensureCredentialsForListId(stored.id);
+      memoryCredentials = credentials;
 
-      // Deep-link adoption: do not persist an empty shell before remote lands.
-      const localForMerge =
-        preferredId === stored.id
+      // Keep document id aligned with credentials (import/rotate may differ).
+      const localDoc =
+        stored.id === credentials.listId
           ? stored
           : {
-              ...createEmptyMerkliste(preferredId),
-              updatedAt: new Date(0).toISOString(),
+              ...stored,
+              id: credentials.listId,
+              updatedAt: new Date().toISOString(),
             };
 
-      setMemory(localForMerge, preferredId === stored.id);
+      setMemory(localDoc, true);
       setSyncState("syncing");
 
-      const remote = await fetchMerkliste(preferredId);
+      const remote = await fetchMerkliste(credentials.listId);
       if (cancelled) return;
 
       const { document: resolved, shouldPush } = resolveMerklisteSync(
-        localForMerge,
+        localDoc,
         remote,
       );
-      setMemory(resolved, true);
+      const aligned = { ...resolved, id: credentials.listId };
+      setMemory(aligned, true);
 
       if (shouldPush || !remote) {
-        await pushMerkliste(resolved);
+        await pushMerkliste(aligned, credentials.writeToken);
       }
 
       if (cancelled) return;
 
       const params = new URLSearchParams(searchParams.toString());
-      if (params.get("liste") !== resolved.id) {
-        params.set("liste", resolved.id);
+      if (params.get("liste") !== credentials.listId) {
+        params.set("liste", credentials.listId);
         router.replace(`${pathname}?${params.toString()}`, { scroll: false });
       }
 
@@ -169,7 +207,9 @@ export function useMerkliste() {
     return () => {
       cancelled = true;
     };
-  }, [listeParam, pathname, router, searchParams]);
+    // Intentionally once on mount — credentials drive identity, not URL adoption.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -184,7 +224,12 @@ export function useMerkliste() {
       window.clearTimeout(pushTimer.current);
     }
     pushTimer.current = window.setTimeout(() => {
-      void pushMerkliste(next).then((saved) => {
+      const token = memoryCredentials?.writeToken;
+      if (!token) {
+        setSyncState("error");
+        return;
+      }
+      void pushMerkliste(next, token).then((saved) => {
         if (!saved) {
           setSyncState("error");
           return;
@@ -226,10 +271,6 @@ export function useMerkliste() {
     });
   }, [commit]);
 
-  /**
-   * First Feed snapshot after hydrate becomes the silent baseline so only
-   * later new Listings trigger the swipe hint.
-   */
   const ensureFeedBaseline = useCallback(
     (feedEventIds: readonly string[]) => {
       if (!hydratedRef.current || seededBaseline.current) return;
@@ -257,21 +298,84 @@ export function useMerkliste() {
     [commit],
   );
 
+  const importCredentials = useCallback(
+    async (raw: string): Promise<boolean> => {
+      const parsed = parseCredentialExport(raw);
+      if (!parsed) return false;
+      setCredentials(parsed);
+      const nextDoc = {
+        ...memoryDoc,
+        id: parsed.listId,
+        updatedAt: new Date().toISOString(),
+      };
+      setMemory(nextDoc, true);
+      setSyncState("syncing");
+      const saved = await pushMerkliste(nextDoc, parsed.writeToken);
+      if (!saved) {
+        setSyncState("error");
+        return false;
+      }
+      setMemory({ ...nextDoc, updatedAt: saved.updatedAt }, true);
+      const params = new URLSearchParams(searchParams.toString());
+      params.set("liste", parsed.listId);
+      router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+      setSyncState("ready");
+      return true;
+    },
+    [pathname, router, searchParams],
+  );
+
+  const rotateCredentials = useCallback(async (): Promise<boolean> => {
+    const previous = memoryCredentials ?? readMerklisteCredentials();
+    const next = mintMerklisteCredentials();
+    const nextDoc = {
+      ...memoryDoc,
+      id: next.listId,
+      updatedAt: new Date().toISOString(),
+    };
+    setCredentials(next);
+    setMemory(nextDoc, true);
+    setSyncState("syncing");
+    const saved = await pushMerkliste(nextDoc, next.writeToken);
+    if (!saved) {
+      setSyncState("error");
+      return false;
+    }
+    if (previous && previous.listId !== next.listId) {
+      await deleteMerklisteRemote(previous.listId, previous.writeToken);
+    }
+    setMemory({ ...nextDoc, updatedAt: saved.updatedAt }, true);
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("liste", next.listId);
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+    setSyncState("ready");
+    return true;
+  }, [pathname, router, searchParams]);
+
   const interests: InterestMap = hydrated ? document.interests : {};
   const knownEventIds = hydrated ? document.knownEventIds : [];
   const listId = hydrated ? document.id : null;
   const sharePath = listId ? listSharePath(listId) : null;
+  const credentials =
+    hydrated && memoryCredentials
+      ? memoryCredentials
+      : hydrated && listId
+        ? ensureCredentialsForListId(listId)
+        : null;
 
   return {
     interests,
     knownEventIds,
     listId,
     sharePath,
+    credentials,
     syncState,
     hydrated,
     decide,
     reset,
     ensureFeedBaseline,
     acknowledgeFeed,
+    importCredentials,
+    rotateCredentials,
   };
 }

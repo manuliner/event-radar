@@ -4,11 +4,11 @@
 
 **Blocked by:** 01 — Merkliste Write token + credential handoff
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] User can add, rename, and remove Friends locally (name + valid share id)
-- [ ] „Gemeinsam“ lists only intersection Events still in the upcoming Feed
-- [ ] Each Match shows which Friends also saved it
-- [ ] Friend pulls run on entering the mode and on manual refresh; failures are per-Friend
-- [ ] Dismissed-only Fingerprints never create Matches
-- [ ] Match helper tests lock intersection behaviour via the `events` entry seam
+- [x] User can add, rename, and remove Friends locally (name + valid share id)
+- [x] „Gemeinsam“ lists only intersection Events still in the upcoming Feed
+- [x] Each Match shows which Friends also saved it
+- [x] Friend pulls run on entering the mode and on manual refresh; failures are per-Friend
+- [x] Dismissed-only Fingerprints never create Matches
+- [x] Match helper tests lock intersection behaviour via the `events` entry seam

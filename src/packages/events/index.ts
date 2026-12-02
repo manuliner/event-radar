@@ -55,6 +55,13 @@ export {
   mergeListings,
   resolveCanonicalVenueId,
 } from "./lib/merge-listings";
+export {
+  findMatches,
+  matchesEmptyMessage,
+  savedFingerprintSet,
+  type FriendRef,
+  type MatchEvent,
+} from "./lib/matches";
 export type {
   Event,
   Listing,

@@ -13,6 +13,8 @@ import { VENUE_BY_ID } from "@/packages/venues";
 type FeedListProps = {
   events: Event[];
   emptyMessage: string;
+  /** Optional line under venue meta (e.g. Match Friend names). */
+  subtitleFor?: (event: Event) => string | null;
 };
 
 function EventPreviewImage({
@@ -59,6 +61,7 @@ type EventRowProps = {
   venue: (typeof VENUE_BY_ID)[keyof typeof VENUE_BY_ID] | undefined;
   expanded: boolean;
   onToggle: () => void;
+  subtitle: string | null;
 };
 
 function EventRow({
@@ -69,6 +72,7 @@ function EventRow({
   venue,
   expanded,
   onToggle,
+  subtitle,
 }: EventRowProps) {
   const description = event.description?.trim() ?? "";
   const hasDescription = description.length > 0;
@@ -156,6 +160,10 @@ function EventRow({
             ) : null}
           </p>
 
+          {subtitle ? (
+            <p className="mt-1 text-sm text-[var(--signal)]">{subtitle}</p>
+          ) : null}
+
           {hasDescription ? (
             <>
               <p
@@ -214,7 +222,11 @@ function EventRow({
   );
 }
 
-export function FeedList({ events, emptyMessage }: FeedListProps) {
+export function FeedList({
+  events,
+  emptyMessage,
+  subtitleFor,
+}: FeedListProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   if (events.length === 0) {
@@ -259,6 +271,7 @@ export function FeedList({ events, emptyMessage }: FeedListProps) {
           showDay={showDay}
           venue={venue}
           expanded={expandedId === event.id}
+          subtitle={subtitleFor?.(event) ?? null}
           onToggle={() =>
             setExpandedId((current) =>
               current === event.id ? null : event.id,
