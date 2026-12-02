@@ -22,4 +22,8 @@ Default vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-
 
 Single-context: root `GLOSSARY.md` + `docs/adr/`. See `docs/agents/domain.md`.
 
+### Release
+
+Semver / Docker / mockingbird: `.agents/skills/release/` (`release-prod.sh`).
+
 Packages are deep modules: see [src/packages/README.md](./src/packages/README.md) before adding or importing one.

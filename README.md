@@ -24,9 +24,20 @@ docker build -t manulinger/event-radar:latest .
 docker run --rm -p 3847:3000 -v event-radar-data:/data manulinger/event-radar:latest
 ```
 
-Health: `GET /api/health` → `{ "status": "ok" }`.
+Health: `GET /api/health` → `{ "status": "ok", "version": "…" }`.
 
 NixOS-Hosting (mockingbird): Image-Tag zur Laufzeit pinnten via `event-radar-restart-container` — siehe `manuliner/infrastructure` Modul `machines/mockingbird/modules/event-radar`.
+
+## Release
+
+Semver + Notes + Tag (Schwarmplaner-Muster), optional Docker Hub + mockingbird:
+
+```bash
+# change_notes.md mit Inhalt füllen, auf main, clean tree
+npm run release:prod:patch   # oder :minor / :major
+```
+
+Details: `.agents/skills/release/SKILL.md`.
 
 ## Nützliche Befehle
 

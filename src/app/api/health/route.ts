@@ -1,6 +1,13 @@
 import { NextResponse } from "next/server";
+import { getAppVersion } from "@/lib/app-version";
 
-/** Blackbox health for watchtower / load balancers (infra observability contract). */
+/** Blackbox health for watchtower / release verification. */
 export async function GET() {
-  return NextResponse.json({ status: "ok" });
+  const { version, buildTime } = getAppVersion();
+  return NextResponse.json({
+    status: "ok",
+    version,
+    buildTime,
+    timestamp: new Date().toISOString(),
+  });
 }
