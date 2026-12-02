@@ -140,7 +140,7 @@ export function parseP8(html: string): Listing[] {
         title: item.name,
         startsAt: toBerlinWallClock(item.dateFrom),
         endsAt: item.dateTo ? toBerlinWallClock(item.dateTo) : null,
-        url: `https://p-acht.org/event/${item.slug}`,
+        url: `https://p-acht.org/events/${item.slug}`,
         locationHint: item.location?.name
           ? cleanText(item.location.name)
           : "P8",

@@ -18,7 +18,7 @@ describe("parseVenueHtml", () => {
       venueId: "p8",
       startsAt: "2026-12-01T19:00:00",
     });
-    expect(first?.url).toContain("p-acht.org/event/");
+    expect(first?.url).toContain("p-acht.org/events/");
   });
 
   it("parses KOHI article events with datetime", () => {
