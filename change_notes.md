@@ -5,11 +5,11 @@
 
 ## 🎉 What's New
 
-- Tag-Scrollbar am Feed: feste Leiste rechts zum Tippen und Scrubben — springt schnell zum nächsten Kalendertag (Alle / Gemerkt / Gemeinsam)
+<!-- Add new features here -->
 
 ## 🐛 Bug Fixes
 
-- „Morgen“ ist wieder der nächste Berlin-Kalendertag (nicht mehr Tag+2 nach Mittag/Abend)
+<!-- Add bug fixes here -->
 
 ## 🔧 Improvements
 
@@ -17,7 +17,7 @@
 
 ## 📚 Documentation
 
-- Spec und Ticket für die Day-Scrollbar unter `.scratch/day-scrollbar/`
+<!-- Add documentation changes here -->
 
 ## ⚠️ Breaking Changes
 
