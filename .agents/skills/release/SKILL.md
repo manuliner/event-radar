@@ -41,7 +41,7 @@ Without Docker/SSH the script still bumps, tags, and prints manual recovery step
 3. Bumps root `package.json`, commits, pushes, tags `v*.*.*`
 4. Optionally pins infrastructure Nix `app-image` (non-fatal if repo missing)
 5. Builds/pushes Docker image + `event-radar-restart-container prod <tag>` when credentials exist
-6. Verifies `/api/health` when `PROD_HEALTH_URL` is set (needs public `host` on mockingbird)
+6. Verifies `https://radar.loco.vision/api/health` (override with `PROD_HEALTH_URL`)
 
 ## Manual recovery
 

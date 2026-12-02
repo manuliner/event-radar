@@ -26,7 +26,7 @@ docker run --rm -p 3847:3000 -v event-radar-data:/data manulinger/event-radar:la
 
 Health: `GET /api/health` → `{ "status": "ok", "version": "…" }`.
 
-NixOS-Hosting (mockingbird): Image-Tag zur Laufzeit pinnten via `event-radar-restart-container` — siehe `manuliner/infrastructure` Modul `machines/mockingbird/modules/event-radar`.
+NixOS-Hosting (mockingbird): öffentlich unter **https://radar.loco.vision**. Image-Tag zur Laufzeit pinnten via `event-radar-restart-container` — siehe `manuliner/infrastructure` Modul `machines/mockingbird/modules/event-radar`.
 
 ## Release
 
