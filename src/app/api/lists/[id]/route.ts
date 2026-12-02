@@ -5,9 +5,9 @@ import {
 } from "@/lib/merkliste-document";
 import { isValidListId } from "@/lib/merkliste-id";
 import {
-  ensureMerkliste,
+  deleteMerklisteAuthorized,
   readMerkliste,
-  writeMerkliste,
+  writeMerklisteAuthorized,
 } from "@/lib/merkliste-store";
 import {
   MERKLISTE_MAX_BODY_BYTES,
@@ -16,6 +16,7 @@ import {
   readJsonBodyCapped,
   takeMerklistePutSlot,
 } from "@/lib/request-limits";
+import { readWriteTokenHeader } from "@/lib/merkliste-write-token";
 import {
   normalizeInterestMap,
   normalizeKnownEventIds,
@@ -29,9 +30,14 @@ function badRequest(message: string) {
   return NextResponse.json({ error: message }, { status: 400 });
 }
 
+function unauthorized(message: string) {
+  return NextResponse.json({ error: message }, { status: 401 });
+}
+
 /**
  * Load a Merkliste by share token. Missing lists return an empty document
  * so a freshly minted deep link works before the first write.
+ * Never returns the Write token.
  */
 export async function GET(_request: Request, context: RouteContext) {
   const { id } = await context.params;
@@ -45,8 +51,7 @@ export async function GET(_request: Request, context: RouteContext) {
 
 /**
  * Upsert Merkliste decisions + acknowledged Feed fingerprints.
- * Possession of the unguessable id is the access control (share link).
- * Body size, key length, entry counts, and a global PUT rate limit apply.
+ * Requires Write token; claim/update is enforced atomically in the store.
  */
 export async function PUT(request: Request, context: RouteContext) {
   const { id } = await context.params;
@@ -66,6 +71,11 @@ export async function PUT(request: Request, context: RouteContext) {
         headers: { "Retry-After": String(slot.retryAfterSec) },
       },
     );
+  }
+
+  const provided = readWriteTokenHeader(request);
+  if (!provided) {
+    return unauthorized("Write-Token fehlt oder ist ungültig");
   }
 
   const body = await readJsonBodyCapped(request, MERKLISTE_MAX_BODY_BYTES);
@@ -97,13 +107,39 @@ export async function PUT(request: Request, context: RouteContext) {
     return badRequest("Zu viele bekannte Event-IDs");
   }
 
-  await ensureMerkliste(id);
-  const saved = await writeMerkliste({
-    id,
-    interests,
-    knownEventIds,
-    updatedAt: parsed.updatedAt,
-  });
+  const result = await writeMerklisteAuthorized(
+    {
+      id,
+      interests,
+      knownEventIds,
+      updatedAt: parsed.updatedAt,
+    },
+    provided,
+  );
+  if (!result.ok) {
+    return unauthorized(result.message);
+  }
 
-  return NextResponse.json(saved);
+  return NextResponse.json(result.document);
+}
+
+/**
+ * Delete a Merkliste (used when rotating credentials). Requires Write token.
+ */
+export async function DELETE(request: Request, context: RouteContext) {
+  const { id } = await context.params;
+  if (!isValidListId(id)) {
+    return badRequest("Ungültige Merkliste-Adresse");
+  }
+
+  const provided = readWriteTokenHeader(request);
+  if (!provided) {
+    return unauthorized("Write-Token fehlt oder ist ungültig");
+  }
+
+  const result = await deleteMerklisteAuthorized(id, provided);
+  if (!result.ok) {
+    return unauthorized(result.message);
+  }
+  return NextResponse.json({ ok: true, removed: result.removed });
 }

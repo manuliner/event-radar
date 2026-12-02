@@ -2,19 +2,24 @@
 
 import { cn } from "@/lib/utils";
 
-export type FeedMode = "raw" | "saved" | "finder";
+export type FeedMode = "raw" | "saved" | "finder" | "gemeinsam";
 
 type FeedModeSwitchProps = {
   value: FeedMode;
   onChange: (next: FeedMode) => void;
   savedCount: number;
   openCount: number;
+  matchCount?: number;
 };
 
 const MODES: Array<{
   id: FeedMode;
   label: string;
-  hint: (counts: { savedCount: number; openCount: number }) => string | null;
+  hint: (counts: {
+    savedCount: number;
+    openCount: number;
+    matchCount: number;
+  }) => string | null;
 }> = [
   {
     id: "raw",
@@ -31,6 +36,11 @@ const MODES: Array<{
     label: "Finder",
     hint: ({ openCount }) => (openCount > 0 ? String(openCount) : null),
   },
+  {
+    id: "gemeinsam",
+    label: "Gemeinsam",
+    hint: ({ matchCount }) => (matchCount > 0 ? String(matchCount) : null),
+  },
 ];
 
 export function FeedModeSwitch({
@@ -38,16 +48,17 @@ export function FeedModeSwitch({
   onChange,
   savedCount,
   openCount,
+  matchCount = 0,
 }: FeedModeSwitchProps) {
   return (
     <div className="mt-8" role="tablist" aria-label="Feed-Ansicht">
       <p className="mb-2 text-xs tracking-[0.14em] text-[var(--ink-muted)] uppercase">
         Ansicht
       </p>
-      <div className="grid grid-cols-3 gap-1 border border-[var(--ink-line)] p-1">
+      <div className="grid grid-cols-2 gap-1 border border-[var(--ink-line)] p-1 sm:grid-cols-4">
         {MODES.map((mode) => {
           const selected = value === mode.id;
-          const badge = mode.hint({ savedCount, openCount });
+          const badge = mode.hint({ savedCount, openCount, matchCount });
           return (
             <button
               key={mode.id}
@@ -67,7 +78,9 @@ export function FeedModeSwitch({
                 <span
                   className={cn(
                     "font-mono text-xs tabular-nums",
-                    selected ? "text-[var(--canvas)]/70" : "text-[var(--ink-muted)]",
+                    selected
+                      ? "text-[var(--canvas)]/70"
+                      : "text-[var(--ink-muted)]",
                   )}
                 >
                   {badge}

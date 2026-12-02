@@ -4,10 +4,10 @@
 
 **Blocked by:** None (can start immediately; parallel to 01).
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Submit accepts name + URL (+ optional note) and persists a suggestion
-- [ ] Invalid/missing name or URL is rejected; suggested URLs are not fetched/scanned
-- [ ] Operator UI lists suggestions and can delete an entry
-- [ ] Catalog / Scan path unchanged (ADR-0001 / 0011)
-- [ ] Tests at the Venue-suggestion API seam cover create, list, delete, and validation
+- [x] Submit accepts name + URL (+ optional note) and persists a suggestion
+- [x] Invalid/missing name or URL is rejected; suggested URLs are not fetched/scanned
+- [x] Operator UI lists suggestions and can delete an entry
+- [x] Catalog / Scan path unchanged (ADR-0001 / 0011)
+- [x] Tests at the Venue-suggestion API seam cover create, list, delete, and validation

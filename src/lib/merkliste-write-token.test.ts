@@ -1,0 +1,68 @@
+import { describe, expect, it } from "vitest";
+import {
+  createWriteToken,
+  evaluateWriteToken,
+  isValidWriteToken,
+} from "@/lib/merkliste-write-token";
+import {
+  formatCredentialExport,
+  parseCredentialExport,
+  parseMerklisteCredentials,
+} from "@/lib/merkliste-credentials";
+
+describe("Merkliste Write token auth", () => {
+  it("mints a 32-char hex Write token", () => {
+    const token = createWriteToken();
+    expect(isValidWriteToken(token)).toBe(true);
+    expect(token).toHaveLength(32);
+  });
+
+  it("rejects PUT when the Write token is missing", () => {
+    expect(evaluateWriteToken({ provided: null, stored: null })).toEqual({
+      ok: false,
+      status: 401,
+      message: "Write-Token fehlt oder ist ungültig",
+    });
+  });
+
+  it("allows the first PUT to claim a Merkliste without a stored token", () => {
+    const provided = "a".repeat(32);
+    expect(evaluateWriteToken({ provided, stored: null })).toEqual({
+      ok: true,
+      claim: true,
+    });
+  });
+
+  it("accepts a matching Write token and rejects a mismatch", () => {
+    const token = "b".repeat(32);
+    expect(evaluateWriteToken({ provided: token, stored: token })).toEqual({
+      ok: true,
+      claim: false,
+    });
+    expect(
+      evaluateWriteToken({ provided: "c".repeat(32), stored: token }),
+    ).toMatchObject({ ok: false, status: 401 });
+  });
+});
+
+describe("Merkliste credential export", () => {
+  it("round-trips a credential block", () => {
+    const credentials = {
+      listId: "d".repeat(32),
+      writeToken: "e".repeat(32),
+    };
+    const block = formatCredentialExport(credentials);
+    expect(block).toContain("event-radar-merkliste");
+    expect(parseCredentialExport(block)).toEqual(credentials);
+  });
+
+  it("rejects malformed credential blocks", () => {
+    expect(parseCredentialExport("nope")).toBeNull();
+    expect(
+      parseMerklisteCredentials({
+        listId: "short",
+        writeToken: "e".repeat(32),
+      }),
+    ).toBeNull();
+  });
+});

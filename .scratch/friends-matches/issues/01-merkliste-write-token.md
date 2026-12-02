@@ -4,11 +4,11 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] PUT/mutate without a valid Write token is rejected; GET by share id still returns the Merkliste document
-- [ ] New and existing local sessions obtain a Write token stored with the Merkliste id; writes send it
-- [ ] Export/import replaces credentials; import triggers a push of local Merkliste state
-- [ ] Rotate issues new credentials so old share id / Write token stop authorizing as designed
-- [ ] UI copy warns that the share id exposes the full gemerkte set
-- [ ] Tests at the Merkliste API seam cover auth success/failure and document shape
+- [x] PUT/mutate without a valid Write token is rejected; GET by share id still returns the Merkliste document
+- [x] New and existing local sessions obtain a Write token stored with the Merkliste id; writes send it
+- [x] Export/import replaces credentials; import triggers a push of local Merkliste state
+- [x] Rotate issues new credentials so old share id / Write token stop authorizing as designed
+- [x] UI copy warns that the share id exposes the full gemerkte set
+- [x] Tests at the Merkliste API seam cover auth success/failure and document shape

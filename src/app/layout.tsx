@@ -20,7 +20,9 @@ export const metadata: Metadata = {
     "Persönlicher Feed kommender Events aus Karlsruher Venues — ruhig, datiert, ohne Tab-Hopping.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({
+  children,
+}: Readonly<{ children: React.ReactNode }>) {
   return (
     <html
       lang="de"
