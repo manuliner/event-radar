@@ -186,8 +186,13 @@ export function useMerkliste() {
       const aligned = { ...resolved, id: credentials.listId };
       setMemory(aligned, true);
 
+      let pushOk = true;
       if (shouldPush || !remote) {
-        await pushMerkliste(aligned, credentials.writeToken);
+        const saved = await pushMerkliste(aligned, credentials.writeToken);
+        pushOk = Boolean(saved);
+        if (saved) {
+          setMemory({ ...aligned, updatedAt: saved.updatedAt }, true);
+        }
       }
 
       if (cancelled) return;
@@ -199,7 +204,7 @@ export function useMerkliste() {
       }
 
       hydratedRef.current = true;
-      setSyncState("ready");
+      setSyncState(pushOk ? "ready" : "error");
       setHydrated(true);
     }
 
@@ -341,13 +346,21 @@ export function useMerkliste() {
       setSyncState("error");
       return false;
     }
+    let deleted = true;
     if (previous && previous.listId !== next.listId) {
-      await deleteMerklisteRemote(previous.listId, previous.writeToken);
+      deleted = await deleteMerklisteRemote(
+        previous.listId,
+        previous.writeToken,
+      );
     }
     setMemory({ ...nextDoc, updatedAt: saved.updatedAt }, true);
     const params = new URLSearchParams(searchParams.toString());
     params.set("liste", next.listId);
     router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+    if (!deleted) {
+      setSyncState("error");
+      return false;
+    }
     setSyncState("ready");
     return true;
   }, [pathname, router, searchParams]);

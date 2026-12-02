@@ -2,29 +2,68 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Trash2 } from "lucide-react";
+import { OPERATOR_SECRET_HEADER } from "@/lib/operator-auth";
 import type { VenueSuggestion } from "@/lib/venue-suggestions";
+
+const OPERATOR_SECRET_KEY = "event-radar:operator-secret:v1";
+
+function readOperatorSecret(): string {
+  if (typeof window === "undefined") return "";
+  try {
+    return window.localStorage.getItem(OPERATOR_SECRET_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+function writeOperatorSecret(value: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (!value) {
+      window.localStorage.removeItem(OPERATOR_SECRET_KEY);
+      return;
+    }
+    window.localStorage.setItem(OPERATOR_SECRET_KEY, value);
+  } catch {
+    // ignore
+  }
+}
 
 export function VenueSuggestionPanel() {
   const [suggestions, setSuggestions] = useState<VenueSuggestion[]>([]);
   const [name, setName] = useState("");
   const [url, setUrl] = useState("");
   const [note, setNote] = useState("");
+  const [operatorSecret, setOperatorSecret] = useState("");
+  const [needsSecret, setNeedsSecret] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const refresh = useCallback(async () => {
+  useEffect(() => {
+    setOperatorSecret(readOperatorSecret());
+  }, []);
+
+  const refresh = useCallback(async (secret = operatorSecret) => {
     try {
+      const headers: Record<string, string> = { Accept: "application/json" };
+      if (secret) headers[OPERATOR_SECRET_HEADER] = secret;
       const response = await fetch("/api/venue-suggestions", {
-        headers: { Accept: "application/json" },
+        headers,
         cache: "no-store",
       });
+      if (response.status === 401) {
+        setNeedsSecret(true);
+        setSuggestions([]);
+        return;
+      }
       if (!response.ok) return;
+      setNeedsSecret(false);
       const data = (await response.json()) as { suggestions?: VenueSuggestion[] };
       setSuggestions(data.suggestions ?? []);
     } catch {
       // ignore
     }
-  }, []);
+  }, [operatorSecret]);
 
   useEffect(() => {
     void refresh();
@@ -63,7 +102,17 @@ export function VenueSuggestionPanel() {
   }
 
   async function handleDelete(id: string) {
-    await fetch(`/api/venue-suggestions/${id}`, { method: "DELETE" });
+    const headers: Record<string, string> = {};
+    if (operatorSecret) headers[OPERATOR_SECRET_HEADER] = operatorSecret;
+    const response = await fetch(`/api/venue-suggestions/${id}`, {
+      method: "DELETE",
+      headers,
+    });
+    if (response.status === 401) {
+      setNeedsSecret(true);
+      setMessage("Operator-Secret nötig zum Löschen.");
+      return;
+    }
     await refresh();
   }
 
@@ -112,6 +161,34 @@ export function VenueSuggestionPanel() {
           Einreichen
         </button>
       </form>
+
+      {needsSecret ? (
+        <div className="mt-6 space-y-2">
+          <p className="text-xs text-[var(--ink-muted)]">
+            Inbox-Liste ist geschützt. Operator-Secret (Server-Env
+            EVENT_RADAR_OPERATOR_SECRET) eingeben:
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <input
+              type="password"
+              value={operatorSecret}
+              onChange={(e) => setOperatorSecret(e.target.value)}
+              className="min-h-10 min-w-[12rem] flex-1 border border-[var(--ink-line)] bg-transparent px-3 font-mono text-sm"
+              placeholder="Secret"
+            />
+            <button
+              type="button"
+              className="inline-flex min-h-10 items-center border border-[var(--ink-line)] px-3 text-sm"
+              onClick={() => {
+                writeOperatorSecret(operatorSecret);
+                void refresh(operatorSecret);
+              }}
+            >
+              Inbox laden
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       {message ? (
         <p className="mt-3 text-sm text-[var(--ink-muted)]" role="status">

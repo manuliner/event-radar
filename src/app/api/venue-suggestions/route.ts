@@ -8,8 +8,12 @@ import {
   MERKLISTE_MAX_BODY_BYTES,
   readJsonBodyCapped,
 } from "@/lib/request-limits";
+import { authorizeOperator } from "@/lib/operator-auth";
 
-export async function GET() {
+export async function GET(request: Request) {
+  if (!authorizeOperator(request)) {
+    return NextResponse.json({ error: "Nicht erlaubt" }, { status: 401 });
+  }
   const suggestions = await listVenueSuggestions();
   return NextResponse.json({ suggestions });
 }

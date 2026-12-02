@@ -5,11 +5,9 @@ import {
 } from "@/lib/merkliste-document";
 import { isValidListId } from "@/lib/merkliste-id";
 import {
-  deleteMerkliste,
-  ensureMerkliste,
+  deleteMerklisteAuthorized,
   readMerkliste,
-  readMerklisteWriteToken,
-  writeMerkliste,
+  writeMerklisteAuthorized,
 } from "@/lib/merkliste-store";
 import {
   MERKLISTE_MAX_BODY_BYTES,
@@ -18,10 +16,7 @@ import {
   readJsonBodyCapped,
   takeMerklistePutSlot,
 } from "@/lib/request-limits";
-import {
-  evaluateWriteToken,
-  readWriteTokenHeader,
-} from "@/lib/merkliste-write-token";
+import { readWriteTokenHeader } from "@/lib/merkliste-write-token";
 import {
   normalizeInterestMap,
   normalizeKnownEventIds,
@@ -56,7 +51,7 @@ export async function GET(_request: Request, context: RouteContext) {
 
 /**
  * Upsert Merkliste decisions + acknowledged Feed fingerprints.
- * Requires a valid Write token header; first writer may claim an unset token.
+ * Requires Write token; claim/update is enforced atomically in the store.
  */
 export async function PUT(request: Request, context: RouteContext) {
   const { id } = await context.params;
@@ -79,10 +74,8 @@ export async function PUT(request: Request, context: RouteContext) {
   }
 
   const provided = readWriteTokenHeader(request);
-  const stored = await readMerklisteWriteToken(id);
-  const auth = evaluateWriteToken({ provided, stored });
-  if (!auth.ok) {
-    return unauthorized(auth.message);
+  if (!provided) {
+    return unauthorized("Write-Token fehlt oder ist ungültig");
   }
 
   const body = await readJsonBodyCapped(request, MERKLISTE_MAX_BODY_BYTES);
@@ -114,21 +107,20 @@ export async function PUT(request: Request, context: RouteContext) {
     return badRequest("Zu viele bekannte Event-IDs");
   }
 
-  await ensureMerkliste(id);
-  const saved = await writeMerkliste(
+  const result = await writeMerklisteAuthorized(
     {
       id,
       interests,
       knownEventIds,
       updatedAt: parsed.updatedAt,
     },
-    {
-      writeToken: provided,
-      claimToken: auth.claim || !stored,
-    },
+    provided,
   );
+  if (!result.ok) {
+    return unauthorized(result.message);
+  }
 
-  return NextResponse.json(saved);
+  return NextResponse.json(result.document);
 }
 
 /**
@@ -141,15 +133,13 @@ export async function DELETE(request: Request, context: RouteContext) {
   }
 
   const provided = readWriteTokenHeader(request);
-  const stored = await readMerklisteWriteToken(id);
-  if (!stored) {
-    return unauthorized("Merkliste hat noch kein Write-Token");
-  }
-  const auth = evaluateWriteToken({ provided, stored });
-  if (!auth.ok) {
-    return unauthorized(auth.message);
+  if (!provided) {
+    return unauthorized("Write-Token fehlt oder ist ungültig");
   }
 
-  const removed = await deleteMerkliste(id);
-  return NextResponse.json({ ok: true, removed });
+  const result = await deleteMerklisteAuthorized(id, provided);
+  if (!result.ok) {
+    return unauthorized(result.message);
+  }
+  return NextResponse.json({ ok: true, removed: result.removed });
 }
