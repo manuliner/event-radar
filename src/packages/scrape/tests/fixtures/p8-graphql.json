@@ -6,11 +6,33 @@
         "slug": "the-ruins-of-beverast-esoteric-imha-tarikat-europe-tour-2026",
         "dateFrom": "2026-12-01T18:00:00.000Z",
         "dateTo": null,
+        "pretixUrl": "https://tickets.p-acht.org/ruin/",
         "image": {
           "url": "/images/ad3396b9-5434-4afc-8b94-6e41837fa41a.png"
         },
         "location": {
           "name": "P8"
+        },
+        "description": {
+          "document": [
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "text": "THE RUINS OF BEVERAST + ESOTERIC + IMHA TARIKAT Europe Tour 2026",
+                  "bold": true
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "text": "Doors: 18.30 // Show: 19.00"
+                }
+              ]
+            }
+          ]
         }
       },
       {
@@ -18,11 +40,65 @@
         "slug": "typhuzz-haphazard-electric-jugs",
         "dateFrom": "2026-12-04T19:00:00.000Z",
         "dateTo": null,
+        "pretixUrl": "https://tickets.p-acht.org/typh/",
         "image": {
           "url": "/images/eb48d8bf-db4f-4eb4-8d45-9ccf232d2b00.png"
         },
         "location": {
           "name": "P8"
+        },
+        "description": {
+          "document": [
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "text": "Release-Show der neuen Typhuzz EP \"Cosmic Crypt\"",
+                  "bold": true
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "text": "Typhuzz (heavy Rock Karlsruhe)"
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "text": "\rHapHazard (kraut rock Karlsruhe)"
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "text": "\rElectric Jugs (Fuzzy Garage Rock Aschaffenburg)"
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "text": "\rWizardFight LiquidLight (psychedelic analog Light Show)"
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "text": ""
+                }
+              ]
+            }
+          ]
         }
       },
       {
@@ -30,11 +106,80 @@
         "slug": "plattenbau-support-themis",
         "dateFrom": "2026-12-05T19:00:00.874Z",
         "dateTo": null,
+        "pretixUrl": "https://tickets.p-acht.org/15P8/",
         "image": {
           "url": "/images/MjEN-VxXQkVB2XT4ScO3lA.png"
         },
         "location": {
           "name": "P8"
+        },
+        "description": {
+          "document": [
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "text": "PLATTENBAU",
+                  "bold": true
+                },
+                {
+                  "text": "  entführen in die Tiefen des kollektiven Unbewussten. Die vier internationalen Wahl-Berliner*innen verbinden Punk, Arthouse-Kino und Okkultes zu einem Mix aus Noise Rock, New Wave, Krautrock und Techno. Sound-Referenz? „Wie der Soundtrack zu einem deutschen VHS-Horrorfilm der frühen 90er – inklusive Werbeunterbrechungen.“ Roboter-Drums, intricate Basslines, Noise-Gitarren, 90er-Synthesizer und dunkler Bariton-Gesang treffen auf eingängige Hooks. Ihr Ziel: Die Risse in der viereckigen Architektur der modernen Gesellschaft zu finden und sie einzureißen. "
+                },
+                {
+                  "type": "link",
+                  "href": "https://plattenbau.bandcamp.com/music",
+                  "children": [
+                    {
+                      "text": "Musik | Plattenbau"
+                    }
+                  ]
+                },
+                {
+                  "text": "\n\n"
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "text": "THEMIS",
+                  "bold": true
+                },
+                {
+                  "text": " zieht sein Publikum auf die Schattenseite der Rock-Musik. Auf seinem Album Self Mythology (My Favourite Chords) verbindet der Stuttgarter Indie-Noise-Rock-Künstler das Dunkle mit dem Bittersüßen – getragen von Queer-Power und Punk-Attitüde. Produziert von Ralv Milberg (Die Nerven), trifft roher, motorischer Sound auf Lyrics über Empowerment, Spiritualität und Selbsterkenntnis. Gemeinsam mit seiner Band kanalisiert Themis hallgeladene Rockmelodien, Grunge-Basswände, Shoegaze und Post-Punk für Fans von PJ Harvey, The Kills und BRMC. \n"
+                },
+                {
+                  "type": "link",
+                  "href": "https://themis.bandcamp.com/music",
+                  "children": [
+                    {
+                      "text": "Musik | Themis"
+                    }
+                  ]
+                },
+                {
+                  "text": ""
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "text": "Doors: 20.00 // Show: 21.00\n\n"
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "text": ""
+                }
+              ]
+            }
+          ]
         }
       },
       {
@@ -42,11 +187,72 @@
         "slug": "guiltbreaker",
         "dateFrom": "2026-12-10T18:00:00.000Z",
         "dateTo": null,
+        "pretixUrl": "https://tickets.p-acht.org/guiltbreaker/",
         "image": {
           "url": "/images/3deeb763-d97a-4e66-aa31-a2313cecfd94.png"
         },
         "location": {
           "name": "P8"
+        },
+        "description": {
+          "document": [
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "text": "Einlass: 19 Uhr\r\nBeginn: 20 Uhr"
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "text": "OATHBREAKER",
+                  "bold": true
+                },
+                {
+                  "text": " is a genre-defying band whose sound merges post-metal, black metal, hardcore, and shoegaze into a deeply emotive and visceral sonic experience. Formed in Belgium in the late 2000s, the band quickly became a vital force in the international underground scene, known for their unflinching intensity, raw vulnerability, and transformative live performances."
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "text": "Their 2016 full-length Rheia marked a creative and emotional apex — a deeply personal, cathartic record that resonated far beyond genre boundaries. Blending fragility with ferocity, Rheia redefined what extreme music could sound and feel like, and continues to influence a new generation of heavy artists years after its release."
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "text": "Following a hiatus that began in 2018, the band is returning to the stage in 2026, starting with a highly anticipated performance at Roadburn — where they will play Rheia in its entirety, ten years after its release. Though the members remained creatively active during Oathbreaker’s dormancy (through projects such as Wiegedood, Siem Reap and Predatory Void), the spirit and weight of Oathbreaker’s music never truly went silent."
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "text": "More than just a reunion, Oathbreaker’s re-emergence reaffirms the urgency, relevance, and emotional depth that have always set them apart. Their legacy is not only intact — it continues to grow."
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "text": "PORTRAYAL OF GUILT ",
+                  "bold": true
+                },
+                {
+                  "text": "made an immediate impact in underground circles with their debut Let Pain Be Your Guide by mixing nihilistic hardcore, black metal, classic screamo, and imaginative textures. We Are Always Alone and CHRISTFCKER LPs followed in 2021, the band’s breakout body blows that corroded the band’s commitment to genre, nodding at industrial music, post-metal, sludge and even post-hardcore, all while cementing the band’s tendencies toward experimentalism. Portrayal of Guilt’s fearless spirit reimagined their own sound as classical (Devil Music EP) and EBM / goth (CHRISTFCKER II) on more recent efforts. And though the pacing of releases and the band’s evolution has remained steady, Portrayal of Guilt’s execution has kept their audiences hungry for the band’s ever-evolving sound."
+                }
+              ]
+            }
+          ]
         }
       },
       {
@@ -54,11 +260,52 @@
         "slug": "lila-lieder",
         "dateFrom": "2026-12-11T17:30:00.147Z",
         "dateTo": null,
+        "pretixUrl": "https://tickets.p-acht.org/Lila/",
         "image": {
           "url": "/images/WDEQlQeJHae1tPCYOkQ4zg.png"
         },
         "location": {
           "name": "P8"
+        },
+        "description": {
+          "document": [
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "text": "LILA LIEDER - our joy is resistance",
+                  "bold": true
+                },
+                {
+                  "text": "\r\nWir haben wieder was Schönes für euch geplant! Gemeinsam mit dem CSD Karlsruhe und Tinitus wollen wir den Zusammenhalt in der Queeren Community mit euch feiern und stärken!"
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "text": "Am Abend erwarten euch eine Podiumsdiskussion, Konzerte, DJs und Infostände von queeren Initiativen in Karlsruhe 💕\r\nPodiumsdiskussion über Zusammenhalt in der queeren Community\r\nLive:\r\n✨Post Pony\r\n✨Der Nebenwiederspruch\r\n✨Vista Vision\r\nDJs:\r\n✨Knicklichtt\r\n✨DJ Angeles\r\n✨Linér"
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "text": "Das Lila Lied war 1920 die erste Hymne der queeren Community in Deutschland. Später gab es mehr und mehr queere Karbarettlieder, eines unter anderem „Wenn die beste Freundin…“ von Marlene Dietrich (Bild rechts).\r\nAuf dem Bild links seht Marsha P Johnson. Sie war eine revolutionäre Aktisvistin in Amerika, die sich für Trans Rechte und Menschen mit HIV stark machte. Unter anderem war sie an den Stonewall-Riots 1969 beteiligt."
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "text": "Nach Bezahlung der Artists spenden wir die Einlass-Einnahmen an @zesiakarlsruhe."
+                }
+              ]
+            }
+          ]
         }
       },
       {
@@ -66,11 +313,80 @@
         "slug": "artists-against-antisemitism-fest",
         "dateFrom": "2026-12-12T16:00:00.422Z",
         "dateTo": null,
+        "pretixUrl": "https://tickets.p-acht.org/aaa/",
         "image": {
           "url": "/images/kr9Bn_KmT9uTdnIrxG6KYg.jpg"
         },
         "location": {
           "name": "P8"
+        },
+        "description": {
+          "document": [
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "text": "Jüdische Geschichte ist nicht nur eine Geschichte der Verfolgung. Sie ist auch eine Geschichte voller Lebensfreude, Humor, Kreativität, Zusammenhalt und Widerstand. Eine Geschichte von Menschen, die sich ihre Kultur, Identität und Resilienz nie nehmen ließen. Daran möchten wir anknüpfen."
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "text": "Mit dem ARTISTS AGAINST ANTISEMITISM FEST feiern wir jüdisches Leben, antifaschistische Traditionen und eine solidarische Subkultur. Deswegen drehen wir alle Amps auf 11 und setzen gemeinsam mit euch ein lautes Zeichen gegen Antisemitismus - mit Musik, Tanz, Kultur und jeder Menge Chuzpe.\nJoin the Mischpoche!"
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "text": "LIVE ON STAGE\nI SAW DAYLIGHT (Post-Hardcore)\nMORRA (Hardcore Punk)\nKOMMANDO SCHIMMELKOTZE (Anti-Deutschpunk)\nKALTE ZEITEN (Punkrock)"
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "text": "AUßERDEM\n🎤 Jewish Stand-up mit PAVEL ZBORIK"
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "text": "🎙️ Vortrag\n„Wozu linke Antisemitismuskritik heute? Buchvorstellung von ‚Antisemitismus definieren‘ und ‚Warum man Israel nicht hassen muss, um zu den Guten zu gehören“ mit Nikolas Lelle "
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "text": "💃 Aftershow mit DJ SUSAN GLASS (Pop & Club Hits)"
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "text": "📅 Samstag, 12. Dezember 2026\n📍 P8 Karlsruhe, Schauenburgstr. 5\n🚪 Einlass 17:00 Uhr | Beginn 18:00 Uhr"
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "text": "\"Erinnern heißt Leben\" - in diesem Sinne: L’CHAIM! ✡️"
+                }
+              ]
+            }
+          ]
         }
       },
       {
@@ -78,11 +394,143 @@
         "slug": "normal-eine-besichtigung-des-wahns",
         "dateFrom": "2026-12-17T17:30:00.000Z",
         "dateTo": null,
+        "pretixUrl": "https://tickets.p-acht.org/norm/",
         "image": {
           "url": "/images/15ce1bf0-f960-4391-8da6-cc5a06c082dd.png"
         },
         "location": {
           "name": "P8"
+        },
+        "description": {
+          "document": [
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "text": "Ein Abend gegen Irrationalismus und instrumentelle Vernunft, von und mit Thomas Ebermann & Thorsten Mense & Flo Thamer",
+                  "bold": true
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "bold": true,
+                  "text": ""
+                },
+                {
+                  "type": "link",
+                  "href": "https://www.vernunftwahn.de",
+                  "children": [
+                    {
+                      "text": "https://www.vernunftwahn.de"
+                    }
+                  ]
+                },
+                {
+                  "text": ""
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "text": ""
+                },
+                {
+                  "type": "link",
+                  "href": "https://www.youtube.com/watch?v=ECDOxFkNkw0&t=16s",
+                  "children": [
+                    {
+                      "text": "NORMAL – Eine Besichtigung des Wahns [TRAILER]"
+                    }
+                  ]
+                },
+                {
+                  "text": ""
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "text": "Tickets: "
+                },
+                {
+                  "type": "link",
+                  "href": "https://tickets.p-acht.org/norm/",
+                  "children": [
+                    {
+                      "text": "Normal – Eine Besichtigung des Wahns"
+                    }
+                  ]
+                },
+                {
+                  "text": ""
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "text": "Pandemie, Klimawandel, Kriege, die Steuererklärung, der Verkehrsstau, die verspätete\r\nBahn, ein so mickriges Wachstum, dass sogar die Griechen uns auslachen – und dann\r\nnoch ein Kanzler, der schon wieder kein Machtwort gesprochen hat. Krisen über Krisen,\r\nund kein Ende in Sicht."
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "text": "Das alles machte nichts, beherzigten nur alle Deutschen die Ratschläge der\r\nmeistverkauften Beratungsliteratur: »Wenn es uns gelingen würde, unser Gehirn so zu\r\nbeeinflussen, dass wir mit dem, was gerade ist – was auch immer es ist – zufrieden wären,\r\ndann hätten wir keine Probleme mehr.« Nicht alle halten sich an derart wohlmeinenden\r\nRat, sie drehen anders durch als die ignoranten Zwangsglücklichen. Sie fliehen in andere\r\nEsoterik, in den Verschwörungsglauben oder gleich vollends in den Faschismus. Sie sind\r\ndie Endzeit-Krieger in Tierkostümen, folgen QAnon bis ins Capitol. Sie sind die Aluhut-\r\nTrägerinnen, die gegen Chemtrails und Impf-Faschismus demonstrieren. Es sind die\r\nReichsbürger des Königreiches Deutschland, die Kämpfer gegen den »Great Reset« und\r\nden »Großen Austausch«. Auch die Incels sind mit dabei, mit ihrem Hass auf Frauen, der\r\nbis zu Morden eskalieren kann und in Manifesten gefeiert wird. Politisierter kollektiver\r\nWahn – immer auf der Suche nach weltbeherrschenden Drahtziehern, die schuldig sind\r\nund meist Soros heißen."
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "text": "Die anderen halten am gesunden Menschenverstand fest. Sie verteidigen den Experten\r\ngegen den Scharlatan, die Vernunft gegen den Wahn. Keine Prognose der\r\n\r\nWirtschaftsweisen kann so daneben liegen, dass ihr Vertrauen Schaden nimmt. Sie sind\r\nfleißig, halten Nationen und Eigentumsordnung für so natürlich, wie dass der Starke den\r\nSchwachen besiegen muss. Sie sind kenntnisreich in allen praktischen Fragen des Lebens,\r\nkennen Preise und Vorzüge der Konsumgüter und lassen sich beim Einkauf nicht übers Ohr\r\nhauen. Sie sind gemäßigt, also Demokrat:innen, vergleichen in Talkshows die\r\nKandidat:innen und ihre Argumente. Sie sind der lebende Beweis, wie dumm man vom\r\nBescheidwissen wird, aber ihr staatsbürgerliches Interesse lehrt sie, dass neben den\r\nWerten auch die Kompromisse und Sachzwänge eine Rolle spielen, dass man also\r\nKollateralschäden, die nicht schön aber unvermeidbar sind, zu akzeptieren hat: Die\r\nHungernden, die Obdachlosen, die Erfrierenden in jedem Winter, die Ertrunkenen im\r\nMittelmeer. Auch wenn sie Horoskope lesen, halten sie es dennoch für nicht ganz\r\nbewiesen, dass die Sterne unser Schicksal bestimmen – und sie lesen ja auch nur solche,\r\ndie raten zu tun, was die Gesellschaft von den Menschen ohnehin verlangt. Sie sind dem\r\nirrationalen Hokuspokus nicht abgeneigt, frönen aber nur solchem, der das berufliche\r\nFunktionieren nicht stört, sondern fördert. Da wirkt der Dalai Lama wie Ausgleichssport.\r\nDer unpolitische Wahn ist akzeptiert."
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "text": "Ihre Vernunft ist eine instrumentelle, Vernunft im Dienste der Unvernunft. Es geht nur um\r\ndas Wie, nicht um das Wofür. Alles ist Mittel, um persönlich durch- und voranzukommen,\r\nsich und den Laden am Laufen zu halten. Effektivität ersetzt jeden Gedanken an eine\r\nmenschenfreundliche Einrichtung der Welt. Erlaubt ist selbst im Denken nur, was nützlich\r\nist. Lebenswert ist nur, wer produktiv ist. Normal ist, wer gesund ist und arbeiten kann. Der\r\nSportsfreund schätzt die »gesunde Härte«, und selbst der Verstand hat gesund zu sein. Die\r\nZahl jener, die Kosten verursachen, – ob als Sozialschmarotzer, chronisch Kranke, (von der\r\nGesellschaft) Behinderte oder »Irre« –, muss überschaubar gehalten werden. Wird über\r\nTriage disputiert, so graut ihnen nicht, sondern leuchtet ein, dass einem Alten das\r\nBeatmungsgerät wegzunehmen sei, wenn ein Jüngerer – der sogar Familienvater von drei\r\nKindern ist – es benötigt. Schließlich gehört das Menschenmaterial verbessert. Der Weg\r\nvon Selbstoptimierung zu Eugenik ist kürzer als ein Laufband im Fitnessstudio:\r\ninstrumentell-vernünftig und mörderisch-wahnhaft zugleich. Ganz normal."
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "text": "Das Lob der normalen Menschen hat gewaltig Konjunktur. Ob die AfD oder Sahra\r\nWagenknecht, ob in Österreich die Freiheitlichen oder hier der sozialdemokratische\r\nKanzler, sie alle machen Politik womit die Bild-Zeitung Werbung macht: Gefeiert wird der\r\nschlichte, anspruchs- und selbstlose, hart arbeitende Mensch, der von Intellektuellen,\r\nLifestylern, Linken und Eliten verraten wurde. Im Lob der Normalen, in den Bekundungen\r\nvon Respekt und Verständnis, steckt zugleich Verachtung, sie haben immer den zynischen\r\nZweck, die gesellschaftlich beschissene Stellung der Subalternen und ihre Borniertheiten\r\nzu verewigen – im Namen allergrößter Wertschätzung versteht sich."
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "text": "Wie der normale Mensch steht auch die Normalität hoch im Kurs. Schon lange hat sich im\r\nallgemeinen Bewusstsein durchgesetzt, dass das Deutschland, das Auschwitz verbrochen\r\nhat, deshalb nichts negativ Besonderes sei, sondern Normalität für sich beanspruchen\r\ndarf, wenn nicht sogar dafür bestimmt sei, wieder Verantwortung in der Welt zu\r\nübernehmen. Manchen reicht das nicht. Sie fordern »Deutschland, aber normal«, eine\r\nNormalität, die in der guten alten Zeit siedelte und durch Bevölkerungsaustausch,\r\nGenderwahn, Frühsexualisierung, Schmähung des bewährten Dieselmotors, Verzicht auf\r\nAtomkraft etc. untergegangen sei und also wiederbelebt werden müsse. Aber auch die\r\nNormalität, die in jeder Krise als rasch Wiederherzustellende versprochen wird, ist eine\r\ntrostlose Hoffnung. Denn so wird sakral, was deshalb richtig ist, weil es ist – ohne den\r\nZustand der Welt und das Leid seiner Opfer kritisch zu hinterfragen. Die »Stimme der\r\nVernunft«, der repressive elterliche Rat »Sei doch mal vernünftig!«, der später in den\r\nErwachsenen einwandert, lehrt, dass alles Utopische, alles Ausbrechen wollen, sich nicht\r\nmit dem Status Quo abfinden wollen, chancenlos und zum schmerzhaften Scheitern\r\nverurteilt sei. Es gilt schon als verrückt, wer sich dem Sachzwang nicht unterwerfen will,\r\nund erst recht, wer eine andere Gesellschaftsordnung sich nur zu denken traut. Vernunft,\r\nauch die der historischen Aufklärung, die die Menschheit aus ihrer Unmündigkeit zu\r\nbefreien versprach, ist selbst Faktor neuer Unfreiheit. Denn sie verunmöglicht die\r\nErkenntnis: Die Welt ist nicht vernünftig eingerichtet, der Normalzustand, »dass es so\r\nweitergeht«, ist die Katastrophe."
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "text": "Auf Bühne und Leinwand besichtigen wir – angemessen polemisch, satirisch wie\r\nanalytisch, fragend und kritisierend – den ganz normalen Wahn und den Wahn der\r\nNormalität, das Pathogene im Normalen, und das Irrationale, das nicht das Gegenteil des\r\nNormalen ist, sondern aus diesem erwächst. Es wird so witzig, wie Adornos Stahlbäder\r\nlustig sind.",
+                  "bold": true
+                }
+              ]
+            }
+          ]
         }
       },
       {
@@ -90,11 +538,58 @@
         "slug": "crazy-frequencies-raven-gegen-weihnacht",
         "dateFrom": "2026-12-19T18:00:00.049Z",
         "dateTo": null,
+        "pretixUrl": "https://tickets.p-acht.org/craz/",
         "image": {
           "url": "/images/zMiNtMXSuBCN3-gX3VrNHw.jpg"
         },
         "location": {
           "name": "P8"
+        },
+        "description": {
+          "document": [
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "text": "Weihnachten @P8!"
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "text": "Am 19.12. schwirren wir mit euch den letzten Tanz des Jahres! Eine festliche Reise durch Gefilde von Indie, Punkrock, Techno, Garage, Drum & Bass und die Erkundung der Räume dazwischen."
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "text": "Wir freuen uns auf eine Nacht, geprägt von Musik und den Menschen, die all das ermöglichen!"
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "text": "VVK 12€ (+1.-VVK-und Bearbeitungsgebühr)//\r\nAK 15€",
+                  "bold": true
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "text": "Doors: 19.00 // Show: 20.00",
+                  "bold": true
+                }
+              ]
+            }
+          ]
         }
       }
     ]
