@@ -84,4 +84,19 @@ describe("formatDayHeading", () => {
       isTomorrow: true,
     });
   });
+
+  it("labels the next Berlin calendar day as Morgen in the evening", () => {
+    // 20:41 Berlin on Wed 2026-12-02 — +36h would land on Fri 04.12
+    const evening = new Date("2026-12-02T19:41:00.000Z");
+    expect(formatDayHeading("2026-12-03T00:00:00", evening)).toMatchObject({
+      label: "Morgen",
+      secondary: "03.12.2026",
+      isTomorrow: true,
+    });
+    expect(formatDayHeading("2026-12-04T00:00:00", evening)).toMatchObject({
+      label: "Fr",
+      secondary: "04.12.2026",
+      isTomorrow: false,
+    });
+  });
 });
