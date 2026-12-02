@@ -1,0 +1,102 @@
+{
+  "data": {
+    "events": [
+      {
+        "name": "THE RUINS OF BEVERAST + ESOTERIC + IMHA TARIKAT Europe Tour 2026",
+        "slug": "the-ruins-of-beverast-esoteric-imha-tarikat-europe-tour-2026",
+        "dateFrom": "2026-12-01T18:00:00.000Z",
+        "dateTo": null,
+        "image": {
+          "url": "/images/ad3396b9-5434-4afc-8b94-6e41837fa41a.png"
+        },
+        "location": {
+          "name": "P8"
+        }
+      },
+      {
+        "name": "TYPHUZZ + Haphazard + Electric Jugs",
+        "slug": "typhuzz-haphazard-electric-jugs",
+        "dateFrom": "2026-12-04T19:00:00.000Z",
+        "dateTo": null,
+        "image": {
+          "url": "/images/eb48d8bf-db4f-4eb4-8d45-9ccf232d2b00.png"
+        },
+        "location": {
+          "name": "P8"
+        }
+      },
+      {
+        "name": "PLATTENBAU support: Themis",
+        "slug": "plattenbau-support-themis",
+        "dateFrom": "2026-12-05T19:00:00.874Z",
+        "dateTo": null,
+        "image": {
+          "url": "/images/MjEN-VxXQkVB2XT4ScO3lA.png"
+        },
+        "location": {
+          "name": "P8"
+        }
+      },
+      {
+        "name": "OATHBREAKER + Portrayal of Guilt",
+        "slug": "guiltbreaker",
+        "dateFrom": "2026-12-10T18:00:00.000Z",
+        "dateTo": null,
+        "image": {
+          "url": "/images/3deeb763-d97a-4e66-aa31-a2313cecfd94.png"
+        },
+        "location": {
+          "name": "P8"
+        }
+      },
+      {
+        "name": "Lila Lieder",
+        "slug": "lila-lieder",
+        "dateFrom": "2026-12-11T17:30:00.147Z",
+        "dateTo": null,
+        "image": {
+          "url": "/images/WDEQlQeJHae1tPCYOkQ4zg.png"
+        },
+        "location": {
+          "name": "P8"
+        }
+      },
+      {
+        "name": "ARTISTS AGAINST ANTISEMITISM FEST",
+        "slug": "artists-against-antisemitism-fest",
+        "dateFrom": "2026-12-12T16:00:00.422Z",
+        "dateTo": null,
+        "image": {
+          "url": "/images/kr9Bn_KmT9uTdnIrxG6KYg.jpg"
+        },
+        "location": {
+          "name": "P8"
+        }
+      },
+      {
+        "name": "Normal – Eine Besichtigung des Wahns",
+        "slug": "normal-eine-besichtigung-des-wahns",
+        "dateFrom": "2026-12-17T17:30:00.000Z",
+        "dateTo": null,
+        "image": {
+          "url": "/images/15ce1bf0-f960-4391-8da6-cc5a06c082dd.png"
+        },
+        "location": {
+          "name": "P8"
+        }
+      },
+      {
+        "name": "Crazy Frequencys -Raven gegen Weihnacht-",
+        "slug": "crazy-frequencies-raven-gegen-weihnacht",
+        "dateFrom": "2026-12-19T18:00:00.049Z",
+        "dateTo": null,
+        "image": {
+          "url": "/images/zMiNtMXSuBCN3-gX3VrNHw.jpg"
+        },
+        "location": {
+          "name": "P8"
+        }
+      }
+    ]
+  }
+}

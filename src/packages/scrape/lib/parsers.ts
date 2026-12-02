@@ -102,6 +102,46 @@ function listing(
   };
 }
 
+const P8_IMAGE_BASE = "https://backend.p-acht.org";
+
+type P8EventItem = {
+  name: string;
+  slug: string;
+  dateFrom: string;
+  dateTo?: string | null;
+  location?: { name?: string | null } | null;
+  image?: { url?: string | null } | string | null;
+  featuredImage?: { url?: string | null } | null;
+};
+
+function p8ImageUrl(
+  image: P8EventItem["image"],
+  featured?: P8EventItem["featuredImage"],
+): string | null {
+  const imageRaw =
+    (typeof image === "string" ? image : image?.url) ||
+    featured?.url ||
+    null;
+  if (!imageRaw) return null;
+  // Keystone serves files at backend.p-acht.org/images/<id>, not on the Next host.
+  return absoluteUrl(P8_IMAGE_BASE, imageRaw);
+}
+
+function p8Listing(item: P8EventItem): Listing | null {
+  if (!item?.dateFrom || !item?.name || !item?.slug) return null;
+  return listing("p8", {
+    title: item.name,
+    startsAt: toBerlinWallClock(item.dateFrom),
+    endsAt: item.dateTo ? toBerlinWallClock(item.dateTo) : null,
+    url: `https://p-acht.org/events/${item.slug}`,
+    locationHint: item.location?.name
+      ? cleanText(item.location.name)
+      : "P8",
+    imageUrl: p8ImageUrl(item.image, item.featuredImage),
+  });
+}
+
+/** P8 homepage `__NEXT_DATA__` (list payload has no flyer URLs). */
 export function parseP8(html: string): Listing[] {
   const match = html.match(
     /<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/,
@@ -111,18 +151,7 @@ export function parseP8(html: string): Listing[] {
   const data = JSON.parse(match[1]!) as {
     props?: {
       pageProps?: {
-        eventListData?: Record<
-          string,
-          Array<{
-            name: string;
-            slug: string;
-            dateFrom: string;
-            dateTo?: string | null;
-            location?: { name?: string | null } | null;
-            image?: { url?: string | null } | string | null;
-            featuredImage?: { url?: string | null } | null;
-          }>
-        >;
+        eventListData?: Record<string, P8EventItem[]>;
       };
     };
   };
@@ -131,25 +160,34 @@ export function parseP8(html: string): Listing[] {
   const out: Listing[] = [];
   for (const items of Object.values(lists)) {
     for (const item of items ?? []) {
-      if (!item?.dateFrom || !item?.name) continue;
-      const imageRaw =
-        (typeof item.image === "string" ? item.image : item.image?.url) ||
-        item.featuredImage?.url ||
-        null;
-      const row = listing("p8", {
-        title: item.name,
-        startsAt: toBerlinWallClock(item.dateFrom),
-        endsAt: item.dateTo ? toBerlinWallClock(item.dateTo) : null,
-        url: `https://p-acht.org/events/${item.slug}`,
-        locationHint: item.location?.name
-          ? cleanText(item.location.name)
-          : "P8",
-        imageUrl: imageRaw
-          ? absoluteUrl("https://p-acht.org/", imageRaw)
-          : null,
-      });
+      const row = p8Listing(item);
       if (row) out.push(row);
     }
+  }
+  return out;
+}
+
+type P8GraphqlResponse = {
+  data?: {
+    events?: P8EventItem[] | null;
+  } | null;
+};
+
+/** P8 Keystone GraphQL `events` list (includes `image.url`). */
+export function parseP8Graphql(jsonText: string): Listing[] {
+  let data: P8GraphqlResponse;
+  try {
+    data = JSON.parse(jsonText) as P8GraphqlResponse;
+  } catch {
+    return [];
+  }
+  const events = data.data?.events;
+  if (!Array.isArray(events)) return [];
+
+  const out: Listing[] = [];
+  for (const item of events) {
+    const row = p8Listing(item);
+    if (row) out.push(row);
   }
   return out;
 }
