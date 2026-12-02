@@ -262,4 +262,51 @@ describe("parseVenueHtml", () => {
     expect(zkm?.imageUrl).toMatch(/^https:\/\//);
     expect(zkm?.description?.length).toBeGreaterThan(40);
   });
+
+  it("parses Tollhaus ticket-widget JSON with dated shows", () => {
+    const listings = parseVenueHtml("tollhaus", load("tollhaus.json"));
+    expect(listings.some((l) => /GUTSCHEIN/i.test(l.title))).toBe(false);
+    const sebastian = listings.find((l) => /SEBASTIAN 23/i.test(l.title));
+    expect(sebastian).toMatchObject({
+      venueId: "tollhaus",
+      startsAt: "2026-12-04T20:00:00",
+      url: "https://tickets.tollhaus.de/produkte/92851-tickets-sebastian-23-kulturzentrum-tollhaus-karlsruhe-am-04-12-2026",
+    });
+    expect(sebastian?.imageUrl).toMatch(/^https:\/\/tickets\.tollhaus\.de\//);
+    expect(sebastian?.priceHint).toBe("22,40 €");
+    expect(sebastian?.locationHint).toMatch(/TOLLHAUS/i);
+    expect(sebastian?.category).toMatch(/Kabarett/i);
+
+    const party = listings.find((l) => /HAUSPARTY/i.test(l.title));
+    expect(party?.startsAt).toBe("2026-12-05T22:00:00");
+    expect(party?.description).toMatch(/HILDEGARD/i);
+
+    const wundertuete = listings.find((l) => /WUNDERTÜTE/i.test(l.title));
+    expect(wundertuete?.startsAt).toBe("2026-12-11T15:00:00");
+  });
+
+  it("parses Substage programme cards with room and start time", () => {
+    const listings = parseVenueHtml("substage", load("substage.html"));
+    expect(listings).toHaveLength(3);
+    const terror = listings.find((l) => l.title === "TERROR");
+    expect(terror).toMatchObject({
+      venueId: "substage",
+      startsAt: "2026-12-04T19:00:00",
+      url: "https://substage.de/programm/4266/",
+      locationHint: "Halle",
+    });
+    expect(terror?.imageUrl).toMatch(/^https:\/\/substage\.de\/inhalte\//);
+    expect(terror?.description).toMatch(/BANE/i);
+
+    const sixpack = listings.find((l) => /SIX-PACK PARTY/i.test(l.title));
+    expect(sixpack?.startsAt).toBe("2026-12-05T21:00:00");
+    expect(sixpack?.locationHint).toBe("Halle");
+
+    const cafe = listings.find((l) => /Karlsunruhe/i.test(l.title));
+    expect(cafe).toMatchObject({
+      startsAt: "2026-12-05T19:45:00",
+      locationHint: "Minestrone",
+      url: "https://substage.de/programm/4299/",
+    });
+  });
 });

@@ -6,6 +6,8 @@ export type VenueId =
   | "kohi"
   | "altehackerei"
   | "zkm"
+  | "tollhaus"
+  | "substage"
   | "keepboring"
   | "karlsruherkind";
 
@@ -83,6 +85,25 @@ export const VENUES: readonly Venue[] = [
     url: "https://zkm.de/de",
     sourcePageUrl: "https://zkm.de/de/veranstaltungen",
     color: "#0077c8",
+    role: "venue",
+  },
+  {
+    id: "tollhaus",
+    name: "TOLLHAUS",
+    shortName: "Tollhaus",
+    url: "https://www.tollhaus.de/",
+    sourcePageUrl:
+      "https://www.tollhaus.de/assets/addons/project/tollhaus-widget.php?category=alle&limit=150",
+    color: "#c4122f",
+    role: "venue",
+  },
+  {
+    id: "substage",
+    name: "SUBSTAGE",
+    shortName: "Substage",
+    url: "https://substage.de/",
+    sourcePageUrl: "https://substage.de/programm/",
+    color: "#d40078",
     role: "venue",
   },
   {

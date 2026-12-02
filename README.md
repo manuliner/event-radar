@@ -1,6 +1,6 @@
 # Event Radar
 
-Persönliche Übersicht kommender Veranstaltungen aus festen Karlsruhe-Venues (Kulturküche, P8, Electric Eel Cafe, ROTAG Garten, KOHI, Alte Hackerei, ZKM) plus den Aggregatoren Keep Karlsruhe Boring und Karlsruher Kind. Die App scannt deren öffentlichen Programm-/API-Quellen, dedupliziert Einträge derselben Venue am selben Tag (Aggregator-Treffer an bekannten Orten werden angereichert statt verdoppelt) und zeigt einen chronologischen Feed mit Venue-Filter.
+Persönliche Übersicht kommender Veranstaltungen aus festen Karlsruhe-Venues (Kulturküche, P8, Electric Eel Cafe, ROTAG Garten, KOHI, Alte Hackerei, ZKM, TOLLHAUS, SUBSTAGE) plus den Aggregatoren Keep Karlsruhe Boring und Karlsruher Kind. Die App scannt deren öffentlichen Programm-/API-Quellen, dedupliziert Einträge derselben Venue am selben Tag (Aggregator-Treffer an bekannten Orten werden angereichert statt verdoppelt) und zeigt einen chronologischen Feed mit Venue-Filter.
 
 **Source of truth: [GitHub `manuliner/event-radar`](https://github.com/manuliner/event-radar).** Cloud Agents, PRs und GitHub Actions gehören dorthin. Origin (`manulinger/event-radar`) ist kein zweites Original — zum Origin-Spiegel: [Sync from GitHub](https://cursor.com/docs/origin/mirror-github) auf [cursor.com/codebase](https://cursor.com/codebase).
 

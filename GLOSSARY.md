@@ -5,7 +5,7 @@ Persönliches Aggregator-Tool (**Event Radar**, UI auf Deutsch): liest die Progr
 ## Language
 
 **Venue**:
-Ein fester Veranstaltungsort, dessen öffentliche Website als Scan-Ziel konfiguriert ist (z.B. KOHI, P8, ZKM). Die Menge der Venues ist in v1 fest, nicht vom Nutzer editierbar.
+Ein fester Veranstaltungsort, dessen öffentliche Website als Scan-Ziel konfiguriert ist (z.B. KOHI, P8, ZKM, TOLLHAUS, SUBSTAGE). Die Menge der Venues ist fest, nicht vom Nutzer editierbar.
 _Avoid_: Location (mehrdeutig mit Raum-innerhalb-Venue), Club, Site
 
 **Aggregator**:

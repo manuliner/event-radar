@@ -34,6 +34,15 @@ const PLACE_ALIASES: Array<{ id: VenueId; patterns: RegExp[] }> = [
     id: "rotag",
     patterns: [/^rotag\b/, /rotag\s*garten/],
   },
+  {
+    id: "tollhaus",
+    // Avoid "beim Tollhaus" (Schlachthof neighbourhood, not the club).
+    patterns: [/^tollhaus$/, /kulturzentrum\s+tollhaus/, /\btollhaus\s+karlsruhe\b/],
+  },
+  {
+    id: "substage",
+    patterns: [/^substage\b/, /\bsubstage\b/],
+  },
 ];
 
 function normalizePlace(value: string): string {

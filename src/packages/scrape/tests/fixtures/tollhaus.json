@@ -1,0 +1,111 @@
+{
+  "events": [
+    {
+      "id": 101541,
+      "title": "HOPE Charity Rock",
+      "subtitle": "Benefizveranstaltung des Fördervereins AWO Krebsberatung",
+      "supertitle": "",
+      "valid_start_on": "2026-12-02",
+      "time_begin": "19:00",
+      "time_open": "18:00",
+      "url": "https://tickets.tollhaus.de/produkte/101541-tickets-hope-charity-rock-kulturzentrum-tollhaus-karlsruhe-am-02-12-2026",
+      "location": {
+        "title": "Kulturzentrum TOLLHAUS",
+        "city": "Karlsruhe",
+        "min_price": "0,00 €"
+      },
+      "image_url": "https://tickets.tollhaus.de/uploads/tollhaus/ticket/image/101541/productthumb_20261202_HOPECharityRock_Tollhaus_600x600px_1791970738.jpeg",
+      "category": "kleines TOLLHAUS",
+      "tags": [],
+      "total_price": "25,00 €",
+      "message": "",
+      "description": ""
+    },
+    {
+      "id": 92851,
+      "title": "SEBASTIAN 23",
+      "subtitle": "\"Zusammenhaltestelle\"",
+      "supertitle": "",
+      "valid_start_on": "2026-12-04",
+      "time_begin": "20:00 Uhr",
+      "time_open": "19:00 Uhr",
+      "url": "https://tickets.tollhaus.de/produkte/92851-tickets-sebastian-23-kulturzentrum-tollhaus-karlsruhe-am-04-12-2026",
+      "location": {
+        "title": "Kulturzentrum TOLLHAUS",
+        "city": "Karlsruhe",
+        "min_price": "0,00 €"
+      },
+      "image_url": "https://tickets.tollhaus.de/uploads/tollhaus/ticket/image/92851/productthumb_20261204_Sebastian_23_STEF6350_1771940620.jpeg",
+      "category": "kleines TOLLHAUS",
+      "tags": [
+        "Kabarett & Comedy"
+      ],
+      "total_price": "22,40 €",
+      "message": "",
+      "description": ""
+    },
+    {
+      "id": 103454,
+      "title": "HAUSPARTY",
+      "subtitle": "mit DJ HILDEGARD",
+      "supertitle": "",
+      "valid_start_on": "2026-12-05",
+      "time_begin": "22:00 Uhr",
+      "time_open": "22:00Uhr ",
+      "url": "https://tickets.tollhaus.de/produkte/103454-tickets-hausparty-kulturzentrum-tollhaus-karlsruhe-am-05-12-2026",
+      "location": {
+        "title": "Kulturzentrum TOLLHAUS",
+        "city": "Karlsruhe",
+        "min_price": "7,00 €"
+      },
+      "image_url": "https://tickets.tollhaus.de/uploads/tollhaus/ticket/image/103454/productthumb_20261205_Hausparty_A3_klein_1796051780.jpeg",
+      "category": "kleines TOLLHAUS",
+      "tags": [],
+      "total_price": "7,00 €",
+      "message": "Tickets nur an der Abendkasse (7,- €).",
+      "description": ""
+    },
+    {
+      "id": 87914,
+      "title": "WUNDERTÜTE ",
+      "subtitle": "",
+      "supertitle": "",
+      "valid_start_on": "2026-12-11",
+      "time_begin": "11.12. - 15:00 Uhr bis 22:00 Uhr und 12.12., 12:00 Uhr - 20:00 Uhr ",
+      "time_open": "15:00 Uhr",
+      "url": "https://tickets.tollhaus.de/produkte/87914-tickets-wundertuete-kulturzentrum-tollhaus-karlsruhe-am-11-12-2026",
+      "location": {
+        "title": "Kulturzentrum TOLLHAUS",
+        "city": "Karlsruhe",
+        "min_price": "7,00 €"
+      },
+      "image_url": "https://tickets.tollhaus.de/uploads/tollhaus/ticket/image/87914/productthumb_20261113_WUNDERT%C3%9CTE_Tickettoaster_600x600_1794904698.jpeg",
+      "category": "kleines TOLLHAUS",
+      "tags": [
+        "...und sonst"
+      ],
+      "total_price": "7,00 €",
+      "message": "",
+      "description": ""
+    },
+    {
+      "id": 68023,
+      "title": "GUTSCHEIN",
+      "subtitle": "",
+      "valid_start_on": "",
+      "time_begin": "",
+      "url": "https://tickets.tollhaus.de/catalog/products/68023-gutschein",
+      "location": {
+        "title": "Kulturzentrum TOLLHAUS",
+        "city": "Karlsruhe"
+      },
+      "image_url": null,
+      "category": "",
+      "tags": [],
+      "total_price": "10,00 €",
+      "description": ""
+    }
+  ],
+  "total": 5,
+  "category": "alle"
+}

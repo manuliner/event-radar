@@ -5,7 +5,7 @@
 
 ## 🎉 What's New
 
-<!-- Add new features here -->
+- TOLLHAUS und SUBSTAGE im Feed: Konzerte, Kabarett, Partys und der Rest des Programms von den öffentlichen Programmquellen, filterbar wie die anderen Venues
 
 ## 🐛 Bug Fixes
 

@@ -9,6 +9,11 @@ import {
   parseVenueHtml,
 } from "./parsers";
 
+const SUBSTAGE_PROGRAMME_LOAD_URL =
+  "https://substage.de/includes/programm_uebersicht_load.php";
+const SUBSTAGE_PROGRAMME_BODY =
+  "von=0&anzahl=50000&zeitraum=&typ=&location=&id=2";
+
 const KIND_PAGE_SIZE = 50;
 const KIND_MAX_PAGES = 3;
 const KIND_WINDOW_DAYS = 21;
@@ -72,6 +77,21 @@ export async function scrapeVenue(venue: Venue): Promise<Listing[]> {
     }
     case "karlsruherkind":
       return scrapeKarlsruherKind(venue.sourcePageUrl);
+    case "tollhaus": {
+      const body = await fetchText(venue.sourcePageUrl, {
+        accept: "application/json, text/html;q=0.8",
+      });
+      return parseVenueHtml("tollhaus", body);
+    }
+    case "substage": {
+      const body = await fetchText(SUBSTAGE_PROGRAMME_LOAD_URL, {
+        method: "POST",
+        contentType: "application/x-www-form-urlencoded; charset=UTF-8",
+        accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8",
+        body: SUBSTAGE_PROGRAMME_BODY,
+      });
+      return parseVenueHtml("substage", body);
+    }
     default: {
       const html = await fetchHtml(venue.sourcePageUrl);
       return parseVenueHtml(venue.id, html);

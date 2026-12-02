@@ -9,6 +9,9 @@ describe("mapPlaceToVenueId", () => {
     expect(mapPlaceToVenueId("P8")).toBe("p8");
     expect(mapPlaceToVenueId("Electric Eel")).toBe("electriceel");
     expect(mapPlaceToVenueId("Alte Hackerei")).toBe("altehackerei");
+    expect(mapPlaceToVenueId("Tollhaus")).toBe("tollhaus");
+    expect(mapPlaceToVenueId("Kulturzentrum TOLLHAUS")).toBe("tollhaus");
+    expect(mapPlaceToVenueId("Substage")).toBe("substage");
   });
 
   it("reads a Venue hint from the title when place is empty", () => {
@@ -18,5 +21,8 @@ describe("mapPlaceToVenueId", () => {
   it("returns null for unknown places", () => {
     expect(mapPlaceToVenueId("Rotes Haus Karlsruhe")).toBeNull();
     expect(mapPlaceToVenueId("NUN Kulturraum")).toBeNull();
+    expect(
+      mapPlaceToVenueId("Alter Schlachthof Karlsruhe | beim Tollhaus"),
+    ).toBeNull();
   });
 });

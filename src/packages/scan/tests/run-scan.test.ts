@@ -581,6 +581,56 @@ describe("createScanService", () => {
     expect(result.events.every((e) => e.title === "Open Mic")).toBe(true);
   });
 
+  it("includes Tollhaus and Substage Events in the Feed", async () => {
+    const scan = createScanService({
+      runners: [
+        {
+          venueId: "tollhaus",
+          run: async () => [
+            {
+              venueId: "tollhaus",
+              title: "SEBASTIAN 23",
+              startsAt: "2026-12-04T20:00:00",
+              url: "https://tickets.tollhaus.de/produkte/92851-tickets-sebastian-23-kulturzentrum-tollhaus-karlsruhe-am-04-12-2026",
+            },
+          ],
+        },
+        {
+          venueId: "substage",
+          run: async () => [
+            {
+              venueId: "substage",
+              title: "TERROR",
+              startsAt: "2026-12-04T19:00:00",
+              url: "https://substage.de/programm/4266/",
+            },
+          ],
+        },
+      ],
+      ttlMs: 60_000,
+      storage: {
+        async read() {
+          return null;
+        },
+        async write() {},
+      },
+      now: () => new Date("2026-12-01T12:00:00+01:00"),
+    });
+
+    const result = await scan.getFeed({ force: true });
+
+    expect(result.events.map((e) => e.venueId).sort()).toEqual([
+      "substage",
+      "tollhaus",
+    ]);
+    expect(result.statuses).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ venueId: "tollhaus", ok: true, count: 1 }),
+        expect.objectContaining({ venueId: "substage", ok: true, count: 1 }),
+      ]),
+    );
+  });
+
   it("returns Events from every Venue that supplies dated Listings", async () => {
     const scan = createScanService({
       runners: [

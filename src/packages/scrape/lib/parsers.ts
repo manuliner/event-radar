@@ -1037,6 +1037,141 @@ export function parseKarlsruherKind(jsonText: string): Listing[] {
   return out;
 }
 
+type TollhausEvent = {
+  title?: string;
+  subtitle?: string;
+  description?: string;
+  valid_start_on?: string;
+  time_begin?: string;
+  time_open?: string;
+  url?: string;
+  image_url?: string | null;
+  tags?: string[] | null;
+  total_price?: string;
+  location?: { title?: string | null } | null;
+};
+
+function tollhausClock(
+  begin: string | undefined,
+  open: string | undefined,
+): { hour: number; minute: number } {
+  const beginText = cleanText(begin ?? "");
+  if (/^\d{1,2}:\d{2}/.test(beginText)) {
+    return parseTime(beginText) ?? { hour: 0, minute: 0 };
+  }
+  return parseTime(open ?? "") ?? parseTime(beginText) ?? { hour: 0, minute: 0 };
+}
+
+function tollhausPrice(value: string | undefined): string | null {
+  const cleaned = cleanText(value ?? "");
+  if (!cleaned) return null;
+  if (/^0(?:[.,]00)?\s*€$/.test(cleaned)) return null;
+  return cleaned.slice(0, 72);
+}
+
+function tollhausCategory(tags: string[] | null | undefined): string | null {
+  const names = (tags ?? []).map(cleanText).filter(Boolean);
+  const useful = names.find((name) => !/^\.{3}und sonst$/i.test(name));
+  return useful ?? null;
+}
+
+/** Ticketshop widget JSON (`tollhaus-widget.php?category=alle`). */
+export function parseTollhaus(jsonText: string): Listing[] {
+  let data: { events?: TollhausEvent[] };
+  try {
+    data = JSON.parse(jsonText) as { events?: TollhausEvent[] };
+  } catch {
+    return [];
+  }
+  const events = data.events;
+  if (!Array.isArray(events)) return [];
+
+  const out: Listing[] = [];
+  for (const item of events) {
+    const day = cleanText(item.valid_start_on ?? "");
+    const dayMatch = day.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!dayMatch) continue;
+    const clock = tollhausClock(item.time_begin, item.time_open);
+    const startsAt = toIsoLocal(
+      Number(dayMatch[1]),
+      Number(dayMatch[2]),
+      Number(dayMatch[3]),
+      clock.hour,
+      clock.minute,
+    );
+    const description =
+      cleanText(item.subtitle ?? "") ||
+      stripHtml(item.description ?? "").slice(0, 220) ||
+      null;
+    const row = listing("tollhaus", {
+      title: item.title ?? "",
+      startsAt,
+      url: safeHttpUrl(item.url) ?? "https://www.tollhaus.de/",
+      description,
+      category: tollhausCategory(item.tags),
+      locationHint: cleanText(item.location?.title ?? "") || "TOLLHAUS",
+      imageUrl: safeHttpUrl(item.image_url ?? undefined),
+      priceHint: tollhausPrice(item.total_price),
+    });
+    if (row) out.push(row);
+  }
+  return out;
+}
+
+/** Programme AJAX fragment from `includes/programm_uebersicht_load.php`. */
+export function parseSubstage(html: string): Listing[] {
+  const $ = cheerio.load(html);
+  const out: Listing[] = [];
+  const base = "https://substage.de/";
+
+  $(".mod_kalender_element").each((_, el) => {
+    const $el = $(el);
+    if ($el.hasClass("mod_kalender_Mon_element")) return;
+    const dateText = cleanText($el.find(".mod_kalender_datum").first().text());
+    const date = parseGermanDayMonthYear(dateText);
+    if (!date) return;
+
+    const dateCol = cleanText($el.find(".mod_kalender_date").first().text());
+    const beginMatch = dateCol.match(/Beginn:\s*(\d{1,2}:\d{2})/i);
+    const time =
+      parseTime(beginMatch?.[1] ?? "") ??
+      parseTime(dateCol) ??
+      { hour: 0, minute: 0 };
+    const startsAt = toIsoLocal(
+      date.year,
+      date.month,
+      date.day,
+      time.hour,
+      time.minute,
+    );
+
+    const title = cleanText(
+      $el.find(".mod_kalender_title_txt h2").first().text(),
+    );
+    const href =
+      $el.find("a[href*='programm/']").first().attr("href") ||
+      $el.find("a[href]").first().attr("href");
+    const roomMatch = dateCol.match(/Location:\s*(.+)$/i);
+    const locationHint = cleanText(roomMatch?.[1] ?? "") || "SUBSTAGE";
+    const description =
+      cleanText($el.find(".EventKurzinfo").first().text()).slice(0, 220) ||
+      null;
+
+    const row = listing("substage", {
+      title,
+      startsAt,
+      url: absoluteUrl(base, href),
+      description,
+      locationHint,
+      imageUrl: firstImageUrl($el, base),
+      priceHint: extractPriceHint($el.text()),
+    });
+    if (row) out.push(row);
+  });
+
+  return out;
+}
+
 const PARSERS: Record<VenueId, (html: string) => Listing[]> = {
   kulturkueche: parseKulturkueche,
   p8: parseP8,
@@ -1045,6 +1180,8 @@ const PARSERS: Record<VenueId, (html: string) => Listing[]> = {
   kohi: parseKohi,
   altehackerei: parseAlteHackerei,
   zkm: parseZkm,
+  tollhaus: parseTollhaus,
+  substage: parseSubstage,
   keepboring: parseKeepBoring,
   karlsruherkind: parseKarlsruherKind,
 };

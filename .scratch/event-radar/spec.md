@@ -43,7 +43,7 @@ Wer in Karlsruhe ausgehen will, muss viele Venue-Websites einzeln checken. Progr
 
 - Next.js App Router + TypeScript + Tailwind + shadcn/ui for the browser surface; German copy throughout the UI.
 - Domain split into deep modules: **venues** (fixed catalog + TTL constant), **events** (Listing/Event types, date helpers, merge/dedupe), **scrape** (fetch HTML + per-Venue parsers), **scan** (orchestrate Scan, cache, expose Feed snapshot). App routes import only package entry points.
-- Start catalog (ADR-0006): Kulturküche, P8, Electric Eel Cafe, ROTAG Garten, KOHI, Alte Hackerei, ZKM — each with one known Source page.
+- Start catalog (ADR-0006): Kulturküche, P8, Electric Eel Cafe, ROTAG Garten, KOHI, Alte Hackerei, ZKM, TOLLHAUS, SUBSTAGE — each with one known Source page.
 - One parser adapter per Venue (ADR on per-venue parsers): shared interface roughly `(html) => Listing[]`, selected by Venue id. No user-supplied URLs.
 - Deduplication (ADR-0003): Fingerprint from Venue + calendar day + normalised title; secondary merge for strongly similar titles **same Venue + same day**. Never merge across Venues.
 - Time: display and compare in Europe/Berlin wall clock; filter out Events before start of today.
