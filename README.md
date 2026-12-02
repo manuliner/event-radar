@@ -2,6 +2,8 @@
 
 Persönliche Übersicht kommender Veranstaltungen aus festen Karlsruhe-Venues (Kulturküche, P8, Electric Eel Cafe, ROTAG Garten, KOHI, Alte Hackerei, ZKM) plus den Aggregatoren Keep Karlsruhe Boring und Karlsruher Kind. Die App scannt deren öffentlichen Programm-/API-Quellen, dedupliziert Einträge derselben Venue am selben Tag (Aggregator-Treffer an bekannten Orten werden angereichert statt verdoppelt) und zeigt einen chronologischen Feed mit Venue-Filter.
 
+Jeder Besuch bekommt eine eigene **Merkliste** (Interessen-Finder). Über „Merkliste teilen“ entsteht ein Deep-Link (`?liste=…`), mit dem dieselbe Liste auf anderen Geräten weitergeführt werden kann. Wenn nach dem letzten Besuch neue Events im Feed landen, erscheint ein Hinweis zum erneuten Swipen.
+
 ## Lokal starten
 
 ```bash

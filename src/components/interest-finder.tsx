@@ -213,7 +213,8 @@ export function InterestFinder({
         </p>
       </div>
       <p className="mt-2 max-w-md text-sm leading-relaxed text-[var(--ink-muted)]">
-        Rechts merken · Links ausblenden. Entscheidungen bleiben auf diesem Gerät.
+        Rechts merken · Links ausblenden. Deine Merkliste lässt sich über den
+        Teilen-Link auf anderen Geräten öffnen.
       </p>
 
       <div className="relative mx-auto mt-6 aspect-[10/14] w-full max-w-md touch-none select-none">
