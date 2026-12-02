@@ -2,9 +2,19 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   /* config options here */
+  // Minimal image for Docker / NixOS (see Dockerfile + output docs).
+  output: "standalone",
   // README uses 127.0.0.1; Next 16 blocks cross-site dev origins by default.
   allowedDevOrigins: ["127.0.0.1"],
   serverExternalPackages: ["@electric-sql/pglite"],
+  // PGlite ships WASM + FS helpers that NFT can miss for /api/lists.
+  outputFileTracingIncludes: {
+    "/api/lists/**": [
+      "./node_modules/@electric-sql/pglite/**/*",
+      "./migrations/**/*",
+    ],
+    "/api/health": ["./migrations/**/*"],
+  },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

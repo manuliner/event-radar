@@ -1,12 +1,14 @@
-import { readdir, readFile } from "node:fs/promises";
+import { mkdir, readdir, readFile } from "node:fs/promises";
+import path from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import pg from "pg";
+import { dataDir } from "@/lib/data-dir";
 
 const databaseUrl = process.env.DATABASE_URL?.trim() ?? "";
 let pool: pg.Pool | undefined;
 let local: Promise<PGlite> | undefined;
 
-/** Parameterized SQL against Postgres (hosted) or in-memory PGlite (local). */
+/** Parameterized SQL against Postgres (hosted) or on-disk PGlite (self-host/local). */
 export async function sql<T = Record<string, unknown>>(
   text: string,
   params: unknown[] = [],
@@ -23,7 +25,9 @@ export async function sql<T = Record<string, unknown>>(
 }
 
 async function startLocal(): Promise<PGlite> {
-  const db = new PGlite();
+  const pgliteDir = path.join(dataDir(), "pglite");
+  await mkdir(pgliteDir, { recursive: true });
+  const db = new PGlite(pgliteDir);
   const files = (await readdir("migrations").catch(() => []))
     .filter((file) => file.endsWith(".sql"))
     .sort();

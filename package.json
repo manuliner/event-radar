@@ -1,5 +1,5 @@
 {
-  "name": "tmp-844ca1d7d370ef61",
+  "name": "event-radar",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -10,7 +10,10 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "lint:boundaries": "depcruise src/packages src/app",
-    "check": "tsc --noEmit && npm run lint:boundaries && npm run test"
+    "check": "tsc --noEmit && npm run lint:boundaries && npm run test",
+    "release:prod:patch": "bash .agents/skills/release/scripts/release-prod.sh patch",
+    "release:prod:minor": "bash .agents/skills/release/scripts/release-prod.sh minor",
+    "release:prod:major": "bash .agents/skills/release/scripts/release-prod.sh major"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.1",
