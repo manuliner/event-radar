@@ -109,22 +109,27 @@ jobs:
           TAG="${{ steps.ver.outputs.version }}"
           echo "Deploying event-radar prod → $TAG"
           ssh "${{ env.SERVER_ALIAS }}" "sudo event-radar-restart-container prod ${TAG}"
+          sleep 8
 
       - name: Health check
         run: |
+          set +e
           EXPECTED="${{ steps.ver.outputs.version }}"
           URL="${{ env.PROD_HEALTH_URL }}"
           echo "Checking $URL for version $EXPECTED"
-          for i in 1 2 3 4 5 6 7 8; do
-            if RESP="$(curl -sf --max-time 15 "$URL" 2>/dev/null)"; then
-              GOT="$(echo "$RESP" | node -e "let d='';process.stdin.on('data',c=>d+=c);process.stdin.on('end',()=>{try{console.log(JSON.parse(d).version||'')}catch{process.exit(2)}}")"
-              echo "Got: $GOT"
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            RESP="$(curl -fsS --max-time 15 "$URL" 2>/tmp/health.err)"
+            CURL_RC=$?
+            if [[ $CURL_RC -eq 0 && -n "$RESP" ]]; then
+              GOT="$(printf '%s' "$RESP" | jq -r '.version // empty')"
+              echo "Attempt $i: got version='$GOT' status=$(printf '%s' "$RESP" | jq -r '.status // empty')"
               if [[ "$GOT" == "$EXPECTED" ]]; then
                 echo "✅ Health OK — version $GOT"
                 exit 0
               fi
             else
-              echo "Attempt $i: health endpoint not ready"
+              echo "Attempt $i: health endpoint not ready (curl=$CURL_RC)"
+              cat /tmp/health.err 2>/dev/null || true
             fi
             sleep 5
           done
