@@ -22,8 +22,12 @@ Default vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-
 
 Single-context: root `GLOSSARY.md` + `docs/adr/`. See `docs/agents/domain.md`.
 
+### Source of truth
+
+GitHub [`manuliner/event-radar`](https://github.com/manuliner/event-radar). Open pull requests there. Origin is not the source of truth.
+
 ### Release
 
-Semver / Docker / mockingbird: `.agents/skills/release/` (`release-prod.sh`).
+Semver / Docker / mockingbird: `.agents/skills/release/` (`release-prod.sh`). Tags `v*.*.*` must be on GitHub so Release CD runs.
 
 Packages are deep modules: see [src/packages/README.md](./src/packages/README.md) before adding or importing one.

@@ -25,7 +25,7 @@ Or: `npm run release:prod:patch|minor|major`
 ### Before you run
 
 1. **`change_notes.md`** — real content (not template-only); other work already committed
-2. **Clean git** on `main`
+2. **Clean git** on `main` of **GitHub** `manuliner/event-radar` (`git remote -v` must push there)
 3. **Quality gates** — `npm run check` must pass (script runs it)
 4. Optional: clone **infrastructure** at `../infrastructure` (or `INFRA_REPO`) to auto-pin
    `machines/mockingbird/environments/event-radar-prod.nix`
@@ -38,7 +38,7 @@ Without Docker/SSH the script still bumps, tags, and prints manual recovery step
 
 1. Quality gates: `npm ci --ignore-scripts` dry check via lockfile + `npm run check`
 2. Converts `change_notes.md` → `docs/release-notes/RELEASE_NOTES_v*.md`, resets template
-3. Bumps root `package.json`, commits, pushes, tags `v*.*.*`
+3. Bumps root `package.json`, commits, pushes, tags `v*.*.*` on **GitHub** (`manuliner/event-radar`). Origin is not the source of truth; GitHub Actions Release CD only sees tags on GitHub.
 4. Optionally pins infrastructure Nix `app-image` (non-fatal if repo missing)
 5. Builds/pushes Docker image + `event-radar-restart-container prod <tag>` when credentials exist
 6. Verifies `https://radar.loco.vision/api/health` (override with `PROD_HEALTH_URL`)
