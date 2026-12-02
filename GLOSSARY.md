@@ -1,6 +1,6 @@
 # Event Radar (Karlsruhe)
 
-Persönliches Aggregator-Tool (**Event Radar**, UI auf Deutsch): liest die Programme fester Karlsruher **Venues** und zeigt einen deduplizierten **Feed** kommender **Events**. Instagram ist in v1 **keine** Scan-Quelle.
+Persönliches Aggregator-Tool (**Event Radar**, UI auf Deutsch): liest die Programme fester Karlsruher **Venues** und zeigt einen deduplizierten **Feed** kommender **Events**. Die **Merkliste** ist sharebar; mit **Friends** entstehen **Matches**. Neue Orte landen nur als **Venue suggestion** in einer Inbox. Instagram ist **keine** Scan-Quelle.
 
 ## Language
 
@@ -45,9 +45,25 @@ Zwei **Listings** derselben **Venue** am selben Tag mit sehr ähnlichem Titel, d
 _Avoid_: Collision, Clash
 
 **Merkliste**:
-Die persönliche, sharebare Sammlung gemerkter **Events** eines Besuchers (Interessen-Finder: rechts swipen). Identifiziert über einen unguessbaren Share-Token (`?liste=`), lokal und serverseitig gespeichert — kein Login.
-_Avoid_: Wishlist, Favorites-Account, Bookmark-Sync
+Die persönliche, sharebare Sammlung gemerkter **Events** eines Besuchers (**Finder**: rechts swipen). Identifiziert über einen unguessbaren Share-Token (`?liste=`), lokal und serverseitig gespeichert — kein Login. Für **Friends** ist die lesbare Id vom **Write token** getrennt (ADR-0010).
+_Avoid_: Wishlist, Favorites-Account, Bookmark-Sync; Interest list
 
 **Finder**:
 Der Swipe-Deck-Modus zum Entscheiden über noch offene **Events** (merken / ausblenden). Neue, noch nicht anerkannte Events lösen einen Hinweis aus.
 _Avoid_: Onboarding, Tinder-feed
+
+**Write token**:
+Privates Secret zum Aktualisieren einer **Merkliste**. Bleibt auf dem Gerät (oder im Credential-Export); wird nie an Freunde gegeben. Die sharebare Merkliste-Id allein reicht nur zum Lesen.
+_Avoid_: Password, API key (zu generisch), owner secret
+
+**Friend**:
+Lokal gespeicherter Eintrag aus Anzeigename plus fremder Merkliste-Share-Id, um deren gemerkte **Fingerprints** für **Matches** zu laden.
+_Avoid_: Follower, contact, buddy
+
+**Match**:
+Ein kommendes **Event**, das in der eigenen gemerkten Menge und in mindestens einer **Friend**-**Merkliste** vorkommt.
+_Avoid_: Overlap, hit, common event
+
+**Venue suggestion**:
+Vorschlag für eine künftige **Venue** (Name, Programm-/Website-URL, optionale Notiz) als Rohmaterial für einen Parser — nicht Teil des Scan-Katalogs, bis jemand sie per Code aufnimmt.
+_Avoid_: Venue request, crawl target, user venue
