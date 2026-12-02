@@ -152,4 +152,57 @@ describe("mergeListings", () => {
     expect(events[0]?.venueId).toBe("keepboring");
     expect(events[0]?.imageUrl).toBeTruthy();
   });
+
+  it("merges Aggregator Listing into catalog Venue when title, day, and place match (off-site)", () => {
+    const input = [
+      listing({
+        venueId: "kulturkueche",
+        title: "Bauernmarkt Karlsruhe",
+        startsAt: "2026-12-03T15:00:00",
+        url: "https://kulturkueche-karlsruhe.de/veranstaltungen/bauernmarkt-karlsruhe/?appt=6",
+        locationHint: "Alter Schlachthof",
+      }),
+      listing({
+        venueId: "karlsruherkind",
+        title: "Bauernmarkt Karlsruhe",
+        startsAt: "2026-12-03T15:00:00",
+        url: "https://www.karlsruher-kind.de/veranstaltung/bauernmarkt-karlsruhe-4/",
+        locationHint: "Alter Schlachthof Karlsruhe | beim Tollhaus",
+        description: "Weihnachtsgeschenke aus der Region",
+        imageUrl: "https://www.karlsruher-kind.de/wp-content/uploads/2026/07/BM.jpg",
+      }),
+    ];
+
+    const events = mergeListings(input);
+
+    expect(events).toHaveLength(1);
+    expect(events[0]?.venueId).toBe("kulturkueche");
+    expect(events[0]?.description).toMatch(/Weihnachtsgeschenke/i);
+    expect(events[0]?.imageUrl).toMatch(/karlsruher-kind\.de/);
+    expect(events[0]?.sources.map((s) => s.venueId).sort()).toEqual([
+      "karlsruherkind",
+      "kulturkueche",
+    ]);
+  });
+
+  it("does not merge Aggregator into a different Venue when places differ", () => {
+    const input = [
+      listing({
+        venueId: "p8",
+        title: "Open Mic",
+        startsAt: "2026-12-05T20:00:00",
+        locationHint: "P8",
+      }),
+      listing({
+        venueId: "keepboring",
+        title: "Open Mic",
+        startsAt: "2026-12-05T20:00:00",
+        locationHint: "Rotes Haus Karlsruhe",
+      }),
+    ];
+
+    const events = mergeListings(input);
+
+    expect(events).toHaveLength(2);
+  });
 });

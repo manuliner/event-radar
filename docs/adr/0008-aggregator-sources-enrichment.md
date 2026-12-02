@@ -4,4 +4,4 @@
 
 Wenn der Ort eines Aggregator-**Listings** auf eine bekannte **Venue** zeigt (z.B. „ZKM“, „Kohi“), wird das Listing auf diese Venue kanonisiert. Fingerprint und Deduplizierung laufen dann wie bei der Venue selbst — so fallen Duplikate weg und fehlende Kurzbeschreibung, Bild oder Preis dürfen von der Aggregator-Quelle nachgezogen werden.
 
-Ohne Treffer im Ort-Alias bleibt das Listing unter der Aggregator-„Venue“ und erscheint als zusätzliches Event im Feed. Zwei echte Venues werden weiterhin nie zusammengeführt (ADR-0003).
+Fehlt der Ort-Alias (z.B. Offsite-Programm einer Venue am „Alten Schlachthof“), darf dasselbe Aggregator-Listing trotzdem mit einem Katalog-Venue-Listing zusammenfallen, wenn **Kalendertag**, **Titel** und **Ortshinweis** stark übereinstimmen — die Katalog-Venue bleibt kanonisch, Aggregator-Felder reichern an. Ohne solchen Treffer bleibt das Listing unter der Aggregator-„Venue“ sichtbar. Zwei echte Venues werden weiterhin nie zusammengeführt (ADR-0003).
