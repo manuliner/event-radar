@@ -13,6 +13,21 @@ npm run dev
 
 Dev-Server: [http://127.0.0.1:3847](http://127.0.0.1:3847)
 
+Ohne `DATABASE_URL` läuft die Merkliste auf **PGlite** unter `.data/pglite` (persistiert lokal). Mit `DATABASE_URL` (Postgres) gilt `scripts/migrate.mjs` beim Build.
+
+## Docker
+
+Standalone-Image (`output: "standalone"`), Port **3000**, Daten unter `/data` (`EVENT_RADAR_DATA_DIR`):
+
+```bash
+docker build -t manulinger/event-radar:latest .
+docker run --rm -p 3847:3000 -v event-radar-data:/data manulinger/event-radar:latest
+```
+
+Health: `GET /api/health` → `{ "status": "ok" }`.
+
+NixOS-Hosting (mockingbird): Image-Tag zur Laufzeit pinnten via `event-radar-restart-container` — siehe `manuliner/infrastructure` Modul `machines/mockingbird/modules/event-radar`.
+
 ## Nützliche Befehle
 
 ```bash

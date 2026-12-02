@@ -8,8 +8,9 @@ import {
   scrapeVenue,
 } from "@/packages/scrape";
 import { SCAN_TTL_MS, VENUES, type VenueId } from "@/packages/venues";
+import { dataDir } from "@/lib/data-dir";
 
-const CACHE_PATH = path.join(process.cwd(), ".data", "scan-cache.json");
+const CACHE_PATH = path.join(dataDir(), "scan-cache.json");
 
 function catalogVenueRunner(venueId: VenueId): VenueRunner {
   return {
