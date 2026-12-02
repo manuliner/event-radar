@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { parseVenueHtml } from "@/packages/scrape";
+import { parseP8Graphql, parseVenueHtml } from "@/packages/scrape";
 
 const fixtures = path.join(__dirname, "fixtures");
 
@@ -19,6 +19,29 @@ describe("parseVenueHtml", () => {
       startsAt: "2026-12-01T19:00:00",
     });
     expect(first?.url).toContain("p-acht.org/events/");
+    // Homepage list payload does not include flyer URLs.
+    expect(first?.imageUrl).toBeNull();
+  });
+
+  it("parses P8 GraphQL events with backend flyer URLs", () => {
+    const listings = parseP8Graphql(load("p8-graphql.json"));
+    expect(listings.length).toBeGreaterThan(3);
+    const first = listings.find((l) => /ruins of beverast/i.test(l.title));
+    expect(first).toMatchObject({
+      venueId: "p8",
+      startsAt: "2026-12-01T19:00:00",
+    });
+    expect(first?.url).toContain(
+      "p-acht.org/events/the-ruins-of-beverast-esoteric-imha-tarikat-europe-tour-2026",
+    );
+    expect(first?.imageUrl).toMatch(
+      /^https:\/\/backend\.p-acht\.org\/images\/[A-Za-z0-9._-]+\.(png|jpg|jpeg|webp)$/i,
+    );
+    const lila = listings.find((l) => /lila lieder/i.test(l.title));
+    expect(lila?.imageUrl).toBe(
+      "https://backend.p-acht.org/images/WDEQlQeJHae1tPCYOkQ4zg.png",
+    );
+    expect(lila?.locationHint).toBe("P8");
   });
 
   it("parses KOHI article events with datetime", () => {

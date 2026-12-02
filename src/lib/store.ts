@@ -2,7 +2,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import type { ScanSnapshot } from "@/packages/events";
 import { createScanService, type VenueRunner } from "@/packages/scan";
-import { fetchHtml, parseVenueHtml } from "@/packages/scrape";
+import { fetchHtml, parseVenueHtml, scrapeP8 } from "@/packages/scrape";
 import { SCAN_TTL_MS, VENUES, type VenueId } from "@/packages/venues";
 
 const CACHE_PATH = path.join(process.cwd(), ".data", "scan-cache.json");
@@ -11,6 +11,10 @@ function htmlVenueRunner(venueId: VenueId): VenueRunner {
   return {
     venueId,
     async run() {
+      if (venueId === "p8") {
+        // Homepage __NEXT_DATA__ omits flyer URLs; GraphQL includes image.url.
+        return scrapeP8();
+      }
       const venue = VENUES.find((v) => v.id === venueId);
       if (!venue) throw new Error(`Unknown Venue: ${venueId}`);
       const html = await fetchHtml(venue.sourcePageUrl);
