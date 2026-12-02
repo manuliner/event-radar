@@ -853,6 +853,190 @@ export function parseRotag(html: string): Listing[] {
   return out;
 }
 
+function stripHtml(value: string): string {
+  return cleanText(
+    value
+      .replace(/<br\s*\/?>/gi, " ")
+      .replace(/<\/p>/gi, " ")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/&nbsp;/gi, " ")
+      .replace(/&#038;/g, "&")
+      .replace(/&amp;/g, "&")
+      .replace(/&quot;/g, '"')
+      .replace(/&#8211;/g, "–")
+      .replace(/&#8217;/g, "’"),
+  );
+}
+
+function priceFromBracketTitle(title: string): string | null {
+  const match = title.match(/\[([^\]]*?€[^\]]*)\]/);
+  return match ? cleanText(match[1]).slice(0, 72) : null;
+}
+
+type KeepBoringEvent = {
+  id?: number;
+  title?: string;
+  slug?: string;
+  start_datetime?: number;
+  end_datetime?: number | null;
+  media?: Array<{ url?: string | null }> | null;
+  tags?: string[] | null;
+  place?: { name?: string | null; address?: string | null } | null;
+};
+
+/** Gancio `/api/events` JSON body (Keep Karlsruhe Boring). */
+export function parseKeepBoring(jsonText: string): Listing[] {
+  let data: unknown;
+  try {
+    data = JSON.parse(jsonText);
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(data)) return [];
+
+  const base = "https://keepkarlsruheboring.org/";
+  const out: Listing[] = [];
+
+  for (const item of data as KeepBoringEvent[]) {
+    if (!item?.title || typeof item.start_datetime !== "number") continue;
+    const startsAt = toBerlinWallClock(
+      new Date(item.start_datetime * 1000).toISOString(),
+    );
+    const endsAt =
+      typeof item.end_datetime === "number"
+        ? toBerlinWallClock(new Date(item.end_datetime * 1000).toISOString())
+        : null;
+    const mediaUrl = item.media?.[0]?.url;
+    const imageUrl = mediaUrl
+      ? absoluteUrl(base, `/media/${mediaUrl.replace(/^\/?media\//, "")}`)
+      : null;
+    const placeName = cleanText(item.place?.name ?? "");
+    const tags = (item.tags ?? []).map(cleanText).filter(Boolean);
+    const category = tags.slice(0, 3).join(" · ") || null;
+    const description =
+      tags.length > 0 ? tags.slice(0, 6).join(", ").slice(0, 220) : null;
+    const slug = item.slug || String(item.id ?? "");
+    const row = listing("keepboring", {
+      title: item.title,
+      startsAt,
+      endsAt,
+      url: absoluteUrl(base, `/event/${slug}`),
+      locationHint: placeName || cleanText(item.place?.address ?? "") || null,
+      imageUrl,
+      category,
+      description,
+      priceHint: priceFromBracketTitle(item.title) ?? extractPriceHint(item.title),
+    });
+    if (row) out.push(row);
+  }
+
+  return out;
+}
+
+type KindEvent = {
+  title?: string;
+  url?: string;
+  start_date?: string;
+  end_date?: string;
+  all_day?: boolean;
+  cost?: string;
+  description?: string;
+  excerpt?: string;
+  image?: { url?: string | null } | false | null;
+  venue?: { venue?: string | null } | Array<{ venue?: string | null }> | null;
+  categories?: Array<{ name?: string | null }> | null;
+  start_date_details?: {
+    year?: string;
+    month?: string;
+    day?: string;
+    hour?: string;
+    minutes?: string;
+  } | null;
+};
+
+function kindVenueName(venue: KindEvent["venue"]): string {
+  if (!venue) return "";
+  if (Array.isArray(venue)) {
+    return cleanText(venue[0]?.venue ?? "");
+  }
+  return cleanText(venue.venue ?? "");
+}
+
+function kindStartsAt(item: KindEvent): string | null {
+  const details = item.start_date_details;
+  if (details?.year && details.month && details.day) {
+    const hour = item.all_day ? 0 : Number(details.hour ?? 0);
+    const minute = item.all_day ? 0 : Number(details.minutes ?? 0);
+    return toIsoLocal(
+      Number(details.year),
+      Number(details.month),
+      Number(details.day),
+      Number.isFinite(hour) ? hour : 0,
+      Number.isFinite(minute) ? minute : 0,
+    );
+  }
+  if (!item.start_date) return null;
+  // Tribe local wall clock: "YYYY-MM-DD HH:MM:SS"
+  const match = item.start_date.match(
+    /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/,
+  );
+  if (!match) return toBerlinWallClock(item.start_date.replace(" ", "T"));
+  const hour = item.all_day ? 0 : Number(match[4]);
+  const minute = item.all_day ? 0 : Number(match[5]);
+  return toIsoLocal(
+    Number(match[1]),
+    Number(match[2]),
+    Number(match[3]),
+    hour,
+    minute,
+  );
+}
+
+/** The Events Calendar REST page JSON (Karlsruher Kind). */
+export function parseKarlsruherKind(jsonText: string): Listing[] {
+  let data: { events?: KindEvent[] };
+  try {
+    data = JSON.parse(jsonText) as { events?: KindEvent[] };
+  } catch {
+    return [];
+  }
+  const events = data.events;
+  if (!Array.isArray(events)) return [];
+
+  const out: Listing[] = [];
+  for (const item of events) {
+    if (!item?.title) continue;
+    const startsAt = kindStartsAt(item);
+    if (!startsAt) continue;
+    const place = kindVenueName(item.venue);
+    const rawDesc = item.excerpt || item.description || "";
+    const description = stripHtml(rawDesc).slice(0, 220) || null;
+    const category =
+      (item.categories ?? [])
+        .map((c) => cleanText(c.name ?? ""))
+        .filter(Boolean)
+        .slice(0, 2)
+        .join(" · ") || null;
+    const imageUrl =
+      item.image && typeof item.image === "object"
+        ? safeHttpUrl(item.image.url)
+        : null;
+    const cost = cleanText(item.cost ?? "");
+    const row = listing("karlsruherkind", {
+      title: stripHtml(item.title),
+      startsAt,
+      url: safeHttpUrl(item.url) ?? "https://www.karlsruher-kind.de/veranstaltungen/",
+      locationHint: place || null,
+      description,
+      category,
+      imageUrl,
+      priceHint: cost ? cost.slice(0, 72) : extractPriceHint(stripHtml(rawDesc)),
+    });
+    if (row) out.push(row);
+  }
+  return out;
+}
+
 const PARSERS: Record<VenueId, (html: string) => Listing[]> = {
   kulturkueche: parseKulturkueche,
   p8: parseP8,
@@ -861,6 +1045,8 @@ const PARSERS: Record<VenueId, (html: string) => Listing[]> = {
   kohi: parseKohi,
   altehackerei: parseAlteHackerei,
   zkm: parseZkm,
+  keepboring: parseKeepBoring,
+  karlsruherkind: parseKarlsruherKind,
 };
 
 export function parseVenueHtml(venueId: VenueId, html: string): Listing[] {

@@ -3,16 +3,15 @@ import path from "node:path";
 import type { ScanSnapshot } from "@/packages/events";
 import { createScanService, type VenueRunner } from "@/packages/scan";
 import {
-  fetchHtml,
-  parseVenueHtml,
   scrapeKulturkueche,
   scrapeP8,
+  scrapeVenue,
 } from "@/packages/scrape";
 import { SCAN_TTL_MS, VENUES, type VenueId } from "@/packages/venues";
 
 const CACHE_PATH = path.join(process.cwd(), ".data", "scan-cache.json");
 
-function htmlVenueRunner(venueId: VenueId): VenueRunner {
+function catalogVenueRunner(venueId: VenueId): VenueRunner {
   return {
     venueId,
     async run() {
@@ -26,8 +25,7 @@ function htmlVenueRunner(venueId: VenueId): VenueRunner {
       }
       const venue = VENUES.find((v) => v.id === venueId);
       if (!venue) throw new Error(`Unknown Venue: ${venueId}`);
-      const html = await fetchHtml(venue.sourcePageUrl);
-      return parseVenueHtml(venueId, html);
+      return scrapeVenue(venue);
     },
   };
 }
@@ -48,7 +46,7 @@ const diskStorage = {
 };
 
 const scan = createScanService({
-  runners: VENUES.map((venue) => htmlVenueRunner(venue.id)),
+  runners: VENUES.map((venue) => catalogVenueRunner(venue.id)),
   ttlMs: SCAN_TTL_MS,
   storage: diskStorage,
 });

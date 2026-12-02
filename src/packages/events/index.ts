@@ -33,7 +33,11 @@ export {
   type InterestDecision,
   type InterestMap,
 } from "./lib/interests";
-export { fingerprintFor, mergeListings } from "./lib/merge-listings";
+export {
+  fingerprintFor,
+  mergeListings,
+  resolveCanonicalVenueId,
+} from "./lib/merge-listings";
 export type {
   Event,
   Listing,

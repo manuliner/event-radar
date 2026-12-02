@@ -1,0 +1,7 @@
+# Aggregator-Quellen: Remap + Enrichment
+
+**Keep Karlsruhe Boring** und **Karlsruher Kind** sind keine Venues, sondern Programm-Aggregatoren. Sie dürfen gescannt werden (expliziter Katalog-Eintrag mit `role: "aggregator"`).
+
+Wenn der Ort eines Aggregator-**Listings** auf eine bekannte **Venue** zeigt (z.B. „ZKM“, „Kohi“), wird das Listing auf diese Venue kanonisiert. Fingerprint und Deduplizierung laufen dann wie bei der Venue selbst — so fallen Duplikate weg und fehlende Kurzbeschreibung, Bild oder Preis dürfen von der Aggregator-Quelle nachgezogen werden.
+
+Ohne Treffer im Ort-Alias bleibt das Listing unter der Aggregator-„Venue“ und erscheint als zusätzliches Event im Feed. Zwei echte Venues werden weiterhin nie zusammengeführt (ADR-0003).

@@ -101,4 +101,55 @@ describe("mergeListings", () => {
 
     expect(events.map((e) => e.title)).toEqual(["Earlier show", "Later talk"]);
   });
+
+  it("remaps Aggregator Listings onto a known Venue and enriches sparse fields", () => {
+    const input = [
+      listing({
+        venueId: "zkm",
+        title: "Mittwochstreff: Zeichnen",
+        startsAt: "2026-12-02T15:00:00",
+        url: "https://zkm.de/de/event/zeichnen",
+        description: null,
+        imageUrl: null,
+      }),
+      listing({
+        venueId: "keepboring",
+        title: "Mittwochstreff: Zeichnen, frei erfunden und digital",
+        startsAt: "2026-12-02T15:00:00",
+        url: "https://keepkarlsruheboring.org/event/mittwochstreff",
+        locationHint: "ZKM",
+        description: "Events, Karlsruhe, Workshop",
+        imageUrl: "https://keepkarlsruheboring.org/media/zeichnen.jpg",
+      }),
+    ];
+
+    const events = mergeListings(input);
+
+    expect(events).toHaveLength(1);
+    expect(events[0]?.venueId).toBe("zkm");
+    expect(events[0]?.description).toMatch(/Workshop/i);
+    expect(events[0]?.imageUrl).toMatch(/keepkarlsruheboring\.org/);
+    expect(events[0]?.sources.map((s) => s.venueId).sort()).toEqual([
+      "keepboring",
+      "zkm",
+    ]);
+  });
+
+  it("keeps Aggregator-only places as Aggregator Events", () => {
+    const input = [
+      listing({
+        venueId: "keepboring",
+        title: "SpürRaum - offene Übungsgruppe",
+        startsAt: "2026-12-03T19:30:00",
+        locationHint: "Rotes Haus Karlsruhe",
+        imageUrl: "https://keepkarlsruheboring.org/media/spuer.jpg",
+      }),
+    ];
+
+    const events = mergeListings(input);
+
+    expect(events).toHaveLength(1);
+    expect(events[0]?.venueId).toBe("keepboring");
+    expect(events[0]?.imageUrl).toBeTruthy();
+  });
 });

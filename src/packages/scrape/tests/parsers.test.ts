@@ -5,6 +5,8 @@ import { isPast } from "@/packages/events";
 import {
   applyKulturkuecheDetail,
   parseKulturkuecheDetail,
+  parseKarlsruherKind,
+  parseKeepBoring,
   parseP8Graphql,
   parseVenueHtml,
 } from "@/packages/scrape";
@@ -228,5 +230,36 @@ describe("parseVenueHtml", () => {
   it("returns no Listings for a closed ROTAG page without dates", () => {
     const listings = parseVenueHtml("rotag", load("rotag-closed.html"));
     expect(listings).toEqual([]);
+  });
+
+  it("parses Keep Karlsruhe Boring Gancio API JSON with images and places", () => {
+    const listings = parseKeepBoring(load("keepboring.json"));
+    expect(listings.length).toBeGreaterThanOrEqual(6);
+    const zkm = listings.find((l) => /Mittwochstreff/i.test(l.title));
+    expect(zkm).toMatchObject({
+      venueId: "keepboring",
+      locationHint: "ZKM",
+    });
+    expect(zkm?.imageUrl).toMatch(/^https:\/\/keepkarlsruheboring\.org\/media\//);
+    expect(zkm?.startsAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+    const priced = listings.find((l) => /Crazy Frequencys/i.test(l.title));
+    expect(priced?.priceHint).toMatch(/€/);
+    expect(priced?.locationHint).toMatch(/P8/i);
+  });
+
+  it("parses Karlsruher Kind Tribe REST JSON with descriptions and images", () => {
+    const listings = parseKarlsruherKind(load("karlsruherkind.json"));
+    expect(listings.length).toBeGreaterThanOrEqual(5);
+    const vorlese = listings.find((l) => /VORLESEZEIT/i.test(l.title));
+    expect(vorlese).toMatchObject({
+      venueId: "karlsruherkind",
+      startsAt: "2026-12-02T16:00:00",
+    });
+    expect(vorlese?.url).toContain("karlsruher-kind.de");
+    expect(vorlese?.priceHint).toMatch(/Kostenlos/i);
+    const zkm = listings.find((l) => /ZKM/i.test(l.title));
+    expect(zkm?.locationHint).toMatch(/ZKM/i);
+    expect(zkm?.imageUrl).toMatch(/^https:\/\//);
+    expect(zkm?.description?.length).toBeGreaterThan(40);
   });
 });

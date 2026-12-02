@@ -1,0 +1,333 @@
+[
+  {
+    "id": 2285,
+    "title": "SpürRaum - offene Übungsgruppe [15-45€]",
+    "slug": "spurraum-offene-ubungsgruppe-6",
+    "multidate": true,
+    "start_datetime": 1791480600,
+    "end_datetime": 1796329800,
+    "media": [
+      {
+        "url": "b446be71df2885b5f798a52d19cd4ab1.jpg",
+        "height": 801,
+        "width": 1200,
+        "name": "SpürRaum - offene Übungsgruppe",
+        "size": 380008,
+        "focalpoint": [
+          0,
+          0
+        ]
+      }
+    ],
+    "online_locations": [
+      "https://www.gutinkontakt.de/gruppen/spuerraum/"
+    ],
+    "tags": [
+      "Berührung",
+      "forschen",
+      "fühlen",
+      "GfK",
+      "Körper",
+      "queerfreundlich",
+      "Registration required",
+      "sich spüren",
+      "Sprechen",
+      "Ticket",
+      "Workshop"
+    ],
+    "place": {
+      "id": 760,
+      "name": "Rotes Haus Karlsruhe",
+      "address": "Rastatter Straße 17, 76199 Karlsruhe",
+      "latitude": 48.9795,
+      "longitude": 8.40414
+    }
+  },
+  {
+    "id": 2727,
+    "title": "Mittwochstreff: Zeichnen, frei erfunden und digital",
+    "slug": "mittwochstreff-zeichnen-frei-erfunden-und-digital-1",
+    "start_datetime": 1796220000,
+    "end_datetime": 1796227200,
+    "media": [
+      {
+        "url": "13f288d6b8d5291d1fa271541f283792.jpg",
+        "height": 750,
+        "width": 1200,
+        "name": "undefined",
+        "size": 176302,
+        "focalpoint": [
+          0,
+          0
+        ]
+      }
+    ],
+    "online_locations": [],
+    "apUserApId": "https://events.karlsruhe-social.de/federation/u/relay",
+    "tags": [
+      "Events",
+      "Karlsruhe",
+      "karlsruhe-social.de",
+      "Veranstaltungen"
+    ],
+    "place": {
+      "id": 701,
+      "name": "ZKM",
+      "address": "Lorenzstraße 19, 76135 Karlsruhe",
+      "latitude": 49.0013,
+      "longitude": 8.3836
+    },
+    "ap_user": {
+      "image": "https://events.karlsruhe-social.de/logo.png"
+    }
+  },
+  {
+    "id": 2640,
+    "title": "Handmade - der Handarbeitstreff",
+    "slug": "handmade-der-handarbeitstreff-1",
+    "start_datetime": 1796223600,
+    "end_datetime": 1796230800,
+    "media": [
+      {
+        "url": "a42e773f9f1b118a5a26aa493051bc95.jpg",
+        "height": 533,
+        "width": 800,
+        "name": "undefined",
+        "size": 64221,
+        "focalpoint": [
+          0,
+          0
+        ]
+      }
+    ],
+    "online_locations": [],
+    "apUserApId": "https://events.karlsruhe-social.de/federation/u/relay",
+    "tags": [
+      "Events",
+      "Karlsruhe",
+      "karlsruhe-social.de",
+      "Veranstaltungen"
+    ],
+    "place": {
+      "id": 731,
+      "name": "Stadtbibliothek im neuen Ständehaus",
+      "address": "Ständehausstraße 2, 76137 Karlsruhe",
+      "latitude": null,
+      "longitude": null
+    },
+    "ap_user": {
+      "image": "https://events.karlsruhe-social.de/logo.png"
+    }
+  },
+  {
+    "id": 2473,
+    "title": "offenes Plenum Weiche Kanten",
+    "slug": "offenes-plenum-weiche-kanten-1",
+    "start_datetime": 1796234400,
+    "end_datetime": 1796241600,
+    "media": [
+      {
+        "url": "6f633f5c4d593641b5f6de8af5e62736.jpg",
+        "height": 856,
+        "width": 1080,
+        "name": "undefined",
+        "size": 133908,
+        "focalpoint": [
+          null,
+          null
+        ]
+      }
+    ],
+    "online_locations": "",
+    "tags": [],
+    "place": {
+      "id": 792,
+      "name": "Kuna (in der Kulturdose)",
+      "address": "Schauenburgstr. 5",
+      "latitude": null,
+      "longitude": null
+    }
+  },
+  {
+    "id": 2730,
+    "title": "Mitsingen | Kultur-Abend am Donnerstag",
+    "slug": "mitsingen-or-kultur-abend-am-donnerstag-1",
+    "start_datetime": 1796317200,
+    "end_datetime": 1796324400,
+    "media": [
+      {
+        "url": "a3401a93b738a13df9e4458a1bb25ff2.jpg",
+        "height": 1024,
+        "width": 576,
+        "name": "undefined",
+        "size": 110085,
+        "focalpoint": [
+          0,
+          0
+        ]
+      }
+    ],
+    "online_locations": [],
+    "apUserApId": "https://events.karlsruhe-social.de/federation/u/relay",
+    "tags": [
+      "Events",
+      "Karlsruhe",
+      "karlsruhe-social.de",
+      "Veranstaltungen"
+    ],
+    "place": {
+      "id": 34,
+      "name": "KulturKüche",
+      "address": "Kaiserstraße 47,  76131 Karlsruhe",
+      "latitude": 49.009,
+      "longitude": 8.41244
+    },
+    "ap_user": {
+      "image": "https://events.karlsruhe-social.de/logo.png"
+    }
+  },
+  {
+    "id": 2806,
+    "title": "WerderWeinGlühPlatz 2026",
+    "slug": "werderweingluhplatz-2026-1",
+    "start_datetime": 1796403600,
+    "end_datetime": null,
+    "media": [
+      {
+        "url": "d3e4f728a4a878aba7d6e77676c4175a.jpg",
+        "height": 800,
+        "width": 800,
+        "name": "undefined",
+        "size": 189322,
+        "focalpoint": [
+          null,
+          null
+        ]
+      }
+    ],
+    "online_locations": [
+      "https://us9.campaign-archive.com/?u=b802c1b1f2aff6b94a47f1ee9&id=060f5cff2e"
+    ],
+    "parentId": 2805,
+    "tags": [
+      "Christmas",
+      "Cocktails",
+      "Glühwein"
+    ],
+    "place": {
+      "id": 35,
+      "name": "Electric Eel",
+      "address": "35, Werderstraße, Südstadt Nördlicher Teil, Südstadt, Karlsruhe, Baden-Württemberg, 76137, Deutschland",
+      "latitude": 49.0017,
+      "longitude": 8.40674
+    }
+  },
+  {
+    "id": 2797,
+    "title": "Konzert: ÉASY + CADDY PACK",
+    "slug": "konzert-easy-caddy-pack",
+    "start_datetime": 1796410800,
+    "end_datetime": null,
+    "media": [
+      {
+        "url": "17407aced5948a95d4206588e2a5edc2.jpg",
+        "height": 971,
+        "width": 732,
+        "name": "Bild von ÉASY & CADDY PACK",
+        "size": 181728,
+        "focalpoint": [
+          0.13,
+          -0.88
+        ]
+      }
+    ],
+    "online_locations": [
+      "https://kohi.de/termin?event=26-12-04_20-00_easy_caddy-pack"
+    ],
+    "tags": [
+      "Hip Hop",
+      "Konzert",
+      "Rap",
+      "Ticket"
+    ],
+    "place": {
+      "id": 22,
+      "name": "Kohi",
+      "address": "Werderstraße 47, 76137 Karlsruhe, Alemanya",
+      "latitude": 49.0017,
+      "longitude": 8.40754
+    }
+  },
+  {
+    "id": 2786,
+    "title": "Der Wahrhaft Schwache Quizabend im NUN | Café NUN",
+    "slug": "der-wahrhaft-schwache-quizabend-im-nun-or-cafe-nun-10",
+    "start_datetime": 1796497200,
+    "end_datetime": 1796508000,
+    "media": [
+      {
+        "url": "8d20f4a6c29c2b651c9998e55545f867.jpg",
+        "height": 800,
+        "width": 1200,
+        "name": "Der Wahrhaft Schwache Quizabend im NUN | Café NUN",
+        "size": 228265,
+        "focalpoint": [
+          0,
+          0
+        ]
+      }
+    ],
+    "online_locations": [],
+    "parentId": 2167,
+    "tags": [
+      "Cafe NUN",
+      "Die Wahrhaft Schwachen",
+      "Kleinkunst",
+      "NUN",
+      "Quiz"
+    ],
+    "place": {
+      "id": 11,
+      "name": "NUN Kulturraum",
+      "address": "35, Gottesauer Straße, Oststadt Westlicher Teil, Oststadt, Karlsruhe, Baden-Württemberg, 76131, Deutschland",
+      "latitude": 49.0068,
+      "longitude": 8.4208
+    }
+  },
+  {
+    "id": 2799,
+    "title": "Crazy Frequencys -Raven gegen Weihnacht [12-15€]",
+    "slug": "crazy-frequencys-raven-gegen-weihnacht-12-15euro",
+    "start_datetime": 1797703200,
+    "end_datetime": null,
+    "media": [
+      {
+        "url": "b2f865706e53420bc3ddd970949f6a64.jpg",
+        "height": 1350,
+        "width": 1080,
+        "name": "Plakat von Carzy Frequencys - Raven gegen Weihnacht",
+        "size": 371781,
+        "focalpoint": [
+          0.11,
+          -0.9
+        ]
+      }
+    ],
+    "online_locations": [
+      "https://p-acht.org/events/crazy-frequencies-raven-gegen-weihnacht"
+    ],
+    "tags": [
+      "Anti-Christmas",
+      "Party",
+      "Rave",
+      "Ticket"
+    ],
+    "place": {
+      "id": 4,
+      "name": "P8",
+      "address": "Schauenburgstraße 5, 76135 Karlsruhe",
+      "latitude": 48.989,
+      "longitude": 8.37185
+    }
+  }
+]

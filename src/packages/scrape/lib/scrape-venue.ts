@@ -1,0 +1,80 @@
+import type { Listing } from "@/packages/events";
+import { toBerlinWallClock } from "@/packages/events";
+import type { Venue } from "@/packages/venues";
+import { fetchHtml } from "./fetch-html";
+import { fetchText } from "./fetch-text";
+import {
+  parseKarlsruherKind,
+  parseKeepBoring,
+  parseVenueHtml,
+} from "./parsers";
+
+const KIND_PAGE_SIZE = 50;
+const KIND_MAX_PAGES = 3;
+const KIND_WINDOW_DAYS = 21;
+
+function berlinYmd(date: Date): string {
+  return toBerlinWallClock(date.toISOString()).slice(0, 10);
+}
+
+function addDaysYmd(ymd: string, days: number): string {
+  const [y, m, d] = ymd.split("-").map(Number);
+  const utc = new Date(Date.UTC(y!, m! - 1, d! + days, 12));
+  return berlinYmd(utc);
+}
+
+async function scrapeKarlsruherKind(baseUrl: string): Promise<Listing[]> {
+  const start = berlinYmd(new Date());
+  const end = addDaysYmd(start, KIND_WINDOW_DAYS);
+  const out: Listing[] = [];
+  const seen = new Set<string>();
+
+  for (let page = 1; page <= KIND_MAX_PAGES; page++) {
+    const url = new URL(baseUrl);
+    url.searchParams.set("per_page", String(KIND_PAGE_SIZE));
+    url.searchParams.set("start_date", start);
+    url.searchParams.set("end_date", end);
+    url.searchParams.set("page", String(page));
+
+    const body = await fetchText(url.toString(), {
+      accept: "application/json",
+    });
+    let totalPages = 1;
+    try {
+      const parsed = JSON.parse(body) as { total_pages?: number | string };
+      totalPages = Number(parsed.total_pages ?? 1) || 1;
+    } catch {
+      totalPages = 1;
+    }
+
+    const pageListings = parseKarlsruherKind(body);
+    for (const listing of pageListings) {
+      const key = `${listing.url}|${listing.startsAt}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(listing);
+    }
+
+    if (page >= totalPages || pageListings.length === 0) break;
+  }
+
+  return out;
+}
+
+/** Fetch + parse one catalog Venue / Aggregator Source page. */
+export async function scrapeVenue(venue: Venue): Promise<Listing[]> {
+  switch (venue.id) {
+    case "keepboring": {
+      const body = await fetchText(venue.sourcePageUrl, {
+        accept: "application/json",
+      });
+      return parseKeepBoring(body);
+    }
+    case "karlsruherkind":
+      return scrapeKarlsruherKind(venue.sourcePageUrl);
+    default: {
+      const html = await fetchHtml(venue.sourcePageUrl);
+      return parseVenueHtml(venue.id, html);
+    }
+  }
+}

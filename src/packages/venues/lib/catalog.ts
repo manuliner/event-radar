@@ -5,7 +5,11 @@ export type VenueId =
   | "rotag"
   | "kohi"
   | "altehackerei"
-  | "zkm";
+  | "zkm"
+  | "keepboring"
+  | "karlsruherkind";
+
+export type VenueRole = "venue" | "aggregator";
 
 export type Venue = {
   id: VenueId;
@@ -14,6 +18,7 @@ export type Venue = {
   url: string;
   sourcePageUrl: string;
   color: string;
+  role: VenueRole;
 };
 
 export const VENUES: readonly Venue[] = [
@@ -24,6 +29,7 @@ export const VENUES: readonly Venue[] = [
     url: "https://kulturkueche-karlsruhe.de/",
     sourcePageUrl: "https://kulturkueche-karlsruhe.de/veranstaltungen/",
     color: "#ea593d",
+    role: "venue",
   },
   {
     id: "p8",
@@ -32,6 +38,7 @@ export const VENUES: readonly Venue[] = [
     url: "https://p-acht.org/",
     sourcePageUrl: "https://p-acht.org/",
     color: "#1a1a1a",
+    role: "venue",
   },
   {
     id: "electriceel",
@@ -40,6 +47,7 @@ export const VENUES: readonly Venue[] = [
     url: "https://electriceelcafe.de/",
     sourcePageUrl: "https://electriceelcafe.de/",
     color: "#c45c26",
+    role: "venue",
   },
   {
     id: "rotag",
@@ -48,6 +56,7 @@ export const VENUES: readonly Venue[] = [
     url: "https://rotag-garten.de/",
     sourcePageUrl: "https://rotag-garten.de/",
     color: "#2f6b4f",
+    role: "venue",
   },
   {
     id: "kohi",
@@ -56,6 +65,7 @@ export const VENUES: readonly Venue[] = [
     url: "https://kohi.de/",
     sourcePageUrl: "https://kohi.de/",
     color: "#8b1e3f",
+    role: "venue",
   },
   {
     id: "altehackerei",
@@ -64,6 +74,7 @@ export const VENUES: readonly Venue[] = [
     url: "https://altehackerei.de/",
     sourcePageUrl: "https://altehackerei.de/program",
     color: "#d4a017",
+    role: "venue",
   },
   {
     id: "zkm",
@@ -72,6 +83,26 @@ export const VENUES: readonly Venue[] = [
     url: "https://zkm.de/de",
     sourcePageUrl: "https://zkm.de/de/veranstaltungen",
     color: "#0077c8",
+    role: "venue",
+  },
+  {
+    id: "keepboring",
+    name: "Keep Karlsruhe Boring",
+    shortName: "Keep Boring",
+    url: "https://keepkarlsruheboring.org/",
+    sourcePageUrl: "https://keepkarlsruheboring.org/api/events",
+    color: "#5c4a7a",
+    role: "aggregator",
+  },
+  {
+    id: "karlsruherkind",
+    name: "Karlsruher Kind",
+    shortName: "KA Kind",
+    url: "https://www.karlsruher-kind.de/",
+    sourcePageUrl:
+      "https://www.karlsruher-kind.de/wp-json/tribe/events/v1/events",
+    color: "#2a6f6a",
+    role: "aggregator",
   },
 ] as const;
 
@@ -81,3 +112,7 @@ export const VENUE_BY_ID: Record<VenueId, Venue> = Object.fromEntries(
 
 /** Cache lifetime before a background re-scan is triggered */
 export const SCAN_TTL_MS = 6 * 60 * 60 * 1000;
+
+export function isAggregatorVenue(venueId: VenueId): boolean {
+  return VENUE_BY_ID[venueId]?.role === "aggregator";
+}
