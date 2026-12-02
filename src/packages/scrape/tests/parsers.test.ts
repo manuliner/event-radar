@@ -1,7 +1,12 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { parseP8Graphql, parseVenueHtml } from "@/packages/scrape";
+import {
+  applyKulturkuecheDetail,
+  parseKulturkuecheDetail,
+  parseP8Graphql,
+  parseVenueHtml,
+} from "@/packages/scrape";
 
 const fixtures = path.join(__dirname, "fixtures");
 
@@ -97,9 +102,40 @@ describe("parseVenueHtml", () => {
     expect(cafe?.imageUrl).toMatch(
       /^https:\/\/kulturkueche-karlsruhe\.de\//,
     );
+    expect(cafe?.description).toBeNull();
     expect(listings.some((l) => /Mittwochs-Meditation/i.test(l.title))).toBe(
       true,
     );
+  });
+
+  it("parses Kulturküche detail page description and times", () => {
+    const detail = parseKulturkuecheDetail(load("kulturkueche-detail.html"));
+    expect(detail.description).toMatch(/Raus aus dem Gewohnten/i);
+    expect(detail.description).toMatch(/Theater-Therapeutin Bianca/i);
+    expect(detail.description).toMatch(/jeden zweiten Dienstag/i);
+    expect(detail.startTime).toEqual({ hour: 17, minute: 0 });
+    expect(detail.endTime).toEqual({ hour: 18, minute: 30 });
+    expect(detail.locationHint).toMatch(/Kaiserstraße 47/i);
+
+    const enriched = applyKulturkuecheDetail(
+      {
+        venueId: "kulturkueche",
+        title: "Theater-Therapie",
+        startsAt: "2026-12-08T00:00:00",
+        url: "https://kulturkueche-karlsruhe.de/veranstaltungen/theater-therapie/?appt=18",
+        description: null,
+        locationHint: "Kulturküche",
+        imageUrl: null,
+        priceHint: null,
+      },
+      detail,
+    );
+    expect(enriched).toMatchObject({
+      startsAt: "2026-12-08T17:00:00",
+      endsAt: "2026-12-08T18:30:00",
+    });
+    expect(enriched.description).toMatch(/Raus aus dem Gewohnten/i);
+    expect(enriched.locationHint).toMatch(/Kaiserstraße 47/i);
   });
 
   it("drops unsafe javascript: Source links", () => {

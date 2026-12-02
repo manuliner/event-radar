@@ -226,6 +226,77 @@ export function parseKulturkueche(html: string): Listing[] {
   return out;
 }
 
+export type KulturkuecheDetail = {
+  description: string | null;
+  locationHint: string | null;
+  /** Wall-clock time from the appointment block (same series usually shares it). */
+  startTime: { hour: number; minute: number } | null;
+  endTime: { hour: number; minute: number } | null;
+};
+
+/** Event detail page (`/veranstaltungen/<slug>/?appt=…`) — description + time. */
+export function parseKulturkuecheDetail(html: string): KulturkuecheDetail {
+  const $ = cheerio.load(html);
+
+  const $descRow = $("main.blocks.single_event .row.body_20_26")
+    .filter((_, el) => $(el).closest(".followups").length === 0)
+    .first();
+  const description = cleanText($descRow.text()).slice(0, 600) || null;
+
+  const appointmentText = cleanText(
+    $(".single_event__appointment p").first().text(),
+  );
+  const timeRange = appointmentText.match(
+    /(\d{1,2}):(\d{2})\s*[-–]\s*(\d{1,2}):(\d{2})/,
+  );
+  const startTime = timeRange
+    ? { hour: Number(timeRange[1]), minute: Number(timeRange[2]) }
+    : null;
+  const endTime = timeRange
+    ? { hour: Number(timeRange[3]), minute: Number(timeRange[4]) }
+    : null;
+
+  const locationHint =
+    cleanText($(".single_event__appointment p").eq(1).text()) || null;
+
+  return { description, locationHint, startTime, endTime };
+}
+
+/** Merge calendar Listing with fields from its event-series detail page. */
+export function applyKulturkuecheDetail(
+  row: Listing,
+  detail: KulturkuecheDetail,
+): Listing {
+  const date = row.startsAt.slice(0, 10);
+  let startsAt = row.startsAt;
+  let endsAt = row.endsAt ?? null;
+  if (detail.startTime) {
+    startsAt = toIsoLocal(
+      Number(date.slice(0, 4)),
+      Number(date.slice(5, 7)),
+      Number(date.slice(8, 10)),
+      detail.startTime.hour,
+      detail.startTime.minute,
+    );
+  }
+  if (detail.endTime) {
+    endsAt = toIsoLocal(
+      Number(date.slice(0, 4)),
+      Number(date.slice(5, 7)),
+      Number(date.slice(8, 10)),
+      detail.endTime.hour,
+      detail.endTime.minute,
+    );
+  }
+  return {
+    ...row,
+    startsAt,
+    endsAt,
+    description: detail.description ?? row.description ?? null,
+    locationHint: detail.locationHint ?? row.locationHint ?? null,
+  };
+}
+
 export function parseKohi(html: string): Listing[] {
   const $ = cheerio.load(html);
   const out: Listing[] = [];
