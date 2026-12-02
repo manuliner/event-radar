@@ -92,6 +92,7 @@ describe("interest decisions", () => {
         b: "dismissed",
         c: "maybe",
         d: 1,
+        ["x".repeat(201)]: "saved",
       }),
     ).toEqual({ a: "saved", b: "dismissed" });
   });

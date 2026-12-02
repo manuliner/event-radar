@@ -70,6 +70,8 @@ export function createScanService(
   const { runners, ttlMs, storage } = options;
   const now = options.now ?? (() => new Date());
   let memory: ScanSnapshot | null = null;
+  /** One in-flight rebuild shared by concurrent callers (stale or force). */
+  let inflight: Promise<ScanSnapshot> | null = null;
 
   async function rebuild(): Promise<ScanSnapshot> {
     const stamped = now();
@@ -94,6 +96,14 @@ export function createScanService(
     return snapshot;
   }
 
+  function startRebuild(): Promise<ScanSnapshot> {
+    if (inflight) return inflight;
+    inflight = rebuild().finally(() => {
+      inflight = null;
+    });
+    return inflight;
+  }
+
   async function getFeed(opts?: { force?: boolean }): Promise<ScanSnapshot> {
     const stamped = now();
     const force = opts?.force === true;
@@ -114,11 +124,8 @@ export function createScanService(
       }
     }
 
-    if (!force && memory && !isFresh(memory, ttlMs, stamped)) {
-      // fall through to rebuild
-    }
-
-    return rebuild();
+    // Coalesce concurrent rebuilds so a stale-cache stampede runs once.
+    return startRebuild();
   }
 
   return { getFeed };

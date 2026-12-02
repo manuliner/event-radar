@@ -10,6 +10,13 @@ import {
   writeMerkliste,
 } from "@/lib/merkliste-store";
 import {
+  MERKLISTE_MAX_BODY_BYTES,
+  MERKLISTE_MAX_INTEREST_ENTRIES,
+  MERKLISTE_MAX_KNOWN_IDS,
+  readJsonBodyCapped,
+  takeMerklistePutSlot,
+} from "@/lib/request-limits";
+import {
   normalizeInterestMap,
   normalizeKnownEventIds,
 } from "@/packages/events";
@@ -17,9 +24,6 @@ import {
 type RouteContext = {
   params: Promise<{ id: string }>;
 };
-
-const MAX_INTEREST_ENTRIES = 2_000;
-const MAX_KNOWN_IDS = 4_000;
 
 function badRequest(message: string) {
   return NextResponse.json({ error: message }, { status: 400 });
@@ -42,6 +46,7 @@ export async function GET(_request: Request, context: RouteContext) {
 /**
  * Upsert Merkliste decisions + acknowledged Feed fingerprints.
  * Possession of the unguessable id is the access control (share link).
+ * Body size, key length, entry counts, and a global PUT rate limit apply.
  */
 export async function PUT(request: Request, context: RouteContext) {
   const { id } = await context.params;
@@ -49,16 +54,31 @@ export async function PUT(request: Request, context: RouteContext) {
     return badRequest("Ungültige Merkliste-Adresse");
   }
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return badRequest("Ungültiger JSON-Body");
+  const slot = takeMerklistePutSlot();
+  if (!slot.ok) {
+    return NextResponse.json(
+      {
+        error: "Zu viele Merkliste-Updates. Bitte kurz warten.",
+        retryAfterSec: slot.retryAfterSec,
+      },
+      {
+        status: 429,
+        headers: { "Retry-After": String(slot.retryAfterSec) },
+      },
+    );
+  }
+
+  const body = await readJsonBodyCapped(request, MERKLISTE_MAX_BODY_BYTES);
+  if (!body.ok) {
+    return NextResponse.json(
+      { error: body.message },
+      { status: body.status },
+    );
   }
 
   const parsed = parseMerklisteDocument(
     {
-      ...(body && typeof body === "object" ? body : {}),
+      ...(body.value && typeof body.value === "object" ? body.value : {}),
       id,
     },
     id,
@@ -70,14 +90,13 @@ export async function PUT(request: Request, context: RouteContext) {
   const interests = normalizeInterestMap(parsed.interests);
   const knownEventIds = normalizeKnownEventIds(parsed.knownEventIds);
 
-  if (Object.keys(interests).length > MAX_INTEREST_ENTRIES) {
+  if (Object.keys(interests).length > MERKLISTE_MAX_INTEREST_ENTRIES) {
     return badRequest("Zu viele Entscheidungen in der Merkliste");
   }
-  if (knownEventIds.length > MAX_KNOWN_IDS) {
+  if (knownEventIds.length > MERKLISTE_MAX_KNOWN_IDS) {
     return badRequest("Zu viele bekannte Event-IDs");
   }
 
-  // Ensure file exists even when both maps are empty (first share).
   await ensureMerkliste(id);
   const saved = await writeMerkliste({
     id,
