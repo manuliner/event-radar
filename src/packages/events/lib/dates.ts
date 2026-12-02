@@ -136,6 +136,13 @@ export function toBerlinWallClock(isoOrDate: string): string {
   return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}:00`;
 }
 
+/** Add calendar days to a YYYY-MM-DD civil date (Europe/Berlin). */
+function addBerlinCalendarDays(ymd: string, days: number): string {
+  const [y, m, d] = ymd.split("-").map(Number);
+  const utc = new Date(Date.UTC(y!, m! - 1, d! + days, 12));
+  return toBerlinWallClock(utc.toISOString()).slice(0, 10);
+}
+
 /** Relative day label for Feed groupings (Europe/Berlin calendar day). */
 export function formatDayHeading(
   iso: string,
@@ -149,8 +156,7 @@ export function formatDayHeading(
   const when = formatEventWhen(iso);
   const eventDay = berlinWallClock(iso).slice(0, 10);
   const todayDay = toBerlinWallClock(now.toISOString()).slice(0, 10);
-  const tomorrow = new Date(now.getTime() + 36 * 60 * 60 * 1000);
-  const tomorrowDay = toBerlinWallClock(tomorrow.toISOString()).slice(0, 10);
+  const tomorrowDay = addBerlinCalendarDays(todayDay, 1);
   const isToday = eventDay === todayDay;
   const isTomorrow = eventDay === tomorrowDay;
   const label = isToday ? "Heute" : isTomorrow ? "Morgen" : when.weekday;
