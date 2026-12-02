@@ -1,9 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronDown, ExternalLink, MapPin, Ticket } from "lucide-react";
+import { DayScrollRail, feedDayElementId } from "@/components/day-scroll-rail";
 import {
+  calendarDayKey,
   eventKindLabel,
+  feedDayMarkers,
   formatDayHeading,
   formatEventWhen,
   type Event,
@@ -57,6 +60,7 @@ type EventRowProps = {
   event: Event;
   when: ReturnType<typeof formatEventWhen>;
   day: ReturnType<typeof formatDayHeading>;
+  dayKey: string;
   showDay: boolean;
   venue: (typeof VENUE_BY_ID)[keyof typeof VENUE_BY_ID] | undefined;
   expanded: boolean;
@@ -68,6 +72,7 @@ function EventRow({
   event,
   when,
   day,
+  dayKey,
   showDay,
   venue,
   expanded,
@@ -83,7 +88,9 @@ function EventRow({
     <li>
       {showDay ? (
         <div
-          className={`sticky top-0 z-10 -mx-5 border-y border-[var(--ink-line)] px-5 py-4 backdrop-blur-md sm:-mx-8 sm:px-8 ${
+          id={feedDayElementId(dayKey)}
+          data-day-key={dayKey}
+          className={`sticky top-0 z-10 -mx-5 scroll-mt-4 border-y border-[var(--ink-line)] px-5 py-4 backdrop-blur-md sm:-mx-8 sm:px-8 ${
             day.isToday
               ? "bg-[color-mix(in_oklab,var(--signal)_14%,var(--canvas))]"
               : day.isTomorrow
@@ -228,6 +235,82 @@ export function FeedList({
   subtitleFor,
 }: FeedListProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [activeDayKey, setActiveDayKey] = useState<string | null>(null);
+  const listRef = useRef<HTMLOListElement>(null);
+  const jumpingRef = useRef(false);
+
+  const days = feedDayMarkers(events);
+  const daysSignature = days.map((day) => day.dayKey).join("|");
+  const resolvedActiveDayKey =
+    activeDayKey && days.some((day) => day.dayKey === activeDayKey)
+      ? activeDayKey
+      : (days[0]?.dayKey ?? null);
+
+  useEffect(() => {
+    if (days.length < 2) return;
+
+    const headers = days
+      .map((day) => document.getElementById(feedDayElementId(day.dayKey)))
+      .filter((el): el is HTMLElement => el != null);
+
+    if (headers.length === 0) return;
+
+    const visible = new Map<string, number>();
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (jumpingRef.current) return;
+        for (const entry of entries) {
+          const key = (entry.target as HTMLElement).dataset.dayKey;
+          if (!key) continue;
+          if (entry.isIntersecting) {
+            visible.set(key, entry.boundingClientRect.top);
+          } else {
+            visible.delete(key);
+          }
+        }
+        if (visible.size === 0) return;
+        let bestKey: string | null = null;
+        let bestTop = Number.POSITIVE_INFINITY;
+        for (const [key, top] of visible) {
+          if (top < bestTop) {
+            bestTop = top;
+            bestKey = key;
+          }
+        }
+        if (bestKey) setActiveDayKey(bestKey);
+      },
+      {
+        root: null,
+        // Prefer the day heading near the top of the viewport
+        rootMargin: "-10% 0px -70% 0px",
+        threshold: [0, 0.25, 0.5, 1],
+      },
+    );
+
+    for (const header of headers) observer.observe(header);
+    return () => observer.disconnect();
+    // daysSignature is the stable Feed-day identity; days follows it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [daysSignature]);
+
+  function jumpToDay(dayKey: string, options?: { instant?: boolean }) {
+    const el = document.getElementById(feedDayElementId(dayKey));
+    if (!el) return;
+    jumpingRef.current = true;
+    setActiveDayKey(dayKey);
+    const top = el.getBoundingClientRect().top + window.scrollY - 4;
+    window.scrollTo({
+      top,
+      behavior: options?.instant ? "auto" : "smooth",
+    });
+    window.setTimeout(
+      () => {
+        jumpingRef.current = false;
+      },
+      options?.instant ? 80 : 700,
+    );
+  }
 
   if (events.length === 0) {
     return (
@@ -249,36 +332,46 @@ export function FeedList({
   const rows = events.map((event, index) => {
     const when = formatEventWhen(event.startsAt);
     const day = formatDayHeading(event.startsAt);
+    const dayKey = calendarDayKey(event.startsAt);
     const previousDay =
-      index > 0 ? formatEventWhen(events[index - 1]!.startsAt).day : null;
+      index > 0 ? calendarDayKey(events[index - 1]!.startsAt) : null;
     return {
       event,
       when,
       day,
-      showDay: when.day !== previousDay,
+      dayKey,
+      showDay: dayKey !== previousDay,
       venue: VENUE_BY_ID[event.venueId],
     };
   });
 
   return (
-    <ol className="mt-8 flex flex-col gap-0 sm:mt-10">
-      {rows.map(({ event, when, day, showDay, venue }) => (
-        <EventRow
-          key={event.id}
-          event={event}
-          when={when}
-          day={day}
-          showDay={showDay}
-          venue={venue}
-          expanded={expandedId === event.id}
-          subtitle={subtitleFor?.(event) ?? null}
-          onToggle={() =>
-            setExpandedId((current) =>
-              current === event.id ? null : event.id,
-            )
-          }
-        />
-      ))}
-    </ol>
+    <div className={`relative ${days.length >= 2 ? "pr-8 sm:pr-10" : ""}`}>
+      <DayScrollRail
+        days={days}
+        activeDayKey={resolvedActiveDayKey}
+        onJump={jumpToDay}
+      />
+      <ol ref={listRef} className="mt-8 flex flex-col gap-0 sm:mt-10">
+        {rows.map(({ event, when, day, dayKey, showDay, venue }) => (
+          <EventRow
+            key={event.id}
+            event={event}
+            when={when}
+            day={day}
+            dayKey={dayKey}
+            showDay={showDay}
+            venue={venue}
+            expanded={expandedId === event.id}
+            subtitle={subtitleFor?.(event) ?? null}
+            onToggle={() =>
+              setExpandedId((current) =>
+                current === event.id ? null : event.id,
+              )
+            }
+          />
+        ))}
+      </ol>
+    </div>
   );
 }

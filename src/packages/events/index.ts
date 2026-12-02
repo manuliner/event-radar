@@ -10,6 +10,13 @@ export {
   toIsoLocal,
 } from "./lib/dates";
 export {
+  calendarDayKey,
+  dayIndexAtFraction,
+  feedDayMarkers,
+  labelVisibleDayIndexes,
+  type FeedDayMarker,
+} from "./lib/feed-day-markers";
+export {
   filterEventsByVenue,
   type VenueFilter,
 } from "./lib/filter-by-venue";
