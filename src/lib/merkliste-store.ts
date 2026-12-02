@@ -1,29 +1,47 @@
-import { promises as fs } from "node:fs";
-import path from "node:path";
 import {
   createEmptyMerkliste,
   parseMerklisteDocument,
   type MerklisteDocument,
 } from "@/lib/merkliste-document";
+import { sql } from "@/lib/db";
 import { isValidListId } from "@/lib/merkliste-id";
 
-const LISTS_DIR = path.join(process.cwd(), ".data", "lists");
+type MerklisteRow = {
+  id: string;
+  interests: unknown;
+  known_event_ids: unknown;
+  updated_at: string | Date;
+};
 
-function listPath(id: string): string {
-  // id is validated before any path join — never concatenate raw input.
-  return path.join(LISTS_DIR, `${id}.json`);
+function rowToDocument(row: MerklisteRow): MerklisteDocument | null {
+  const updatedAt =
+    row.updated_at instanceof Date
+      ? row.updated_at.toISOString()
+      : String(row.updated_at);
+  return parseMerklisteDocument(
+    {
+      id: row.id,
+      interests: row.interests,
+      knownEventIds: row.known_event_ids,
+      updatedAt,
+    },
+    row.id,
+  );
 }
 
 export async function readMerkliste(
   id: string,
 ): Promise<MerklisteDocument | null> {
   if (!isValidListId(id)) return null;
-  try {
-    const raw = await fs.readFile(listPath(id), "utf8");
-    return parseMerklisteDocument(JSON.parse(raw) as unknown, id);
-  } catch {
-    return null;
-  }
+  const rows = await sql<MerklisteRow>(
+    `select id, interests, known_event_ids, updated_at
+     from merklisten
+     where id = $1`,
+    [id],
+  );
+  const row = rows[0];
+  if (!row) return null;
+  return rowToDocument(row);
 }
 
 export async function writeMerkliste(
@@ -36,12 +54,22 @@ export async function writeMerkliste(
     ...document,
     updatedAt: new Date().toISOString(),
   };
-  await fs.mkdir(LISTS_DIR, { recursive: true });
-  const target = listPath(document.id);
-  const tmp = `${target}.${process.pid}.tmp`;
-  await fs.writeFile(tmp, JSON.stringify(next), "utf8");
-  await fs.rename(tmp, target);
-  return next;
+  const rows = await sql<MerklisteRow>(
+    `insert into merklisten (id, interests, known_event_ids, updated_at)
+     values ($1, $2::jsonb, $3::jsonb, $4::timestamptz)
+     on conflict (id) do update set
+       interests = excluded.interests,
+       known_event_ids = excluded.known_event_ids,
+       updated_at = excluded.updated_at
+     returning id, interests, known_event_ids, updated_at`,
+    [
+      next.id,
+      JSON.stringify(next.interests),
+      JSON.stringify(next.knownEventIds),
+      next.updatedAt,
+    ],
+  );
+  return rowToDocument(rows[0]!) ?? next;
 }
 
 /** Create only when missing — used for first PUT of a brand-new share token. */
