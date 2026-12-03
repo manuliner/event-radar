@@ -1,4 +1,7 @@
-import { isValidListId } from "@/lib/merkliste-id";
+import {
+  isValidListRef,
+  parseMerklisteShareInput,
+} from "@/lib/merkliste-share-code";
 import type { FriendRef } from "@/packages/events";
 
 export const FRIEND_STORAGE_KEY = "event-radar:friends:v1";
@@ -21,7 +24,7 @@ export function parseFriendBook(value: unknown): FriendRef[] {
     const name = normalizeFriendName(
       typeof record.name === "string" ? record.name : "",
     );
-    if (!isValidListId(listId) || !name || seen.has(listId)) continue;
+    if (!isValidListRef(listId) || !name || seen.has(listId)) continue;
     seen.add(listId);
     friends.push({ name, listId });
     if (friends.length >= MAX_FRIENDS) break;
@@ -57,9 +60,10 @@ export function upsertFriend(
   next: FriendRef,
 ): FriendRef[] {
   const name = normalizeFriendName(next.name);
-  if (!name || !isValidListId(next.listId)) return [...friends];
-  const without = friends.filter((friend) => friend.listId !== next.listId);
-  return parseFriendBook([...without, { name, listId: next.listId }]);
+  const listId = parseMerklisteShareInput(next.listId);
+  if (!name || !listId) return [...friends];
+  const without = friends.filter((friend) => friend.listId !== listId);
+  return parseFriendBook([...without, { name, listId }]);
 }
 
 export function removeFriend(

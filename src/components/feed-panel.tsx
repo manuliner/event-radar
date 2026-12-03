@@ -38,7 +38,7 @@ function FeedPanelInner({ events }: FeedPanelProps) {
   const {
     interests,
     knownEventIds,
-    listId,
+    shareCode,
     credentials,
     syncState,
     decide,
@@ -105,7 +105,7 @@ function FeedPanelInner({ events }: FeedPanelProps) {
 
   return (
     <div ref={panelRef}>
-      <MerklisteShare listId={listId} syncState={syncState} />
+      <MerklisteShare shareCode={shareCode} syncState={syncState} />
 
       <FeedModeSwitch
         value={mode}

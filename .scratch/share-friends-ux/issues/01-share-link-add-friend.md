@@ -1,13 +1,13 @@
-# 01: Share-Link wird zum Freund
+# 01: Kurzer Code wird zum Freund
 
-**What to build:** Pasting or opening a **Merkliste** share link adds a **Friend**. The add-Friend field accepts the full URL (not only a 32-hex id). Opening `?liste=` for someone else’s id offers „Als Freund merken?“ with a name, then keeps the visitor’s own writable **Merkliste**. A pure helper extracts the id from URL or raw id and refuses credential exports.
+**What to build:** Each **Merkliste** has a short **Share code**. The owner copies it. A Friend types name + that code into Freunde. The app loads the owner’s gemerkte **Fingerprints** so **Matches** can be computed. Input accepts dashed/lowercase codes and, as a fallback, a pasted `?liste=` value. Unknown codes do not create an empty Merkliste.
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] `parseMerklisteShareInput` (or equivalent) extracts a valid id from bare hex, `/?liste=`, and absolute URLs; credential blocks and junk return null; tests lock those cases
-- [ ] Add-Friend succeeds with a pasted share URL plus a name; error copy names a Merkliste-Link, not „32 Hex“
-- [ ] Opening a foreign valid `?liste=` shows the incoming prompt (name + Freund merken / Nicht jetzt) instead of silently rewriting the URL first
-- [ ] Confirm adds the Friend locally and then rewrites `?liste=` to the visitor’s own id; dismiss only rewrites; own or invalid id stays today’s quiet rewrite
-- [ ] Foreign list is never adopted as writable (ADR-0010)
+- [x] Share-code helper mints 8 Crockford chars, normalizes I/L/O, formats `XXXX-XXXX`; tests lock parse of code, URL, 32-hex, and reject credential exports
+- [x] First authorized Merkliste write stores a unique Share code; GET by that code returns the document; GET of an unknown code is 404
+- [x] Share chrome copies/shows the formatted code (not a 32-hex URL) with the locked helper copy
+- [x] Add-Friend succeeds with name + Share code; error copy names a Code, not „32 Hex“
+- [x] Friend fetch still works when the stored ref is a Share code and the document `id` is the 32-hex list id

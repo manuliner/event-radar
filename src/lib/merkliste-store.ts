@@ -6,9 +6,19 @@ import {
 import { sql } from "@/lib/db";
 import { isValidListId } from "@/lib/merkliste-id";
 import {
+  createShareCode,
+  isValidShareCode,
+  normalizeShareCode,
+} from "@/lib/merkliste-share-code";
+import {
   evaluateWriteToken,
   isValidWriteToken,
 } from "@/lib/merkliste-write-token";
+
+export type MerklisteRead = {
+  document: MerklisteDocument;
+  shareCode: string | null;
+};
 
 type MerklisteRow = {
   id: string;
@@ -16,6 +26,7 @@ type MerklisteRow = {
   known_event_ids: unknown;
   updated_at: string | Date;
   write_token?: string | null;
+  share_code?: string | null;
 };
 
 function rowToDocument(row: MerklisteRow): MerklisteDocument | null {
@@ -34,19 +45,59 @@ function rowToDocument(row: MerklisteRow): MerklisteDocument | null {
   );
 }
 
+function shareCodeFromRow(row: MerklisteRow): string | null {
+  return typeof row.share_code === "string" && isValidShareCode(row.share_code)
+    ? row.share_code
+    : null;
+}
+
+function rowToRead(row: MerklisteRow): MerklisteRead | null {
+  const document = rowToDocument(row);
+  if (!document) return null;
+  return { document, shareCode: shareCodeFromRow(row) };
+}
+
+async function mintUniqueShareCode(): Promise<string> {
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const code = createShareCode();
+    const rows = await sql<{ id: string }>(
+      `select id from merklisten where share_code = $1`,
+      [code],
+    );
+    if (!rows[0]) return code;
+  }
+  return createShareCode();
+}
+
+const MERKLISTE_SELECT =
+  "id, interests, known_event_ids, updated_at, write_token, share_code";
+
+export async function readMerklisteRecord(
+  ref: string,
+): Promise<MerklisteRead | null> {
+  const share = normalizeShareCode(ref);
+  if (share) {
+    const rows = await sql<MerklisteRow>(
+      `select ${MERKLISTE_SELECT} from merklisten where share_code = $1`,
+      [share],
+    );
+    const row = rows[0];
+    return row ? rowToRead(row) : null;
+  }
+  if (!isValidListId(ref)) return null;
+  const rows = await sql<MerklisteRow>(
+    `select ${MERKLISTE_SELECT} from merklisten where id = $1`,
+    [ref],
+  );
+  const row = rows[0];
+  return row ? rowToRead(row) : null;
+}
+
 export async function readMerkliste(
   id: string,
 ): Promise<MerklisteDocument | null> {
-  if (!isValidListId(id)) return null;
-  const rows = await sql<MerklisteRow>(
-    `select id, interests, known_event_ids, updated_at
-     from merklisten
-     where id = $1`,
-    [id],
-  );
-  const row = rows[0];
-  if (!row) return null;
-  return rowToDocument(row);
+  const record = await readMerklisteRecord(id);
+  return record?.document ?? null;
 }
 
 export async function readMerklisteWriteToken(
@@ -71,7 +122,7 @@ export async function writeMerklisteAuthorized(
   document: MerklisteDocument,
   writeToken: string,
 ): Promise<
-  | { ok: true; document: MerklisteDocument }
+  | { ok: true; document: MerklisteDocument; shareCode: string | null }
   | { ok: false; status: 401; message: string }
 > {
   if (!isValidListId(document.id)) {
@@ -102,27 +153,39 @@ export async function writeMerklisteAuthorized(
     updatedAt: new Date().toISOString(),
   };
 
-  const existing = await sql<{ write_token: string | null }>(
-    `select write_token from merklisten where id = $1`,
-    [next.id],
-  );
+  const existing = await sql<{
+    write_token: string | null;
+    share_code: string | null;
+  }>(`select write_token, share_code from merklisten where id = $1`, [next.id]);
+
+  const shareCode =
+    typeof existing[0]?.share_code === "string" &&
+    isValidShareCode(existing[0].share_code)
+      ? existing[0].share_code
+      : await mintUniqueShareCode();
 
   if (!existing[0]) {
     const rows = await sql<MerklisteRow>(
-      `insert into merklisten (id, interests, known_event_ids, updated_at, write_token)
-       values ($1, $2::jsonb, $3::jsonb, $4::timestamptz, $5)
+      `insert into merklisten (id, interests, known_event_ids, updated_at, write_token, share_code)
+       values ($1, $2::jsonb, $3::jsonb, $4::timestamptz, $5, $6)
        on conflict (id) do nothing
-       returning id, interests, known_event_ids, updated_at, write_token`,
+       returning ${MERKLISTE_SELECT}`,
       [
         next.id,
         JSON.stringify(next.interests),
         JSON.stringify(next.knownEventIds),
         next.updatedAt,
         writeToken,
+        shareCode,
       ],
     );
     if (rows[0]) {
-      return { ok: true, document: rowToDocument(rows[0]) ?? next };
+      const read = rowToRead(rows[0]);
+      return {
+        ok: true,
+        document: read?.document ?? next,
+        shareCode: read?.shareCode ?? shareCode,
+      };
     }
     // Lost insert race — fall through to token-matched update.
   }
@@ -134,19 +197,26 @@ export async function writeMerklisteAuthorized(
        set interests = $2::jsonb,
            known_event_ids = $3::jsonb,
            updated_at = $4::timestamptz,
-           write_token = $5
+           write_token = $5,
+           share_code = coalesce(share_code, $6)
        where id = $1 and (write_token is null or write_token = '')
-       returning id, interests, known_event_ids, updated_at, write_token`,
+       returning ${MERKLISTE_SELECT}`,
       [
         next.id,
         JSON.stringify(next.interests),
         JSON.stringify(next.knownEventIds),
         next.updatedAt,
         writeToken,
+        shareCode,
       ],
     );
     if (claimed[0]) {
-      return { ok: true, document: rowToDocument(claimed[0]) ?? next };
+      const read = rowToRead(claimed[0]);
+      return {
+        ok: true,
+        document: read?.document ?? next,
+        shareCode: read?.shareCode ?? shareCode,
+      };
     }
     // Another writer claimed first — retry as matched update below.
   }
@@ -155,15 +225,17 @@ export async function writeMerklisteAuthorized(
     `update merklisten
      set interests = $2::jsonb,
          known_event_ids = $3::jsonb,
-         updated_at = $4::timestamptz
+         updated_at = $4::timestamptz,
+         share_code = coalesce(share_code, $6)
      where id = $1 and write_token = $5
-     returning id, interests, known_event_ids, updated_at, write_token`,
+     returning ${MERKLISTE_SELECT}`,
     [
       next.id,
       JSON.stringify(next.interests),
       JSON.stringify(next.knownEventIds),
       next.updatedAt,
       writeToken,
+      shareCode,
     ],
   );
   if (!updated[0]) {
@@ -173,7 +245,12 @@ export async function writeMerklisteAuthorized(
       message: "Write-Token stimmt nicht",
     };
   }
-  return { ok: true, document: rowToDocument(updated[0]) ?? next };
+  const read = rowToRead(updated[0]);
+  return {
+    ok: true,
+    document: read?.document ?? next,
+    shareCode: read?.shareCode ?? shareCode,
+  };
 }
 
 /** @deprecated Prefer writeMerklisteAuthorized — kept for ensure empty shells only. */

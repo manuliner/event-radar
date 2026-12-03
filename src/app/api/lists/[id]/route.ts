@@ -4,9 +4,10 @@ import {
   parseMerklisteDocument,
 } from "@/lib/merkliste-document";
 import { isValidListId } from "@/lib/merkliste-id";
+import { normalizeShareCode } from "@/lib/merkliste-share-code";
 import {
   deleteMerklisteAuthorized,
-  readMerkliste,
+  readMerklisteRecord,
   writeMerklisteAuthorized,
 } from "@/lib/merkliste-store";
 import {
@@ -34,19 +35,44 @@ function unauthorized(message: string) {
   return NextResponse.json({ error: message }, { status: 401 });
 }
 
+function merklistePayload(
+  document: ReturnType<typeof createEmptyMerkliste>,
+  shareCode: string | null,
+) {
+  return { ...document, shareCode };
+}
+
 /**
- * Load a Merkliste by share token. Missing lists return an empty document
- * so a freshly minted deep link works before the first write.
+ * Load a Merkliste by Share code or 32-hex id. Unknown Share codes 404
+ * (Friends must not mint empty shells). Missing 32-hex ids still return an
+ * empty document so a freshly minted deep link works before the first write.
  * Never returns the Write token.
  */
 export async function GET(_request: Request, context: RouteContext) {
   const { id } = await context.params;
+  if (normalizeShareCode(id)) {
+    const existing = await readMerklisteRecord(id);
+    if (!existing) {
+      return NextResponse.json(
+        { error: "Merkliste nicht gefunden" },
+        { status: 404 },
+      );
+    }
+    return NextResponse.json(
+      merklistePayload(existing.document, existing.shareCode),
+    );
+  }
   if (!isValidListId(id)) {
     return badRequest("Ungültige Merkliste-Adresse");
   }
 
-  const existing = await readMerkliste(id);
-  return NextResponse.json(existing ?? createEmptyMerkliste(id));
+  const existing = await readMerklisteRecord(id);
+  return NextResponse.json(
+    merklistePayload(
+      existing?.document ?? createEmptyMerkliste(id),
+      existing?.shareCode ?? null,
+    ),
+  );
 }
 
 /**
@@ -120,7 +146,9 @@ export async function PUT(request: Request, context: RouteContext) {
     return unauthorized(result.message);
   }
 
-  return NextResponse.json(result.document);
+  return NextResponse.json(
+    merklistePayload(result.document, result.shareCode),
+  );
 }
 
 /**

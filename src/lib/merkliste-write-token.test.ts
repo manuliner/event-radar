@@ -56,6 +56,17 @@ describe("Merkliste credential export", () => {
     expect(parseCredentialExport(block)).toEqual(credentials);
   });
 
+  it("round-trips an optional Share code on the credential block", () => {
+    const credentials = {
+      listId: "d".repeat(32),
+      writeToken: "e".repeat(32),
+      shareCode: "AB3K7N2Q",
+    };
+    expect(parseCredentialExport(formatCredentialExport(credentials))).toEqual(
+      credentials,
+    );
+  });
+
   it("rejects malformed credential blocks", () => {
     expect(parseCredentialExport("nope")).toBeNull();
     expect(
