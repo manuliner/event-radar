@@ -9,8 +9,7 @@
 
 ## 🐛 Bug Fixes
 
-- Gemeinsam: Freunde flackern nicht mehr zwischen „Lädt…“ und „gemerkt“ (Refresh-Loop durch instabile Callbacks)
-- Einladungslinks lassen sich wieder erstellen (dieselbe Request-Flut hatte Profile/Invite ausgebremst)
+<!-- Add bug fixes here -->
 
 ## 🔧 Improvements
 
