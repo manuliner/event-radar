@@ -2,9 +2,37 @@ import { describe, expect, it } from "vitest";
 import {
   friendBooksEqual,
   mergeFriendBooks,
+  parseFriendAddInput,
   parseFriendBook,
   upsertFriend,
 } from "@/lib/friend-storage";
+
+describe("parseFriendAddInput", () => {
+  it("accepts a bare Handle", () => {
+    expect(parseFriendAddInput("Ada#4821")).toEqual({
+      kind: "handle",
+      handle: { displayName: "Ada", nameTag: "4821" },
+    });
+  });
+
+  it("accepts a Handle inside ?liste= (encoded #)", () => {
+    expect(
+      parseFriendAddInput(
+        "https://radar.loco.vision/?liste=Ada%234821",
+      ),
+    ).toEqual({
+      kind: "handle",
+      handle: { displayName: "Ada", nameTag: "4821" },
+    });
+  });
+
+  it("falls back to Share code / ?liste= code", () => {
+    expect(parseFriendAddInput("ab3k-7n2q")).toEqual({
+      kind: "code",
+      listId: "AB3K7N2Q",
+    });
+  });
+});
 
 describe("friend book helpers", () => {
   it("parses and dedupes Friend entries", () => {

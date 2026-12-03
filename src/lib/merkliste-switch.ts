@@ -1,6 +1,7 @@
 import { isValidListId } from "@/lib/merkliste-id";
 import {
   formatHandle,
+  parseHandle,
   type MerklisteHandle,
 } from "@/lib/merkliste-handle";
 import {
@@ -9,7 +10,8 @@ import {
 } from "@/lib/merkliste-share-code";
 
 /**
- * Parse `?liste=` query value: 32-hex id or Share code.
+ * Parse `?liste=` query value: 32-hex id, Share code, or Handle (`Name#1234`).
+ * `#` must be URL-encoded as `%23` in the query string.
  * Credential exports are never accepted here.
  */
 export function parseListeQueryParam(raw: string | null): string | null {
@@ -24,7 +26,10 @@ export function parseListeQueryParam(raw: string | null): string | null {
   }
   const hex = trimmed.toLowerCase();
   if (isValidListId(hex)) return hex;
-  return normalizeShareCode(trimmed);
+  const share = normalizeShareCode(trimmed);
+  if (share) return share;
+  const handle = parseHandle(trimmed);
+  return handle ? formatHandle(handle) : null;
 }
 
 /** Friendly label for the incoming Merkliste (Handle, else Share code). */

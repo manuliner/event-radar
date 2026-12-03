@@ -49,7 +49,7 @@ Zwei **Listings** derselben **Venue** am selben Tag mit sehr ähnlichem Titel, d
 _Avoid_: Collision, Clash
 
 **Merkliste**:
-Die persönliche, sharebare Sammlung gemerkter **Events** eines Besuchers (**Finder**: rechts swipen). Intern eine unguessbare 32-hex-Id plus **Write token**; für **Friends** ein kurzer **Share code**. Lokal und serverseitig gespeichert — kein Login (ADR-0010 / 0012).
+Die persönliche, sharebare Sammlung gemerkter **Events** eines Besuchers (**Finder**: rechts swipen). Intern eine unguessbare 32-hex-Id plus **Write token**; für **Friends** ein kurzer **Share code** und ein **Handle**. Deep link `?liste=` akzeptiert Hex-Id, Share code oder Handle (`Name%231234`). Lokal und serverseitig gespeichert — kein Login (ADR-0010 / 0012 / 0013).
 _Avoid_: Wishlist, Favorites-Account, Bookmark-Sync; Interest list
 
 **Merk-Zähler**:
@@ -61,7 +61,7 @@ Acht Crockford-Zeichen, angezeigt als `XXXX-XXXX`. Fallback, um eine fremde **Me
 _Avoid_: PIN, invite code, hex id, deep link (als primärer Tausch)
 
 **Handle**:
-Öffentliche Anzeige-Identität einer **Merkliste** im Discord-Stil `Name#Tag` (änderbarer Anzeigename, zufälliger vierstelliger Tag). Primär sichtbar für Menschen; Lookup für manuelles Friend-Add.
+Öffentliche Anzeige-Identität einer **Merkliste** im Discord-Stil `Name#Tag` (änderbarer Anzeigename, zufälliger vierstelliger Tag). Primär sichtbar für Menschen; Lookup für manuelles Friend-Add und für `?liste=`-Deep-Links (Fragment `#` als `%23` kodieren).
 _Avoid_: Username, Nickname, Discord-Tag allein
 
 **Einladung**:

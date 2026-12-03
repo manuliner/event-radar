@@ -5,7 +5,10 @@ import {
 } from "@/lib/merkliste-document";
 import { isValidListId } from "@/lib/merkliste-id";
 import { normalizeShareCode } from "@/lib/merkliste-share-code";
-import type { MerklisteHandle } from "@/lib/merkliste-handle";
+import {
+  parseHandle,
+  type MerklisteHandle,
+} from "@/lib/merkliste-handle";
 import {
   deleteMerklisteAuthorized,
   readMerklisteRecord,
@@ -45,14 +48,14 @@ function merklistePayload(
 }
 
 /**
- * Load a Merkliste by Share code or 32-hex id. Unknown Share codes 404
- * (Friends must not mint empty shells). Missing 32-hex ids still return an
- * empty document so a freshly minted deep link works before the first write.
- * Never returns the Write token.
+ * Load a Merkliste by Share code, Handle (`Name#1234`), or 32-hex id.
+ * Unknown Share codes / Handles 404 (Friends must not mint empty shells).
+ * Missing 32-hex ids still return an empty document so a freshly minted
+ * deep link works before the first write. Never returns the Write token.
  */
 export async function GET(_request: Request, context: RouteContext) {
   const { id } = await context.params;
-  if (normalizeShareCode(id)) {
+  if (normalizeShareCode(id) || parseHandle(id)) {
     const existing = await readMerklisteRecord(id);
     if (!existing) {
       return NextResponse.json(

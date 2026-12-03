@@ -31,6 +31,7 @@ import {
 import { shareCodeFromPayload } from "@/lib/merkliste-share-code";
 import {
   listSharePath,
+  listSharePathFromHandle,
   readMerklisteLocal,
   writeMerklisteLocal,
 } from "@/lib/interest-storage";
@@ -141,13 +142,14 @@ async function loadMerklistePayload(
   ref: string,
 ): Promise<MerklistePayload | null> {
   try {
-    const response = await fetch(`/api/lists/${ref}`, {
+    const response = await fetch(`/api/lists/${encodeURIComponent(ref)}`, {
       method: "GET",
       headers: { Accept: "application/json" },
       cache: "no-store",
     });
     if (!response.ok) return null;
     const payload: unknown = await response.json();
+    // Share codes / Handles resolve to the stored 32-hex id — don't constrain.
     const expectedId = isValidListId(ref) ? ref : undefined;
     const document = parseMerklisteDocument(payload, expectedId);
     if (!document) return null;
@@ -635,7 +637,6 @@ export function useMerkliste() {
   const interests: InterestMap = hydrated ? document.interests : {};
   const knownEventIds = hydrated ? document.knownEventIds : [];
   const listId = hydrated ? document.id : null;
-  const sharePath = listId ? listSharePath(listId) : null;
   const credentials =
     hydrated && memoryCredentials
       ? memoryCredentials
@@ -644,6 +645,11 @@ export function useMerkliste() {
         : null;
   const shareCode = credentials?.shareCode ?? null;
   const handle = hydrated ? memoryHandle : null;
+  const sharePath = handle
+    ? listSharePathFromHandle(handle)
+    : listId
+      ? listSharePath(listId)
+      : null;
 
   return {
     interests,

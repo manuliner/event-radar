@@ -18,9 +18,23 @@ export type FriendAddInput =
   | { kind: "code"; listId: string }
   | { kind: "handle"; handle: MerklisteHandle };
 
-/** Prefer Handle (`Name#1234`), else Share code / `?liste=`. */
+function handleFromListeQuery(raw: string): MerklisteHandle | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  try {
+    const url = trimmed.includes("://")
+      ? new URL(trimmed)
+      : new URL(trimmed, "https://radar.local");
+    const value = url.searchParams.get("liste");
+    return value ? parseHandle(value) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Prefer Handle (`Name#1234`), else Share code / `?liste=` (Handle or code). */
 export function parseFriendAddInput(raw: string): FriendAddInput | null {
-  const handle = parseHandle(raw);
+  const handle = parseHandle(raw) ?? handleFromListeQuery(raw);
   if (handle) return { kind: "handle", handle };
   const listId = parseMerklisteShareInput(raw);
   if (listId) return { kind: "code", listId };

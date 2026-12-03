@@ -5,7 +5,7 @@
 
 ## 🎉 What's New
 
-<!-- Add new features here -->
+- Merkliste-Deep-Link `?liste=` akzeptiert jetzt auch das **Handle** (`Name%231234`), zusätzlich zu Share code und Hex-Id
 
 ## 🐛 Bug Fixes
 
