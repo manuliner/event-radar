@@ -27,8 +27,8 @@ export default function Home() {
             Event Radar
           </h1>
           <p className="mt-4 max-w-md text-base leading-relaxed text-[var(--ink-muted)] sm:text-lg">
-            Was als Nächstes ansteht — Roh-Feed, persönliche Merkliste per
-            Teilen-Link, und ein Hinweis wenn neue Events zum Swipen da sind.
+            Programme aus Karlsruhe. Merk dir Termine, teile deinen Code, und
+            sieh unter Gemeinsam, wohin ihr beide wollt.
           </p>
         </header>
 

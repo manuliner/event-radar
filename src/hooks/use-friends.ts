@@ -63,7 +63,7 @@ async function fetchFriendMerkliste(
       cache: "no-store",
     });
     if (!response.ok) return null;
-    return parseMerklisteDocument(await response.json(), listId);
+    return parseMerklisteDocument(await response.json());
   } catch {
     return null;
   }
@@ -116,7 +116,7 @@ export function useFriends() {
             friend.listId,
             {
               status: "error" as const,
-              message: "Merkliste nicht erreichbar",
+              message: "gerade nicht erreichbar",
             },
           ] as const;
         }

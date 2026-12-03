@@ -19,9 +19,11 @@ import {
   mintMerklisteCredentials,
   parseCredentialExport,
   readMerklisteCredentials,
+  withShareCode,
   writeMerklisteCredentials,
   type MerklisteCredentials,
 } from "@/lib/merkliste-credentials";
+import { shareCodeFromPayload } from "@/lib/merkliste-share-code";
 import {
   listSharePath,
   readMerklisteLocal,
@@ -78,6 +80,14 @@ function setCredentials(next: MerklisteCredentials) {
   emit();
 }
 
+function rememberShareCode(shareCode: string | null) {
+  if (!memoryCredentials) return;
+  const next = withShareCode(memoryCredentials, shareCode);
+  if (next === memoryCredentials) return;
+  memoryCredentials = next;
+  emit();
+}
+
 async function fetchMerkliste(id: string): Promise<MerklisteDocument | null> {
   try {
     const response = await fetch(`/api/lists/${id}`, {
@@ -86,7 +96,9 @@ async function fetchMerkliste(id: string): Promise<MerklisteDocument | null> {
       cache: "no-store",
     });
     if (!response.ok) return null;
-    return parseMerklisteDocument(await response.json(), id);
+    const payload: unknown = await response.json();
+    rememberShareCode(shareCodeFromPayload(payload));
+    return parseMerklisteDocument(payload, id);
   } catch {
     return null;
   }
@@ -110,7 +122,9 @@ async function pushMerkliste(
       body: JSON.stringify(document),
     });
     if (!response.ok) return null;
-    return parseMerklisteDocument(await response.json(), document.id);
+    const payload: unknown = await response.json();
+    rememberShareCode(shareCodeFromPayload(payload));
+    return parseMerklisteDocument(payload, document.id);
   } catch {
     return null;
   }
@@ -386,11 +400,13 @@ export function useMerkliste() {
       : hydrated && listId
         ? ensureCredentialsForListId(listId)
         : null;
+  const shareCode = credentials?.shareCode ?? null;
 
   return {
     interests,
     knownEventIds,
     listId,
+    shareCode,
     sharePath,
     credentials,
     syncState,

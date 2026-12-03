@@ -7,7 +7,7 @@ import {
   formatCredentialExport,
   type MerklisteCredentials,
 } from "@/lib/merkliste-credentials";
-import { isValidListId } from "@/lib/merkliste-id";
+import { parseMerklisteShareInput } from "@/lib/merkliste-share-code";
 import type { FriendLoadState } from "@/hooks/use-friends";
 import {
   findMatches,
@@ -44,7 +44,7 @@ export function GemeinsamPanel({
   onRotateCredentials,
 }: GemeinsamPanelProps) {
   const [name, setName] = useState("");
-  const [listId, setListId] = useState("");
+  const [code, setCode] = useState("");
   const [importRaw, setImportRaw] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -69,14 +69,14 @@ export function GemeinsamPanel({
 
   async function handleAdd(event: FormEvent) {
     event.preventDefault();
-    const id = listId.trim().toLowerCase();
-    if (!name.trim() || !isValidListId(id)) {
-      setMessage("Name und gültige 32-stellige Merkliste-Id nötig.");
+    const listId = parseMerklisteShareInput(code);
+    if (!name.trim() || !listId) {
+      setMessage("Name und ein gültiger Code sind nötig.");
       return;
     }
-    onAddFriend({ name: name.trim(), listId: id });
+    onAddFriend({ name: name.trim(), listId });
     setName("");
-    setListId("");
+    setCode("");
     setMessage("Freund gespeichert.");
   }
 
@@ -85,19 +85,19 @@ export function GemeinsamPanel({
     const ok = await onImportCredentials(importRaw);
     setMessage(
       ok
-        ? "Credentials übernommen — lokale Gemerkt-Liste gepusht."
-        : "Import ungültig.",
+        ? "Dieses Gerät nutzt jetzt dieselbe Merkliste."
+        : "Schlüssel ungültig.",
     );
     if (ok) setImportRaw("");
   }
 
   async function handleRotate() {
-    const ok = await onRotateCredentials();
-    setMessage(
-      ok
-        ? "Neue Merkliste-Id — alte Links sind tot. An Freunde neu verteilen."
-        : "Rotieren fehlgeschlagen.",
+    const ok = window.confirm(
+      "Alte Codes hören auf zu gelten. Freunde brauchen den neuen Code. Fortfahren?",
     );
+    if (!ok) return;
+    const rotated = await onRotateCredentials();
+    setMessage(rotated ? "Neuer Code ist aktiv." : "Hat nicht geklappt.");
   }
 
   async function handleRefresh() {
@@ -115,72 +115,12 @@ export function GemeinsamPanel({
           Gemeinsam
         </p>
         <h2 className="mt-1 font-[family-name:var(--font-display)] text-2xl tracking-tight text-[var(--ink)]">
-          Matches mit Freunden
+          Wohin ihr beide wollt
         </h2>
         <p className="mt-2 max-w-md text-sm leading-relaxed text-[var(--ink-muted)]">
-          Schnittmenge eurer gemerkten Termine. Die Merkliste-Id zeigt Freunden
-          deine kompletten Merks — nur mit Leuten teilen, denen du das zeigen
-          willst.
+          Termine, die du und mindestens eine Freundin oder ein Freund gemerkt
+          habt.
         </p>
-      </section>
-
-      <section className="space-y-3 border-t border-[var(--ink-line)] pt-6">
-        <h3 className="text-sm font-medium text-[var(--ink)]">
-          Deine Credentials
-        </h3>
-        <p className="text-xs text-[var(--ink-muted)]">
-          Write-Token nie an Freunde geben. Für ein zweites Gerät den Block
-          exportieren/importieren.
-        </p>
-        {credentials ? (
-          <pre className="overflow-x-auto border border-[var(--ink-line)] bg-[color-mix(in_oklab,var(--canvas)_92%,#fff)] p-3 font-mono text-xs text-[var(--ink)]">
-            {exportBlock}
-          </pre>
-        ) : null}
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            className="inline-flex min-h-10 items-center border border-[var(--ink-line)] px-3 text-sm hover:border-[var(--ink)]/40"
-            onClick={async () => {
-              if (!exportBlock) return;
-              try {
-                await navigator.clipboard.writeText(exportBlock);
-                setMessage("Credential-Block kopiert.");
-              } catch {
-                window.prompt("Credentials kopieren:", exportBlock);
-              }
-            }}
-          >
-            Credentials kopieren
-          </button>
-          <button
-            type="button"
-            className="inline-flex min-h-10 items-center border border-[var(--ink-line)] px-3 text-sm hover:border-[var(--ink)]/40"
-            onClick={() => void handleRotate()}
-          >
-            Rotieren
-          </button>
-        </div>
-        <form onSubmit={(e) => void handleImport(e)} className="space-y-2">
-          <label className="block text-xs text-[var(--ink-muted)]">
-            Credentials importieren
-            <textarea
-              value={importRaw}
-              onChange={(e) => setImportRaw(e.target.value)}
-              rows={3}
-              className="mt-1 w-full border border-[var(--ink-line)] bg-transparent p-2 font-mono text-xs text-[var(--ink)]"
-              placeholder={
-                "event-radar-merkliste\nid: …\nwrite: …"
-              }
-            />
-          </label>
-          <button
-            type="submit"
-            className="inline-flex min-h-10 items-center border border-[var(--ink)] bg-[var(--ink)] px-3 text-sm text-[var(--canvas)]"
-          >
-            Importieren
-          </button>
-        </form>
       </section>
 
       <section className="space-y-3 border-t border-[var(--ink-line)] pt-6">
@@ -198,6 +138,10 @@ export function GemeinsamPanel({
             Aktualisieren
           </button>
         </div>
+        <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
+          Du siehst, was die Person gemerkt hat. Damit ihr beide gemeinsame
+          Termine seht, muss jede Person den Code der anderen eintragen.
+        </p>
         <form
           onSubmit={(e) => void handleAdd(e)}
           className="flex flex-col gap-2 sm:flex-row"
@@ -209,10 +153,13 @@ export function GemeinsamPanel({
             className="min-h-10 flex-1 border border-[var(--ink-line)] bg-transparent px-3 text-sm"
           />
           <input
-            value={listId}
-            onChange={(e) => setListId(e.target.value)}
-            placeholder="Merkliste-Id (32 Hex)"
-            className="min-h-10 flex-[2] border border-[var(--ink-line)] bg-transparent px-3 font-mono text-sm"
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            placeholder="Code (AB3K-7N2Q)"
+            autoCapitalize="characters"
+            autoCorrect="off"
+            spellCheck={false}
+            className="min-h-10 flex-[2] border border-[var(--ink-line)] bg-transparent px-3 font-mono text-sm tracking-wide"
           />
           <button
             type="submit"
@@ -232,9 +179,6 @@ export function GemeinsamPanel({
               >
                 <div>
                   <p className="text-sm text-[var(--ink)]">{friend.name}</p>
-                  <p className="font-mono text-xs text-[var(--ink-muted)]">
-                    {friend.listId}
-                  </p>
                   <p className="text-xs text-[var(--ink-muted)]">
                     {load?.status === "loading"
                       ? "Lädt…"
@@ -277,6 +221,60 @@ export function GemeinsamPanel({
           }
         />
       </section>
+
+      <details className="border-t border-[var(--ink-line)] pt-6">
+        <summary className="cursor-pointer text-sm font-medium text-[var(--ink)]">
+          Dieses Gerät
+        </summary>
+        <div className="mt-3 space-y-3">
+          <p className="text-xs text-[var(--ink-muted)]">
+            Für Handy und Laptop: Schlüssel kopieren und dort einfügen. Nicht an
+            Freunde schicken.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              className="inline-flex min-h-10 items-center border border-[var(--ink-line)] px-3 text-sm hover:border-[var(--ink)]/40"
+              onClick={async () => {
+                if (!exportBlock) return;
+                try {
+                  await navigator.clipboard.writeText(exportBlock);
+                  setMessage("Schlüssel kopiert.");
+                } catch {
+                  window.prompt("Schlüssel kopieren:", exportBlock);
+                }
+              }}
+            >
+              Schlüssel kopieren
+            </button>
+            <button
+              type="button"
+              className="inline-flex min-h-10 items-center border border-[var(--ink-line)] px-3 text-sm hover:border-[var(--ink)]/40"
+              onClick={() => void handleRotate()}
+            >
+              Neuen Code erzeugen
+            </button>
+          </div>
+          <form onSubmit={(e) => void handleImport(e)} className="space-y-2">
+            <label className="block text-xs text-[var(--ink-muted)]">
+              Schlüssel von einem anderen Gerät
+              <textarea
+                value={importRaw}
+                onChange={(e) => setImportRaw(e.target.value)}
+                rows={3}
+                className="mt-1 w-full border border-[var(--ink-line)] bg-transparent p-2 font-mono text-xs text-[var(--ink)]"
+                placeholder={"event-radar-merkliste\nid: …\nwrite: …"}
+              />
+            </label>
+            <button
+              type="submit"
+              className="inline-flex min-h-10 items-center border border-[var(--ink)] bg-[var(--ink)] px-3 text-sm text-[var(--canvas)]"
+            >
+              Übernehmen
+            </button>
+          </form>
+        </div>
+      </details>
     </div>
   );
 }

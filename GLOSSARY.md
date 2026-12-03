@@ -49,8 +49,12 @@ Zwei **Listings** derselben **Venue** am selben Tag mit sehr ähnlichem Titel, d
 _Avoid_: Collision, Clash
 
 **Merkliste**:
-Die persönliche, sharebare Sammlung gemerkter **Events** eines Besuchers (**Finder**: rechts swipen). Identifiziert über einen unguessbaren Share-Token (`?liste=`), lokal und serverseitig gespeichert — kein Login. Für **Friends** ist die lesbare Id vom **Write token** getrennt (ADR-0010).
+Die persönliche, sharebare Sammlung gemerkter **Events** eines Besuchers (**Finder**: rechts swipen). Intern eine unguessbare 32-hex-Id plus **Write token**; für **Friends** ein kurzer **Share code**. Lokal und serverseitig gespeichert — kein Login (ADR-0010 / 0012).
 _Avoid_: Wishlist, Favorites-Account, Bookmark-Sync; Interest list
+
+**Share code**:
+Acht Crockford-Zeichen, angezeigt als `XXXX-XXXX`. Damit trägt ein **Friend** die fremde **Merkliste** in sein lokales Buch ein (nur lesen). Nicht der **Write token**, nicht die interne 32-hex-Id.
+_Avoid_: PIN, invite code, hex id, deep link (als primärer Tausch)
 
 **Finder**:
 Der Swipe-Deck-Modus zum Entscheiden über noch offene **Events** (merken / ausblenden). Neue, noch nicht anerkannte Events lösen einen Hinweis aus.
@@ -61,7 +65,7 @@ Privates Secret zum Aktualisieren einer **Merkliste**. Bleibt auf dem Gerät (od
 _Avoid_: Password, API key (zu generisch), owner secret
 
 **Friend**:
-Lokal gespeicherter Eintrag aus Anzeigename plus fremder Merkliste-Share-Id, um deren gemerkte **Fingerprints** für **Matches** zu laden.
+Lokal gespeicherter Eintrag aus Anzeigename plus fremdem **Share code**, um deren gemerkte **Fingerprints** für **Matches** zu laden.
 _Avoid_: Follower, contact, buddy
 
 **Match**:
