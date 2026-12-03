@@ -5,6 +5,7 @@ import {
 } from "@/lib/merkliste-document";
 import { isValidListId } from "@/lib/merkliste-id";
 import { normalizeShareCode } from "@/lib/merkliste-share-code";
+import type { MerklisteHandle } from "@/lib/merkliste-handle";
 import {
   deleteMerklisteAuthorized,
   readMerklisteRecord,
@@ -38,8 +39,9 @@ function unauthorized(message: string) {
 function merklistePayload(
   document: ReturnType<typeof createEmptyMerkliste>,
   shareCode: string | null,
+  handle: MerklisteHandle | null = null,
 ) {
-  return { ...document, shareCode };
+  return { ...document, shareCode, handle };
 }
 
 /**
@@ -59,7 +61,11 @@ export async function GET(_request: Request, context: RouteContext) {
       );
     }
     return NextResponse.json(
-      merklistePayload(existing.document, existing.shareCode),
+      merklistePayload(
+        existing.document,
+        existing.shareCode,
+        existing.handle,
+      ),
     );
   }
   if (!isValidListId(id)) {
@@ -71,6 +77,7 @@ export async function GET(_request: Request, context: RouteContext) {
     merklistePayload(
       existing?.document ?? createEmptyMerkliste(id),
       existing?.shareCode ?? null,
+      existing?.handle ?? null,
     ),
   );
 }
@@ -147,7 +154,7 @@ export async function PUT(request: Request, context: RouteContext) {
   }
 
   return NextResponse.json(
-    merklistePayload(result.document, result.shareCode),
+    merklistePayload(result.document, result.shareCode, result.handle),
   );
 }
 

@@ -8,7 +8,10 @@ import {
   formatCredentialExport,
   type MerklisteCredentials,
 } from "@/lib/merkliste-credentials";
-import { parseMerklisteShareInput } from "@/lib/merkliste-share-code";
+import {
+  formatHandle,
+  type MerklisteHandle,
+} from "@/lib/merkliste-handle";
 import type { FriendLoadState } from "@/hooks/use-friends";
 import {
   findMatches,
@@ -25,13 +28,21 @@ type GemeinsamPanelProps = {
   interests: InterestMap;
   credentials: MerklisteCredentials | null;
   shareCode: string | null;
+  handle: MerklisteHandle | null;
   syncState: "idle" | "syncing" | "ready" | "error";
   friends: FriendRef[];
   loads: Record<string, FriendLoadState>;
   saveCounts?: SaveCountMap;
-  onAddFriend: (friend: FriendRef) => void;
+  onAddFriendFromInput: (
+    name: string,
+    codeOrHandle: string,
+  ) => Promise<string | null>;
   onRemoveFriend: (listId: string) => void;
   onRefreshFriends: () => Promise<void>;
+  onMergeConnections: () => Promise<void>;
+  onCreateInvite: () => Promise<{ url: string; handle: string } | null>;
+  onRenameHandle: (displayName: string) => Promise<string | null>;
+  onEnsureProfile: () => Promise<unknown>;
   onImportCredentials: (raw: string) => Promise<boolean>;
   onRotateCredentials: () => Promise<boolean>;
 };
@@ -41,25 +52,41 @@ export function GemeinsamPanel({
   interests,
   credentials,
   shareCode,
+  handle,
   syncState,
   friends,
   loads,
   saveCounts,
-  onAddFriend,
+  onAddFriendFromInput,
   onRemoveFriend,
   onRefreshFriends,
+  onMergeConnections,
+  onCreateInvite,
+  onRenameHandle,
+  onEnsureProfile,
   onImportCredentials,
   onRotateCredentials,
 }: GemeinsamPanelProps) {
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
+  const [displayNameDraft, setDisplayNameDraft] = useState(
+    handle?.displayName ?? "",
+  );
   const [importRaw, setImportRaw] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
-    void onRefreshFriends();
-  }, [onRefreshFriends, friends.length]);
+    setDisplayNameDraft(handle?.displayName ?? "");
+  }, [handle?.displayName]);
+
+  useEffect(() => {
+    void (async () => {
+      await onEnsureProfile();
+      await onMergeConnections();
+      await onRefreshFriends();
+    })();
+  }, [onEnsureProfile, onMergeConnections, onRefreshFriends, friends.length]);
 
   const friendSets = friends.map((friend) => {
     const load = loads[friend.listId];
@@ -77,15 +104,22 @@ export function GemeinsamPanel({
 
   async function handleAdd(event: FormEvent) {
     event.preventDefault();
-    const listId = parseMerklisteShareInput(code);
-    if (!name.trim() || !listId) {
-      setMessage("Name und ein gültiger Code sind nötig.");
+    const error = await onAddFriendFromInput(name, code);
+    if (error) {
+      setMessage(error);
       return;
     }
-    onAddFriend({ name: name.trim(), listId });
     setName("");
     setCode("");
     setMessage("Freund gespeichert.");
+  }
+
+  async function handleRename(event: FormEvent) {
+    event.preventDefault();
+    const formatted = await onRenameHandle(displayNameDraft);
+    setMessage(
+      formatted ? `Du heißt jetzt ${formatted}.` : "Name konnte nicht geändert werden.",
+    );
   }
 
   async function handleImport(event: FormEvent) {
@@ -101,7 +135,7 @@ export function GemeinsamPanel({
 
   async function handleRotate() {
     const ok = window.confirm(
-      "Alte Codes hören auf zu gelten. Freunde brauchen den neuen Code. Fortfahren?",
+      "Alte Codes und Links hören auf zu gelten. Freunde brauchen einen neuen Link. Fortfahren?",
     );
     if (!ok) return;
     const rotated = await onRotateCredentials();
@@ -110,6 +144,7 @@ export function GemeinsamPanel({
 
   async function handleRefresh() {
     setRefreshing(true);
+    await onMergeConnections();
     await onRefreshFriends();
     setRefreshing(false);
   }
@@ -147,10 +182,47 @@ export function GemeinsamPanel({
           </button>
         </div>
         <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
-          Du siehst, was die Person gemerkt hat. Damit ihr beide gemeinsame
-          Termine seht, muss jede Person den Code der anderen eintragen.
+          Teilen schickt einen Link — öffnet ihr ihn, seid ihr beide verbunden.
+          Handle oder Code gehen auch manuell.
         </p>
-        <MerklisteShare shareCode={shareCode} syncState={syncState} />
+
+        <form
+          onSubmit={(e) => void handleRename(e)}
+          className="flex flex-col gap-2 sm:flex-row sm:items-end"
+        >
+          <label className="flex-1 text-xs text-[var(--ink-muted)]">
+            Dein Name
+            <input
+              value={displayNameDraft}
+              onChange={(e) => setDisplayNameDraft(e.target.value)}
+              placeholder="Anzeigename"
+              className="mt-1 min-h-10 w-full border border-[var(--ink-line)] bg-transparent px-3 text-sm text-[var(--ink)]"
+            />
+          </label>
+          <button
+            type="submit"
+            className="inline-flex min-h-10 items-center justify-center border border-[var(--ink-line)] px-3 text-sm hover:border-[var(--ink)]/40"
+          >
+            Speichern
+            {handle ? (
+              <span className="ml-2 text-xs text-[var(--ink-muted)]">
+                #{handle.nameTag}
+              </span>
+            ) : null}
+          </button>
+        </form>
+        {handle ? (
+          <p className="text-xs text-[var(--ink-muted)]">
+            Handle: {formatHandle(handle)}
+          </p>
+        ) : null}
+
+        <MerklisteShare
+          shareCode={shareCode}
+          handle={handle}
+          syncState={syncState}
+          onCreateInvite={onCreateInvite}
+        />
         <form
           onSubmit={(e) => void handleAdd(e)}
           className="flex flex-col gap-2 sm:flex-row"
@@ -164,11 +236,10 @@ export function GemeinsamPanel({
           <input
             value={code}
             onChange={(e) => setCode(e.target.value)}
-            placeholder="Code (AB3K-7N2Q)"
-            autoCapitalize="characters"
+            placeholder="Handle oder Code"
             autoCorrect="off"
             spellCheck={false}
-            className="min-h-10 flex-[2] border border-[var(--ink-line)] bg-transparent px-3 font-mono text-sm tracking-wide"
+            className="min-h-10 flex-[2] border border-[var(--ink-line)] bg-transparent px-3 text-sm tracking-wide"
           />
           <button
             type="submit"

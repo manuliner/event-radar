@@ -1,6 +1,7 @@
 "use client";
 
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { DateFilterControl } from "@/components/date-filter";
 import { FeedList } from "@/components/feed-list";
 import { FeedModeSwitch, type FeedMode } from "@/components/feed-mode-switch";
@@ -12,6 +13,7 @@ import { VenueFilterControl } from "@/components/venue-filter";
 import { VenueSuggestionPanel } from "@/components/venue-suggestion-panel";
 import { useFriends } from "@/hooks/use-friends";
 import { useMerkliste } from "@/hooks/use-merkliste";
+import { isValidInviteId } from "@/lib/merkliste-invite";
 import {
   adjustSaveCount,
   countInterestDecisions,
@@ -50,12 +52,17 @@ function FeedPanelInner({
   const [tagFilter, setTagFilter] = useState<TagFilter>("alle");
   const [dateFilter, setDateFilter] = useState<DateFilter>({ kind: "alle" });
   const [saveCounts, setSaveCounts] = useState(initialSaveCounts);
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
   const {
     interests,
     knownEventIds,
     shareCode,
+    handle,
     credentials,
     syncState,
+    hydrated: merklisteHydrated,
     decide,
     toggleSaved,
     reset,
@@ -63,16 +70,22 @@ function FeedPanelInner({
     acknowledgeFeed,
     importCredentials,
     rotateCredentials,
+    ensureProfile,
+    renameHandle,
+    createInvite,
   } = useMerkliste();
   const {
     friends,
     loads,
-    addFriend,
+    addFriendFromInput,
     deleteFriend,
     refreshFriends,
+    mergeConnections,
+    acceptInvite,
   } = useFriends();
   const counts = countInterestDecisions(interests);
   const panelRef = useRef<HTMLDivElement>(null);
+  const inviteHandled = useRef<string | null>(null);
 
   const upcoming = filterOutPastEvents(events);
   const venueFiltered = filterEventsByVenue(upcoming, venueFilter);
@@ -131,6 +144,57 @@ function FeedPanelInner({
     if (mode !== "finder" && mode !== "gemeinsam") return;
     panelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [mode]);
+
+  useEffect(() => {
+    if (!merklisteHydrated || !credentials || syncState === "syncing") return;
+    const inviteId = searchParams.get("zusammen");
+    if (!inviteId || !isValidInviteId(inviteId)) return;
+    if (inviteHandled.current === inviteId) return;
+    inviteHandled.current = inviteId;
+
+    let cancelled = false;
+    void (async () => {
+      await ensureProfile();
+      if (cancelled) return;
+      const friend = await acceptInvite(
+        inviteId,
+        credentials.listId,
+        credentials.writeToken,
+      );
+      if (cancelled) return;
+      const params = new URLSearchParams(searchParams.toString());
+      params.delete("zusammen");
+      const query = params.toString();
+      router.replace(query ? `${pathname}?${query}` : pathname, {
+        scroll: false,
+      });
+      if (friend) {
+        setMode("gemeinsam");
+        await mergeConnections(credentials.listId, credentials.writeToken);
+        await refreshFriends();
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    merklisteHydrated,
+    credentials,
+    syncState,
+    searchParams,
+    ensureProfile,
+    acceptInvite,
+    mergeConnections,
+    refreshFriends,
+    router,
+    pathname,
+  ]);
+
+  const onMergeConnections = useCallback(async () => {
+    if (!credentials) return;
+    await mergeConnections(credentials.listId, credentials.writeToken);
+  }, [credentials, mergeConnections]);
 
   function openFinderAndAck() {
     acknowledgeFeed(feedIds);
@@ -194,13 +258,18 @@ function FeedPanelInner({
           interests={interests}
           credentials={credentials}
           shareCode={shareCode}
+          handle={handle}
           syncState={syncState}
           friends={friends}
           loads={loads}
           saveCounts={saveCounts}
-          onAddFriend={addFriend}
+          onAddFriendFromInput={addFriendFromInput}
           onRemoveFriend={deleteFriend}
           onRefreshFriends={refreshFriends}
+          onMergeConnections={onMergeConnections}
+          onCreateInvite={createInvite}
+          onRenameHandle={renameHandle}
+          onEnsureProfile={ensureProfile}
           onImportCredentials={importCredentials}
           onRotateCredentials={rotateCredentials}
         />

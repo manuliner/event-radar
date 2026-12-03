@@ -24,6 +24,10 @@ import {
   writeMerklisteCredentials,
   type MerklisteCredentials,
 } from "@/lib/merkliste-credentials";
+import {
+  formatHandle,
+  type MerklisteHandle,
+} from "@/lib/merkliste-handle";
 import { shareCodeFromPayload } from "@/lib/merkliste-share-code";
 import {
   listSharePath,
@@ -48,7 +52,23 @@ const EMPTY_DOC: MerklisteDocument = Object.freeze(
 
 let memoryDoc: MerklisteDocument = EMPTY_DOC;
 let memoryCredentials: MerklisteCredentials | null = null;
+let memoryHandle: MerklisteHandle | null = null;
 const listeners = new Set<() => void>();
+
+function handleFromPayload(value: unknown): MerklisteHandle | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return null;
+  }
+  const raw = (value as { handle?: unknown }).handle;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const record = raw as Record<string, unknown>;
+  const displayName =
+    typeof record.displayName === "string" ? record.displayName.trim() : "";
+  const nameTag =
+    typeof record.nameTag === "string" ? record.nameTag.trim() : "";
+  if (!displayName || !/^\d{4}$/.test(nameTag)) return null;
+  return { displayName, nameTag };
+}
 
 function emit() {
   for (const listener of listeners) listener();
@@ -89,6 +109,24 @@ function rememberShareCode(shareCode: string | null) {
   emit();
 }
 
+function rememberHandle(handle: MerklisteHandle | null) {
+  if (!handle) return;
+  if (
+    memoryHandle &&
+    memoryHandle.displayName === handle.displayName &&
+    memoryHandle.nameTag === handle.nameTag
+  ) {
+    return;
+  }
+  memoryHandle = handle;
+  emit();
+}
+
+function rememberProfilePayload(payload: unknown) {
+  rememberShareCode(shareCodeFromPayload(payload));
+  rememberHandle(handleFromPayload(payload));
+}
+
 async function fetchMerkliste(id: string): Promise<MerklisteDocument | null> {
   try {
     const response = await fetch(`/api/lists/${id}`, {
@@ -98,7 +136,7 @@ async function fetchMerkliste(id: string): Promise<MerklisteDocument | null> {
     });
     if (!response.ok) return null;
     const payload: unknown = await response.json();
-    rememberShareCode(shareCodeFromPayload(payload));
+    rememberProfilePayload(payload);
     return parseMerklisteDocument(payload, id);
   } catch {
     return null;
@@ -124,7 +162,7 @@ async function pushMerkliste(
     });
     if (!response.ok) return null;
     const payload: unknown = await response.json();
-    rememberShareCode(shareCodeFromPayload(payload));
+    rememberProfilePayload(payload);
     return parseMerklisteDocument(payload, document.id);
   } catch {
     return null;
@@ -362,6 +400,7 @@ export function useMerkliste() {
       id: next.listId,
       updatedAt: new Date().toISOString(),
     };
+    memoryHandle = null;
     setCredentials(next);
     setMemory(nextDoc, true);
     setSyncState("syncing");
@@ -389,6 +428,112 @@ export function useMerkliste() {
     return true;
   }, [pathname, router, searchParams]);
 
+  const ensureProfile = useCallback(async (): Promise<{
+    shareCode: string;
+    handle: MerklisteHandle;
+    formatted: string;
+  } | null> => {
+    const credentials = memoryCredentials;
+    if (!credentials) return null;
+    try {
+      const response = await fetch(`/api/lists/${credentials.listId}/profile`, {
+        method: "GET",
+        headers: {
+          Accept: "application/json",
+          [WRITE_TOKEN_HEADER]: credentials.writeToken,
+        },
+        cache: "no-store",
+      });
+      if (!response.ok) return null;
+      const payload: unknown = await response.json();
+      rememberProfilePayload(payload);
+      const handle = handleFromPayload(payload);
+      const shareCode = shareCodeFromPayload(payload);
+      if (!handle || !shareCode) return null;
+      return {
+        shareCode,
+        handle,
+        formatted: formatHandle(handle),
+      };
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const renameHandle = useCallback(
+    async (displayName: string): Promise<string | null> => {
+      const credentials = memoryCredentials;
+      if (!credentials) return null;
+      try {
+        const response = await fetch(
+          `/api/lists/${credentials.listId}/profile`,
+          {
+            method: "PATCH",
+            headers: {
+              Accept: "application/json",
+              "Content-Type": "application/json",
+              [WRITE_TOKEN_HEADER]: credentials.writeToken,
+            },
+            body: JSON.stringify({ displayName }),
+          },
+        );
+        if (!response.ok) return null;
+        const payload: unknown = await response.json();
+        rememberProfilePayload(payload);
+        const handle = handleFromPayload(payload);
+        return handle ? formatHandle(handle) : null;
+      } catch {
+        return null;
+      }
+    },
+    [],
+  );
+
+  const createInvite = useCallback(async (): Promise<{
+    id: string;
+    path: string;
+    handle: string;
+    url: string;
+  } | null> => {
+    const credentials = memoryCredentials;
+    if (!credentials) return null;
+    const profile = await ensureProfile();
+    if (!profile) return null;
+    try {
+      const response = await fetch("/api/invites", {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          [WRITE_TOKEN_HEADER]: credentials.writeToken,
+        },
+        body: JSON.stringify({ listId: credentials.listId }),
+      });
+      if (!response.ok) return null;
+      const payload = (await response.json()) as {
+        id?: string;
+        path?: string;
+        handle?: string;
+      };
+      if (
+        typeof payload.id !== "string" ||
+        typeof payload.path !== "string" ||
+        typeof payload.handle !== "string"
+      ) {
+        return null;
+      }
+      const url = `${window.location.origin}${payload.path}`;
+      return {
+        id: payload.id,
+        path: payload.path,
+        handle: payload.handle,
+        url,
+      };
+    } catch {
+      return null;
+    }
+  }, [ensureProfile]);
+
   const interests: InterestMap = hydrated ? document.interests : {};
   const knownEventIds = hydrated ? document.knownEventIds : [];
   const listId = hydrated ? document.id : null;
@@ -400,12 +545,14 @@ export function useMerkliste() {
         ? ensureCredentialsForListId(listId)
         : null;
   const shareCode = credentials?.shareCode ?? null;
+  const handle = hydrated ? memoryHandle : null;
 
   return {
     interests,
     knownEventIds,
     listId,
     shareCode,
+    handle,
     sharePath,
     credentials,
     syncState,
@@ -417,5 +564,8 @@ export function useMerkliste() {
     acknowledgeFeed,
     importCredentials,
     rotateCredentials,
+    ensureProfile,
+    renameHandle,
+    createInvite,
   };
 }

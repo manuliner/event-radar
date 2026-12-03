@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import {
+  parseFriendAddInput,
   readFriendBook,
   removeFriend,
   upsertFriend,
@@ -11,6 +12,7 @@ import {
   parseMerklisteDocument,
   type MerklisteDocument,
 } from "@/lib/merkliste-document";
+import { WRITE_TOKEN_HEADER } from "@/lib/merkliste-write-token";
 import {
   savedFingerprintSet,
   type FriendRef,
@@ -69,6 +71,40 @@ async function fetchFriendMerkliste(
   }
 }
 
+async function lookupHandleFriend(
+  raw: string,
+): Promise<FriendRef | null> {
+  const parsed = parseFriendAddInput(raw);
+  if (!parsed) return null;
+  if (parsed.kind === "code") {
+    return null;
+  }
+  try {
+    const response = await fetch(
+      `/api/handles?q=${encodeURIComponent(`${parsed.handle.displayName}#${parsed.handle.nameTag}`)}`,
+      {
+        method: "GET",
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+      },
+    );
+    if (!response.ok) return null;
+    const payload = (await response.json()) as {
+      shareCode?: string;
+      handle?: { displayName?: string };
+    };
+    if (typeof payload.shareCode !== "string") return null;
+    const name =
+      typeof payload.handle?.displayName === "string" &&
+      payload.handle.displayName.trim()
+        ? payload.handle.displayName.trim()
+        : parsed.handle.displayName;
+    return { name, listId: payload.shareCode };
+  } catch {
+    return null;
+  }
+}
+
 export function useFriends() {
   const friends = useSyncExternalStore(
     subscribe,
@@ -96,6 +132,112 @@ export function useFriends() {
       return next;
     });
   }, []);
+
+  const addFriendFromInput = useCallback(
+    async (name: string, codeOrHandle: string): Promise<string | null> => {
+      const parsed = parseFriendAddInput(codeOrHandle);
+      if (!parsed) {
+        return "Handle oder Code ist ungültig.";
+      }
+      const customName = name.trim();
+      if (parsed.kind === "code") {
+        if (!customName) {
+          return "Name und ein gültiger Handle oder Code sind nötig.";
+        }
+        addFriend({ name: customName, listId: parsed.listId });
+        return null;
+      }
+      const resolved = await lookupHandleFriend(codeOrHandle);
+      if (!resolved) {
+        return "Handle nicht gefunden.";
+      }
+      addFriend({
+        name: customName || resolved.name,
+        listId: resolved.listId,
+      });
+      return null;
+    },
+    [addFriend],
+  );
+
+  const mergeConnections = useCallback(
+    async (listId: string, writeToken: string): Promise<void> => {
+      try {
+        const response = await fetch(`/api/lists/${listId}/connections`, {
+          method: "GET",
+          headers: {
+            Accept: "application/json",
+            [WRITE_TOKEN_HEADER]: writeToken,
+          },
+          cache: "no-store",
+        });
+        if (!response.ok) return;
+        const payload = (await response.json()) as {
+          connections?: Array<{ name?: string; listId?: string }>;
+        };
+        const connections = Array.isArray(payload.connections)
+          ? payload.connections
+          : [];
+        let next = memoryFriends;
+        for (const connection of connections) {
+          if (
+            typeof connection.name === "string" &&
+            typeof connection.listId === "string"
+          ) {
+            next = upsertFriend(next, {
+              name: connection.name,
+              listId: connection.listId,
+            });
+          }
+        }
+        if (next !== memoryFriends) {
+          setFriends(next);
+        }
+      } catch {
+        // Ignore — local book still works.
+      }
+    },
+    [],
+  );
+
+  const acceptInvite = useCallback(
+    async (
+      inviteId: string,
+      listId: string,
+      writeToken: string,
+    ): Promise<FriendRef | null> => {
+      try {
+        const response = await fetch(`/api/invites/${inviteId}/accept`, {
+          method: "POST",
+          headers: {
+            Accept: "application/json",
+            "Content-Type": "application/json",
+            [WRITE_TOKEN_HEADER]: writeToken,
+          },
+          body: JSON.stringify({ listId }),
+        });
+        if (!response.ok) return null;
+        const payload = (await response.json()) as {
+          friend?: { name?: string; listId?: string };
+        };
+        if (
+          typeof payload.friend?.name !== "string" ||
+          typeof payload.friend?.listId !== "string"
+        ) {
+          return null;
+        }
+        const friend = {
+          name: payload.friend.name,
+          listId: payload.friend.listId,
+        };
+        addFriend(friend);
+        return friend;
+      } catch {
+        return null;
+      }
+    },
+    [addFriend],
+  );
 
   const refreshFriends = useCallback(async () => {
     const current = memoryFriends;
@@ -138,7 +280,10 @@ export function useFriends() {
     loads,
     hydrated,
     addFriend,
+    addFriendFromInput,
     deleteFriend,
     refreshFriends,
+    mergeConnections,
+    acceptInvite,
   };
 }

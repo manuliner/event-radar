@@ -47,7 +47,7 @@ describe("Match helper", () => {
   });
 
   it("explains empty Gemeinsam before Friends exist", () => {
-    expect(matchesEmptyMessage(0)).toMatch(/Code/i);
+    expect(matchesEmptyMessage(0)).toMatch(/Link|Handle/i);
     expect(matchesEmptyMessage(0)).not.toMatch(/Merkliste-Id|Hex|Match/i);
     expect(matchesEmptyMessage(2)).toMatch(/gemeinsamen Termine/i);
     expect(matchesEmptyMessage(2)).not.toMatch(/Merkliste-Id|Hex|Match/i);

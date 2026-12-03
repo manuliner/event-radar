@@ -4,6 +4,12 @@ import {
   type MerklisteDocument,
 } from "@/lib/merkliste-document";
 import { sql } from "@/lib/db";
+import {
+  createMerklisteHandle,
+  isValidNameTag,
+  normalizeDisplayName,
+  type MerklisteHandle,
+} from "@/lib/merkliste-handle";
 import { isValidListId } from "@/lib/merkliste-id";
 import {
   createShareCode,
@@ -19,9 +25,16 @@ import {
   type SaveCountMap,
 } from "@/packages/events";
 
+export type MerklisteProfile = {
+  listId: string;
+  shareCode: string;
+  handle: MerklisteHandle;
+};
+
 export type MerklisteRead = {
   document: MerklisteDocument;
   shareCode: string | null;
+  handle: MerklisteHandle | null;
 };
 
 type MerklisteRow = {
@@ -31,6 +44,8 @@ type MerklisteRow = {
   updated_at: string | Date;
   write_token?: string | null;
   share_code?: string | null;
+  display_name?: string | null;
+  name_tag?: string | null;
 };
 
 function rowToDocument(row: MerklisteRow): MerklisteDocument | null {
@@ -55,10 +70,27 @@ function shareCodeFromRow(row: MerklisteRow): string | null {
     : null;
 }
 
+function handleFromRow(row: MerklisteRow): MerklisteHandle | null {
+  const displayName =
+    typeof row.display_name === "string"
+      ? normalizeDisplayName(row.display_name)
+      : null;
+  const nameTag =
+    typeof row.name_tag === "string" && isValidNameTag(row.name_tag)
+      ? row.name_tag
+      : null;
+  if (!displayName || !nameTag) return null;
+  return { displayName, nameTag };
+}
+
 function rowToRead(row: MerklisteRow): MerklisteRead | null {
   const document = rowToDocument(row);
   if (!document) return null;
-  return { document, shareCode: shareCodeFromRow(row) };
+  return {
+    document,
+    shareCode: shareCodeFromRow(row),
+    handle: handleFromRow(row),
+  };
 }
 
 async function mintUniqueShareCode(): Promise<string> {
@@ -73,8 +105,23 @@ async function mintUniqueShareCode(): Promise<string> {
   return createShareCode();
 }
 
+async function mintUniqueHandle(
+  preferredName?: string,
+): Promise<MerklisteHandle> {
+  for (let attempt = 0; attempt < 16; attempt++) {
+    const handle = createMerklisteHandle(preferredName);
+    const rows = await sql<{ id: string }>(
+      `select id from merklisten
+       where lower(display_name) = lower($1) and name_tag = $2`,
+      [handle.displayName, handle.nameTag],
+    );
+    if (!rows[0]) return handle;
+  }
+  return createMerklisteHandle(preferredName);
+}
+
 const MERKLISTE_SELECT =
-  "id, interests, known_event_ids, updated_at, write_token, share_code";
+  "id, interests, known_event_ids, updated_at, write_token, share_code, display_name, name_tag";
 
 export async function readMerklisteRecord(
   ref: string,
@@ -126,7 +173,12 @@ export async function writeMerklisteAuthorized(
   document: MerklisteDocument,
   writeToken: string,
 ): Promise<
-  | { ok: true; document: MerklisteDocument; shareCode: string | null }
+  | {
+      ok: true;
+      document: MerklisteDocument;
+      shareCode: string | null;
+      handle: MerklisteHandle | null;
+    }
   | { ok: false; status: 401; message: string }
 > {
   if (!isValidListId(document.id)) {
@@ -160,7 +212,12 @@ export async function writeMerklisteAuthorized(
   const existing = await sql<{
     write_token: string | null;
     share_code: string | null;
-  }>(`select write_token, share_code from merklisten where id = $1`, [next.id]);
+    display_name: string | null;
+    name_tag: string | null;
+  }>(
+    `select write_token, share_code, display_name, name_tag from merklisten where id = $1`,
+    [next.id],
+  );
 
   const shareCode =
     typeof existing[0]?.share_code === "string" &&
@@ -168,10 +225,25 @@ export async function writeMerklisteAuthorized(
       ? existing[0].share_code
       : await mintUniqueShareCode();
 
+  const existingHandle = existing[0]
+    ? handleFromRow({
+        id: next.id,
+        interests: {},
+        known_event_ids: [],
+        updated_at: next.updatedAt,
+        display_name: existing[0].display_name,
+        name_tag: existing[0].name_tag,
+      })
+    : null;
+  const handle = existingHandle ?? (await mintUniqueHandle());
+
   if (!existing[0]) {
     const rows = await sql<MerklisteRow>(
-      `insert into merklisten (id, interests, known_event_ids, updated_at, write_token, share_code)
-       values ($1, $2::jsonb, $3::jsonb, $4::timestamptz, $5, $6)
+      `insert into merklisten (
+         id, interests, known_event_ids, updated_at, write_token, share_code,
+         display_name, name_tag
+       )
+       values ($1, $2::jsonb, $3::jsonb, $4::timestamptz, $5, $6, $7, $8)
        on conflict (id) do nothing
        returning ${MERKLISTE_SELECT}`,
       [
@@ -181,6 +253,8 @@ export async function writeMerklisteAuthorized(
         next.updatedAt,
         writeToken,
         shareCode,
+        handle.displayName,
+        handle.nameTag,
       ],
     );
     if (rows[0]) {
@@ -189,6 +263,7 @@ export async function writeMerklisteAuthorized(
         ok: true,
         document: read?.document ?? next,
         shareCode: read?.shareCode ?? shareCode,
+        handle: read?.handle ?? handle,
       };
     }
     // Lost insert race — fall through to token-matched update.
@@ -202,7 +277,9 @@ export async function writeMerklisteAuthorized(
            known_event_ids = $3::jsonb,
            updated_at = $4::timestamptz,
            write_token = $5,
-           share_code = coalesce(share_code, $6)
+           share_code = coalesce(share_code, $6),
+           display_name = coalesce(display_name, $7),
+           name_tag = coalesce(name_tag, $8)
        where id = $1 and (write_token is null or write_token = '')
        returning ${MERKLISTE_SELECT}`,
       [
@@ -212,6 +289,8 @@ export async function writeMerklisteAuthorized(
         next.updatedAt,
         writeToken,
         shareCode,
+        handle.displayName,
+        handle.nameTag,
       ],
     );
     if (claimed[0]) {
@@ -220,6 +299,7 @@ export async function writeMerklisteAuthorized(
         ok: true,
         document: read?.document ?? next,
         shareCode: read?.shareCode ?? shareCode,
+        handle: read?.handle ?? handle,
       };
     }
     // Another writer claimed first — retry as matched update below.
@@ -230,7 +310,9 @@ export async function writeMerklisteAuthorized(
      set interests = $2::jsonb,
          known_event_ids = $3::jsonb,
          updated_at = $4::timestamptz,
-         share_code = coalesce(share_code, $6)
+         share_code = coalesce(share_code, $6),
+         display_name = coalesce(display_name, $7),
+         name_tag = coalesce(name_tag, $8)
      where id = $1 and write_token = $5
      returning ${MERKLISTE_SELECT}`,
     [
@@ -240,6 +322,8 @@ export async function writeMerklisteAuthorized(
       next.updatedAt,
       writeToken,
       shareCode,
+      handle.displayName,
+      handle.nameTag,
     ],
   );
   if (!updated[0]) {
@@ -254,6 +338,144 @@ export async function writeMerklisteAuthorized(
     ok: true,
     document: read?.document ?? next,
     shareCode: read?.shareCode ?? shareCode,
+    handle: read?.handle ?? handle,
+  };
+}
+
+/**
+ * Ensure Share code + Handle exist for an owned Merkliste (creates empty shell
+ * if needed). Used before Teilen / invite accept.
+ */
+export async function ensureMerklisteProfile(
+  listId: string,
+  writeToken: string,
+): Promise<
+  | { ok: true; profile: MerklisteProfile }
+  | { ok: false; status: 401; message: string }
+> {
+  const existing = await readMerklisteRecord(listId);
+  if (
+    existing?.shareCode &&
+    existing.handle &&
+    isValidShareCode(existing.shareCode)
+  ) {
+    const stored = await readMerklisteWriteToken(listId);
+    if (!stored || stored !== writeToken) {
+      return { ok: false, status: 401, message: "Write-Token stimmt nicht" };
+    }
+    return {
+      ok: true,
+      profile: {
+        listId,
+        shareCode: existing.shareCode,
+        handle: existing.handle,
+      },
+    };
+  }
+
+  const document = existing?.document ?? createEmptyMerkliste(listId);
+  const written = await writeMerklisteAuthorized(document, writeToken);
+  if (!written.ok) {
+    return { ok: false, status: written.status, message: written.message };
+  }
+  if (!written.shareCode || !written.handle) {
+    return {
+      ok: false,
+      status: 401,
+      message: "Profil konnte nicht erzeugt werden",
+    };
+  }
+  return {
+    ok: true,
+    profile: {
+      listId,
+      shareCode: written.shareCode,
+      handle: written.handle,
+    },
+  };
+}
+
+export async function readMerklisteByHandle(
+  handle: MerklisteHandle,
+): Promise<MerklisteProfile | null> {
+  const displayName = normalizeDisplayName(handle.displayName);
+  if (!displayName || !isValidNameTag(handle.nameTag)) return null;
+  const rows = await sql<MerklisteRow>(
+    `select ${MERKLISTE_SELECT} from merklisten
+     where lower(display_name) = lower($1) and name_tag = $2`,
+    [displayName, handle.nameTag],
+  );
+  const row = rows[0];
+  if (!row) return null;
+  const shareCode = shareCodeFromRow(row);
+  const resolved = handleFromRow(row);
+  if (!shareCode || !resolved) return null;
+  return { listId: row.id, shareCode, handle: resolved };
+}
+
+export async function updateMerklisteDisplayName(options: {
+  listId: string;
+  writeToken: string;
+  displayName: string;
+}): Promise<
+  | { ok: true; profile: MerklisteProfile }
+  | { ok: false; status: 400 | 401; message: string }
+> {
+  const name = normalizeDisplayName(options.displayName);
+  if (!name) {
+    return { ok: false, status: 400, message: "Name fehlt" };
+  }
+  if (!isValidListId(options.listId) || !isValidWriteToken(options.writeToken)) {
+    return {
+      ok: false,
+      status: 401,
+      message: "Write-Token fehlt oder ist ungültig",
+    };
+  }
+
+  const ensured = await ensureMerklisteProfile(
+    options.listId,
+    options.writeToken,
+  );
+  if (!ensured.ok) return ensured;
+
+  const current = ensured.profile;
+  if (current.handle.displayName.toLowerCase() === name.toLowerCase()) {
+    return { ok: true, profile: current };
+  }
+
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const nameTag =
+      attempt === 0 ? current.handle.nameTag : (await mintUniqueHandle(name)).nameTag;
+    const updated = await sql<MerklisteRow>(
+      `update merklisten
+       set display_name = $2, name_tag = $3
+       where id = $1 and write_token = $4
+         and not exists (
+           select 1 from merklisten other
+           where lower(other.display_name) = lower($2)
+             and other.name_tag = $3
+             and other.id <> $1
+         )
+       returning ${MERKLISTE_SELECT}`,
+      [options.listId, name, nameTag, options.writeToken],
+    );
+    if (updated[0]) {
+      const handle = handleFromRow(updated[0]);
+      const shareCode = shareCodeFromRow(updated[0]);
+      if (handle && shareCode) {
+        return {
+          ok: true,
+          profile: { listId: options.listId, shareCode, handle },
+        };
+      }
+    }
+  }
+
+  return {
+    ok: false,
+    status: 400,
+    message: "Name ist gerade nicht verfügbar",
   };
 }
 
