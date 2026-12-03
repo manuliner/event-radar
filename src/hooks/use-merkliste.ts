@@ -35,6 +35,11 @@ import {
   writeMerklisteLocal,
 } from "@/lib/interest-storage";
 import { resolveMerklisteSync } from "@/lib/merkliste-sync";
+import {
+  labelForIncomingMerkliste,
+  merklisteSwitchPrompt,
+  parseListeQueryParam,
+} from "@/lib/merkliste-switch";
 import { WRITE_TOKEN_HEADER } from "@/lib/merkliste-write-token";
 import {
   clearInterestDecisions,
@@ -127,21 +132,46 @@ function rememberProfilePayload(payload: unknown) {
   rememberHandle(handleFromPayload(payload));
 }
 
-async function fetchMerkliste(id: string): Promise<MerklisteDocument | null> {
+type MerklistePayload = {
+  document: MerklisteDocument;
+  handle: MerklisteHandle | null;
+  shareCode: string | null;
+};
+
+async function loadMerklistePayload(
+  ref: string,
+): Promise<MerklistePayload | null> {
   try {
-    const response = await fetch(`/api/lists/${id}`, {
+    const response = await fetch(`/api/lists/${ref}`, {
       method: "GET",
       headers: { Accept: "application/json" },
       cache: "no-store",
     });
     if (!response.ok) return null;
     const payload: unknown = await response.json();
-    rememberProfilePayload(payload);
-    return parseMerklisteDocument(payload, id);
+    const expectedId = isValidListId(ref) ? ref : undefined;
+    const document = parseMerklisteDocument(payload, expectedId);
+    if (!document) return null;
+    return {
+      document,
+      handle: handleFromPayload(payload),
+      shareCode: shareCodeFromPayload(payload),
+    };
   } catch {
     return null;
   }
 }
+
+async function fetchMerkliste(id: string): Promise<MerklisteDocument | null> {
+  const loaded = await loadMerklistePayload(id);
+  if (!loaded) return null;
+  rememberShareCode(loaded.shareCode);
+  rememberHandle(loaded.handle);
+  return loaded.document;
+}
+
+/** Survives React Strict Mode remount so the switch confirm fires once. */
+let listeSwitchDecision: { key: string; adopt: boolean } | null = null;
 
 async function pushMerkliste(
   document: MerklisteDocument,
@@ -189,9 +219,9 @@ async function deleteMerklisteRemote(
 
 /**
  * Hydrate Merkliste from credentials (cookie + localStorage) and the local
- * document. Credentials win over a freshly minted local id so returning to
- * `/` without `?liste=` restores the same Merkliste. `?liste=` alone no
- * longer adopts a foreign list as writable (credential import / Gemeinsam).
+ * document. Returning to `/` without `?liste=` restores the same Merkliste.
+ * A differing `?liste=` asks before switching the on-device Merkliste (writes
+ * still need a Write token — device handoff remains credential import).
  */
 export function useMerkliste() {
   const document = useSyncExternalStore(
@@ -215,10 +245,55 @@ export function useMerkliste() {
 
     async function hydrate() {
       const stored = readMerklisteLocal();
-      // Cookie / localStorage credentials are the durable identity — not a
-      // newly minted document id from an empty localStorage bag.
-      const credentials = getOrCreateMerklisteCredentials(stored.id);
+      const existing = readMerklisteCredentials();
+      const urlRef = parseListeQueryParam(searchParams.get("liste"));
+
+      let incoming: MerklistePayload | null = null;
+      let targetListId: string | null = null;
+      if (urlRef) {
+        incoming = await loadMerklistePayload(urlRef);
+        if (cancelled) return;
+        if (incoming) {
+          targetListId = incoming.document.id;
+        } else if (isValidListId(urlRef)) {
+          // Unknown 32-hex deep link: still claimable on first write.
+          targetListId = urlRef;
+        }
+      }
+
+      let credentials: MerklisteCredentials;
+      if (existing && targetListId && existing.listId !== targetListId) {
+        const label = labelForIncomingMerkliste({
+          handle: incoming?.handle ?? null,
+          shareCode: incoming?.shareCode ?? null,
+        });
+        const key = `${existing.listId}->${targetListId}`;
+        let adopt: boolean;
+        if (listeSwitchDecision?.key === key) {
+          adopt = listeSwitchDecision.adopt;
+        } else {
+          adopt = window.confirm(merklisteSwitchPrompt(label));
+          listeSwitchDecision = { key, adopt };
+        }
+        if (adopt) {
+          memoryHandle = null;
+          credentials = ensureCredentialsForListId(targetListId);
+        } else {
+          credentials = existing;
+        }
+      } else if (!existing && targetListId) {
+        credentials = getOrCreateMerklisteCredentials(targetListId);
+      } else {
+        // Cookie / localStorage credentials are the durable identity — not a
+        // newly minted document id from an empty localStorage bag.
+        credentials = getOrCreateMerklisteCredentials(stored.id);
+      }
+
       memoryCredentials = credentials;
+      if (incoming && incoming.document.id === credentials.listId) {
+        rememberShareCode(incoming.shareCode);
+        rememberHandle(incoming.handle);
+      }
 
       const localDoc =
         stored.id === credentials.listId
@@ -228,7 +303,11 @@ export function useMerkliste() {
       setMemory(localDoc, true);
       setSyncState("syncing");
 
-      const remote = await fetchMerkliste(credentials.listId);
+      // Prefer the probed remote when we already fetched the adopted list.
+      const remote =
+        incoming && incoming.document.id === credentials.listId
+          ? incoming.document
+          : await fetchMerkliste(credentials.listId);
       if (cancelled) return;
 
       const { document: resolved, shouldPush } = resolveMerklisteSync(
@@ -264,7 +343,7 @@ export function useMerkliste() {
     return () => {
       cancelled = true;
     };
-    // Intentionally once on mount — credentials drive identity, not URL adoption.
+    // Intentionally once on mount — differing ?liste= is handled via confirm.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
