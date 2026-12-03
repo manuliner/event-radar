@@ -5,23 +5,23 @@
 
 ## 🎉 What's New
 
+<!-- Add new features here -->
 
 ## 🐛 Bug Fixes
 
+<!-- Add bug fixes here -->
 
 ## 🔧 Improvements
 
-- Onboarding: „Speichert…“ während Name speichern; sticky CTA-Footer
-- Einladung teilen: Fehlertext und „Erneut versuchen“ statt stiller Fehlschlag
-- Geräteschlüssel: Freunde zuerst; Disclosure geschlossen; Write-Token in der Vorschau maskiert
-- Statusmeldungen in Gemeinsam kleben oben / lokal beim Schlüssel; Fehler in Warning-Farbe
+<!-- Add improvements here -->
 
 ## 📚 Documentation
 
-- First-visit Spec: Modal ohne Invite/Key; Gemeinsam trägt Sharing/Restore
+<!-- Add documentation changes here -->
 
 ## ⚠️ Breaking Changes
 
+<!-- Add breaking changes here (if any) -->
 
 ---
 *This file is automatically converted to release notes during production release.*
