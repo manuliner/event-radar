@@ -126,7 +126,11 @@ function EventRow({
       ) : null}
 
       <article
-        className={`group grid grid-cols-[5.5rem_minmax(0,1fr)] gap-3 border-b border-[var(--ink-line)] py-5 sm:grid-cols-[7.5rem_minmax(0,1fr)_auto] sm:gap-5 sm:py-6 ${
+        className={`group grid gap-3 border-b border-[var(--ink-line)] py-5 sm:gap-5 sm:py-6 ${
+          showHeart
+            ? "grid-cols-[5.5rem_minmax(0,1fr)_auto] sm:grid-cols-[7.5rem_minmax(0,1fr)_auto]"
+            : "grid-cols-[5.5rem_minmax(0,1fr)] sm:grid-cols-[7.5rem_minmax(0,1fr)_auto]"
+        } ${
           hasDescription
             ? "cursor-pointer transition-colors hover:bg-[color-mix(in_oklab,var(--canvas)_82%,#fff)]"
             : ""
@@ -142,40 +146,17 @@ function EventRow({
         </div>
 
         <div className="min-w-0">
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
-              <time
-                dateTime={event.startsAt}
-                className="font-mono text-sm tabular-nums text-[var(--signal)]"
-              >
-                {when.time || "ganztägig"}
-              </time>
-              {kindLabel ? (
-                <span className="text-xs tracking-[0.12em] text-[var(--ink-muted)] uppercase">
-                  {kindLabel}
-                </span>
-              ) : null}
-            </div>
-            {showHeart ? (
-              <button
-                type="button"
-                aria-label={saved ? "Von Merkliste nehmen" : "Auf Merkliste"}
-                aria-pressed={saved}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onToggleSaved?.(event.id);
-                }}
-                className={`inline-flex size-9 shrink-0 items-center justify-center transition-colors outline-none sm:hidden ${
-                  saved
-                    ? "text-[var(--signal)]"
-                    : "text-[var(--ink-muted)] hover:text-[var(--signal)]"
-                }`}
-              >
-                <Heart
-                  className={`size-5 ${saved ? "fill-current" : ""}`}
-                  aria-hidden
-                />
-              </button>
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <time
+              dateTime={event.startsAt}
+              className="font-mono text-sm tabular-nums text-[var(--signal)]"
+            >
+              {when.time || "ganztägig"}
+            </time>
+            {kindLabel ? (
+              <span className="text-xs tracking-[0.12em] text-[var(--ink-muted)] uppercase">
+                {kindLabel}
+              </span>
             ) : null}
           </div>
 
@@ -253,7 +234,11 @@ function EventRow({
           </a>
         </div>
 
-        <div className="hidden flex-col items-end gap-3 self-start sm:flex">
+        <div
+          className={`flex-col items-end gap-3 self-start ${
+            showHeart ? "flex" : "hidden sm:flex"
+          }`}
+        >
           {showHeart ? (
             <button
               type="button"
@@ -263,7 +248,7 @@ function EventRow({
                 e.stopPropagation();
                 onToggleSaved?.(event.id);
               }}
-              className={`inline-flex size-10 items-center justify-center transition-colors outline-none ${
+              className={`inline-flex size-9 items-center justify-center transition-colors outline-none sm:size-10 ${
                 saved
                   ? "text-[var(--signal)]"
                   : "text-[var(--ink-muted)] hover:text-[var(--signal)]"
@@ -280,7 +265,7 @@ function EventRow({
             target="_blank"
             rel="noopener noreferrer"
             onClick={(e) => e.stopPropagation()}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--signal)] underline-offset-4 transition-colors hover:text-[var(--ink)] hover:underline"
+            className="hidden items-center gap-1.5 text-sm font-medium text-[var(--signal)] underline-offset-4 transition-colors hover:text-[var(--ink)] hover:underline sm:inline-flex"
           >
             Quelle
             <ExternalLink className="size-3.5" aria-hidden />
