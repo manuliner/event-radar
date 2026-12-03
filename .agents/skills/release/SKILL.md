@@ -1,7 +1,7 @@
 ---
 name: release
 description: >
-  Production releases: semver bump, release notes, tag push, Docker Hub image,
+  Production releases: semver bump, release notes, tag push, GHCR image,
   and mockingbird deploy. Use when asked to release, bump version, deploy to
   production, or run release-prod.
 ---
@@ -9,7 +9,7 @@ description: >
 # Release
 
 One command from **repo root** bumps version, writes release notes, tags, and
-(when Docker + SSH are available) publishes Hub + `ghcr.io/manuliner/event-radar` and restarts
+(when Docker + SSH are available) publishes `ghcr.io/manuliner/event-radar` and restarts
 the mockingbird container.
 
 ## Production release
@@ -29,7 +29,7 @@ Or: `npm run release:prod:patch|minor|major`
 3. **Quality gates** — `npm run check` must pass (script runs it)
 4. Optional: clone **infrastructure** at `../infrastructure` (or `INFRA_REPO`) to auto-pin
    `machines/mockingbird/environments/event-radar-prod.nix`
-5. Optional deploy: Docker logged into Hub (`DOCKER_USERNAME` / `docker login`) and SSH as
+5. Optional deploy: Docker logged into GHCR (`echo $GITHUB_TOKEN | docker login ghcr.io -u USER --password-stdin`) and SSH as
    `deploy@mockingbird` (`EVENT_RADAR_DEPLOY_HOST`, default `185.228.137.40`)
 
 Without Docker/SSH the script still bumps, tags, and prints manual recovery steps.
@@ -48,8 +48,7 @@ Without Docker/SSH the script still bumps, tags, and prints manual recovery step
 ```bash
 docker build -t ghcr.io/manuliner/event-radar:X.Y.Z --build-arg APP_VERSION=X.Y.Z .
 docker push ghcr.io/manuliner/event-radar:X.Y.Z
-# Release CD also dual-pushes docker.io/manulinger/event-radar until Hub is retired
-ssh deploy@185.228.137.40 'sudo event-radar-restart-container prod X.Y.Z'
+ssh root@185.228.137.40 'event-radar-restart-container prod X.Y.Z'
 curl -s "$PROD_HEALTH_URL" | jq .version
 ```
 
@@ -66,4 +65,4 @@ curl -s "$PROD_HEALTH_URL" | jq .version
 | [`release-prod.sh`](scripts/release-prod.sh) | Full production release |
 | [`release-common.sh`](scripts/release-common.sh) | Shared helpers |
 | [`release-quality-gates.sh`](scripts/release-quality-gates.sh) | `npm run check` |
-| [`release-ci.sh`](scripts/release-ci.sh) | Docker push, SSH deploy, health |
+| [`release-ci.sh`](scripts/release-ci.sh) | GHCR push, SSH deploy, health |
