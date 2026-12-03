@@ -16,6 +16,7 @@ import {
 import { isValidListId } from "@/lib/merkliste-id";
 import {
   ensureCredentialsForListId,
+  getOrCreateMerklisteCredentials,
   mintMerklisteCredentials,
   parseCredentialExport,
   readMerklisteCredentials,
@@ -149,9 +150,10 @@ async function deleteMerklisteRemote(
 }
 
 /**
- * Hydrate Merkliste from localStorage + credentials.
- * `?liste=` alone no longer adopts a foreign list as writable (use credential
- * import for multi-device; Friends go through Gemeinsam).
+ * Hydrate Merkliste from credentials (cookie + localStorage) and the local
+ * document. Credentials win over a freshly minted local id so returning to
+ * `/` without `?liste=` restores the same Merkliste. `?liste=` alone no
+ * longer adopts a foreign list as writable (credential import / Gemeinsam).
  */
 export function useMerkliste() {
   const document = useSyncExternalStore(
@@ -175,18 +177,15 @@ export function useMerkliste() {
 
     async function hydrate() {
       const stored = readMerklisteLocal();
-      const credentials = ensureCredentialsForListId(stored.id);
+      // Cookie / localStorage credentials are the durable identity — not a
+      // newly minted document id from an empty localStorage bag.
+      const credentials = getOrCreateMerklisteCredentials(stored.id);
       memoryCredentials = credentials;
 
-      // Keep document id aligned with credentials (import/rotate may differ).
       const localDoc =
         stored.id === credentials.listId
           ? stored
-          : {
-              ...stored,
-              id: credentials.listId,
-              updatedAt: new Date().toISOString(),
-            };
+          : createEmptyMerkliste(credentials.listId);
 
       setMemory(localDoc, true);
       setSyncState("syncing");

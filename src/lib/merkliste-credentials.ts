@@ -10,6 +10,12 @@ import {
 
 export const MERKLISTE_CREDENTIALS_KEY = "event-radar:merkliste-credentials:v1";
 
+/** Cookie that restores the own Merkliste without needing `?liste=` bookmarked. */
+export const MERKLISTE_CREDENTIALS_COOKIE = "event-radar-merkliste";
+
+/** ~400 days — browsers cap persistent cookies around this window. */
+export const MERKLISTE_CREDENTIALS_MAX_AGE_SEC = 60 * 60 * 24 * 400;
+
 export type MerklisteCredentials = {
   listId: string;
   writeToken: string;
@@ -93,7 +99,67 @@ export function mintMerklisteCredentials(): MerklisteCredentials {
   return { listId: createListId(), writeToken: createWriteToken() };
 }
 
-export function readMerklisteCredentials(): MerklisteCredentials | null {
+export function encodeCredentialsCookieValue(
+  credentials: MerklisteCredentials,
+): string | null {
+  if (!parseMerklisteCredentials(credentials)) return null;
+  return encodeURIComponent(JSON.stringify(credentials));
+}
+
+export function parseCredentialsCookieValue(
+  raw: string | null | undefined,
+): MerklisteCredentials | null {
+  if (!raw) return null;
+  try {
+    return parseMerklisteCredentials(
+      JSON.parse(decodeURIComponent(raw)) as unknown,
+    );
+  } catch {
+    return null;
+  }
+}
+
+/** Read Merkliste credentials from a `document.cookie` / Cookie header. */
+export function readCredentialsFromCookieHeader(
+  cookieHeader: string,
+): MerklisteCredentials | null {
+  if (!cookieHeader) return null;
+  for (const part of cookieHeader.split(";")) {
+    const trimmed = part.trim();
+    const eq = trimmed.indexOf("=");
+    if (eq < 0) continue;
+    if (trimmed.slice(0, eq) !== MERKLISTE_CREDENTIALS_COOKIE) continue;
+    return parseCredentialsCookieValue(trimmed.slice(eq + 1));
+  }
+  return null;
+}
+
+export function formatCredentialsSetCookie(
+  credentials: MerklisteCredentials,
+  options?: { secure?: boolean },
+): string | null {
+  const value = encodeCredentialsCookieValue(credentials);
+  if (!value) return null;
+  const parts = [
+    `${MERKLISTE_CREDENTIALS_COOKIE}=${value}`,
+    "Path=/",
+    `Max-Age=${MERKLISTE_CREDENTIALS_MAX_AGE_SEC}`,
+    "SameSite=Lax",
+  ];
+  if (options?.secure) parts.push("Secure");
+  return parts.join("; ");
+}
+
+function writeCredentialsCookie(credentials: MerklisteCredentials): void {
+  if (typeof document === "undefined") return;
+  const secure =
+    typeof window !== "undefined" && window.location.protocol === "https:";
+  const cookie = formatCredentialsSetCookie(credentials, { secure });
+  if (!cookie) return;
+  document.cookie = cookie;
+}
+
+function readCredentialsFromLocalStorage(): MerklisteCredentials | null {
   if (typeof window === "undefined") return null;
   try {
     const raw = window.localStorage.getItem(MERKLISTE_CREDENTIALS_KEY);
@@ -102,6 +168,35 @@ export function readMerklisteCredentials(): MerklisteCredentials | null {
   } catch {
     return null;
   }
+}
+
+function writeCredentialsLocalStorage(credentials: MerklisteCredentials): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(
+      MERKLISTE_CREDENTIALS_KEY,
+      JSON.stringify(credentials),
+    );
+  } catch {
+    // Quota / private mode
+  }
+}
+
+/**
+ * Load Merkliste credentials: localStorage first, then cookie.
+ * Cookie-only hits are migrated back into localStorage.
+ */
+export function readMerklisteCredentials(): MerklisteCredentials | null {
+  if (typeof window === "undefined") return null;
+  const fromStorage = readCredentialsFromLocalStorage();
+  if (fromStorage) {
+    writeCredentialsCookie(fromStorage);
+    return fromStorage;
+  }
+  const fromCookie = readCredentialsFromCookieHeader(document.cookie);
+  if (!fromCookie) return null;
+  writeCredentialsLocalStorage(fromCookie);
+  return fromCookie;
 }
 
 export function withShareCode(
@@ -120,14 +215,24 @@ export function writeMerklisteCredentials(
 ): void {
   if (typeof window === "undefined") return;
   if (!parseMerklisteCredentials(credentials)) return;
-  try {
-    window.localStorage.setItem(
-      MERKLISTE_CREDENTIALS_KEY,
-      JSON.stringify(credentials),
-    );
-  } catch {
-    // Quota / private mode
-  }
+  writeCredentialsLocalStorage(credentials);
+  writeCredentialsCookie(credentials);
+}
+
+/**
+ * Prefer already-stored credentials (cookie / localStorage) so returning to
+ * `/` without `?liste=` keeps the same Merkliste. Only mint when nothing is
+ * stored yet; optional `listId` seeds that first mint.
+ */
+export function getOrCreateMerklisteCredentials(
+  listId?: string,
+): MerklisteCredentials {
+  const existing = readMerklisteCredentials();
+  if (existing) return existing;
+  const id = listId && isValidListId(listId) ? listId : createListId();
+  const next = { listId: id, writeToken: createWriteToken() };
+  writeMerklisteCredentials(next);
+  return next;
 }
 
 /**
