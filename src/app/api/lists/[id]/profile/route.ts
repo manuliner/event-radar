@@ -3,6 +3,7 @@ import { formatHandle } from "@/lib/merkliste-handle";
 import { isValidListId } from "@/lib/merkliste-id";
 import {
   ensureMerklisteProfile,
+  markMerklisteOnboardingCompleted,
   updateMerklisteDisplayName,
 } from "@/lib/merkliste-store";
 import {
@@ -18,11 +19,13 @@ type RouteContext = {
 function profilePayload(profile: {
   shareCode: string;
   handle: { displayName: string; nameTag: string };
+  onboardingCompleted: boolean;
 }) {
   return {
     shareCode: profile.shareCode,
     handle: profile.handle,
     formatted: formatHandle(profile.handle),
+    onboardingCompleted: profile.onboardingCompleted,
   };
 }
 
@@ -78,12 +81,27 @@ export async function PATCH(request: Request, context: RouteContext) {
     );
   }
 
+  const record =
+    body.value && typeof body.value === "object" && !Array.isArray(body.value)
+      ? (body.value as { displayName?: unknown; onboardingCompleted?: unknown })
+      : null;
   const displayName =
-    body.value &&
-    typeof body.value === "object" &&
-    typeof (body.value as { displayName?: unknown }).displayName === "string"
-      ? (body.value as { displayName: string }).displayName
-      : "";
+    typeof record?.displayName === "string" ? record.displayName : "";
+  const markOnboarding = record?.onboardingCompleted === true;
+
+  if (markOnboarding && !displayName.trim()) {
+    const result = await markMerklisteOnboardingCompleted({
+      listId: id,
+      writeToken,
+    });
+    if (!result.ok) {
+      return NextResponse.json(
+        { error: result.message },
+        { status: result.status },
+      );
+    }
+    return NextResponse.json(profilePayload(result.profile));
+  }
 
   const result = await updateMerklisteDisplayName({
     listId: id,
@@ -96,5 +114,20 @@ export async function PATCH(request: Request, context: RouteContext) {
       { status: result.status },
     );
   }
+
+  if (markOnboarding) {
+    const marked = await markMerklisteOnboardingCompleted({
+      listId: id,
+      writeToken,
+    });
+    if (!marked.ok) {
+      return NextResponse.json(
+        { error: marked.message },
+        { status: marked.status },
+      );
+    }
+    return NextResponse.json(profilePayload(marked.profile));
+  }
+
   return NextResponse.json(profilePayload(result.profile));
 }

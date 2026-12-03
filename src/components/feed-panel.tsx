@@ -9,12 +9,19 @@ import { GemeinsamPanel } from "@/components/gemeinsam-panel";
 import { InterestFinder } from "@/components/interest-finder";
 import { MerklisteSwitchDialog } from "@/components/merkliste-switch-dialog";
 import { NewEventsHint } from "@/components/new-events-hint";
+import { OnboardingDialog } from "@/components/onboarding-dialog";
 import { TagFilterControl } from "@/components/tag-filter";
 import { VenueFilterControl } from "@/components/venue-filter";
 import { VenueSuggestionPanel } from "@/components/venue-suggestion-panel";
 import { useFriends } from "@/hooks/use-friends";
 import { useMerkliste } from "@/hooks/use-merkliste";
 import { isValidInviteId } from "@/lib/merkliste-invite";
+import {
+  hasCompletedOnboarding,
+  markOnboardingCompleted,
+  shouldShowOnboarding,
+  type OnboardingEntry,
+} from "@/lib/onboarding";
 import {
   adjustSaveCount,
   countInterestDecisions,
@@ -75,6 +82,7 @@ function FeedPanelInner({
     importCredentials,
     rotateCredentials,
     ensureProfile,
+    completeOnboarding,
     renameHandle,
     createInvite,
   } = useMerkliste();
@@ -93,6 +101,18 @@ function FeedPanelInner({
   const panelRef = useRef<HTMLDivElement>(null);
   const inviteHandled = useRef<string | null>(null);
   const friendsSyncedFor = useRef<string | null>(null);
+  const onboardingStarted = useRef(false);
+  const [onboardingOpen, setOnboardingOpen] = useState(false);
+  const [onboardingEntry, setOnboardingEntry] =
+    useState<OnboardingEntry>("main");
+  const [connectedFriendName, setConnectedFriendName] = useState<string | null>(
+    null,
+  );
+  const [onboardingInviteUrl, setOnboardingInviteUrl] = useState<string | null>(
+    null,
+  );
+  const [onboardingInviteLoading, setOnboardingInviteLoading] = useState(false);
+  const [onboardingDisplayName, setOnboardingDisplayName] = useState("du");
 
   const upcoming = filterOutPastEvents(events);
   const venueFiltered = filterEventsByVenue(upcoming, venueFilter);
@@ -206,9 +226,13 @@ function FeedPanelInner({
         scroll: false,
       });
       if (friend) {
+        setOnboardingEntry("connect");
+        setConnectedFriendName(friend.name);
         setMode("gemeinsam");
         await syncFriends(credentials.listId, credentials.writeToken);
         await refreshFriends();
+      } else {
+        setOnboardingEntry("connect");
       }
     })();
 
@@ -227,6 +251,74 @@ function FeedPanelInner({
     router,
     pathname,
   ]);
+
+  useEffect(() => {
+    if (!merklisteHydrated || !credentials || syncState === "syncing") return;
+    if (onboardingStarted.current) return;
+    const zusammen = searchParams.get("zusammen");
+    if (zusammen && isValidInviteId(zusammen)) return;
+
+    onboardingStarted.current = true;
+    let cancelled = false;
+    void (async () => {
+      setOnboardingInviteLoading(true);
+      const profile = await ensureProfile();
+      if (cancelled || !profile) {
+        setOnboardingInviteLoading(false);
+        return;
+      }
+
+      const localDone = hasCompletedOnboarding();
+      if (profile.onboardingCompleted) {
+        markOnboardingCompleted();
+        setOnboardingInviteLoading(false);
+        return;
+      }
+      if (localDone) {
+        // Older clients only stored localStorage — push onto the Merkliste.
+        void completeOnboarding();
+        setOnboardingInviteLoading(false);
+        return;
+      }
+      if (
+        !shouldShowOnboarding({
+          localDone: false,
+          serverDone: profile.onboardingCompleted,
+        })
+      ) {
+        setOnboardingInviteLoading(false);
+        return;
+      }
+
+      setOnboardingDisplayName(profile.handle.displayName);
+      const invite = await createInvite();
+      if (cancelled) return;
+      setOnboardingInviteUrl(invite?.url ?? null);
+      setOnboardingInviteLoading(false);
+      setOnboardingOpen(true);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    merklisteHydrated,
+    credentials,
+    syncState,
+    searchParams,
+    ensureProfile,
+    completeOnboarding,
+    createInvite,
+  ]);
+
+  const requestOnboardingInvite = useCallback(() => {
+    if (onboardingInviteLoading || onboardingInviteUrl) return;
+    setOnboardingInviteLoading(true);
+    void (async () => {
+      const invite = await createInvite();
+      setOnboardingInviteUrl(invite?.url ?? null);
+      setOnboardingInviteLoading(false);
+    })();
+  }, [createInvite, onboardingInviteLoading, onboardingInviteUrl]);
 
   const onMergeConnections = useCallback(async () => {
     if (!credentials) return;
@@ -301,6 +393,21 @@ function FeedPanelInner({
         open={Boolean(switchPrompt)}
         label={switchPrompt?.label ?? null}
         onChoose={resolveSwitchPrompt}
+      />
+
+      <OnboardingDialog
+        open={onboardingOpen}
+        entry={onboardingEntry}
+        displayName={onboardingDisplayName}
+        friendName={connectedFriendName}
+        inviteUrl={onboardingInviteUrl}
+        credentials={credentials}
+        inviteLoading={onboardingInviteLoading}
+        onRequestInvite={requestOnboardingInvite}
+        onComplete={() => {
+          void completeOnboarding();
+          setOnboardingOpen(false);
+        }}
       />
 
       <FeedModeSwitch
