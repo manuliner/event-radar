@@ -49,6 +49,8 @@ describe("createScanService", () => {
           memory.set("cache", JSON.stringify(snapshot));
         },
       },
+      // Pin the clock: the ZKM fixture is 2026-12-02 and must stay upcoming.
+      now: () => new Date("2026-12-01T12:00:00+01:00"),
     });
 
     const result = await scan.getFeed({ force: true });
