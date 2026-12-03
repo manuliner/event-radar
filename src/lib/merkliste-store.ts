@@ -20,8 +20,10 @@ import {
   evaluateWriteToken,
   isValidWriteToken,
 } from "@/lib/merkliste-write-token";
+import { parseFriendBook } from "@/lib/friend-storage";
 import {
   MAX_INTEREST_KEY_LENGTH,
+  type FriendRef,
   type SaveCountMap,
 } from "@/packages/events";
 
@@ -161,6 +163,74 @@ export async function readMerklisteWriteToken(
   );
   const token = rows[0]?.write_token;
   return typeof token === "string" && isValidWriteToken(token) ? token : null;
+}
+
+async function authorizeMerklisteWrite(
+  listId: string,
+  writeToken: string,
+): Promise<{ ok: true } | { ok: false; status: 401; message: string }> {
+  if (!isValidListId(listId) || !isValidWriteToken(writeToken)) {
+    return {
+      ok: false,
+      status: 401,
+      message: "Write-Token fehlt oder ist ungültig",
+    };
+  }
+  const stored = await readMerklisteWriteToken(listId);
+  if (!stored || stored !== writeToken) {
+    return { ok: false, status: 401, message: "Write-Token stimmt nicht" };
+  }
+  return { ok: true };
+}
+
+/** Read the owner Friend book (requires Write token). */
+export async function readMerklisteFriends(options: {
+  listId: string;
+  writeToken: string;
+}): Promise<
+  | { ok: true; friends: FriendRef[] }
+  | { ok: false; status: 401; message: string }
+> {
+  const auth = await authorizeMerklisteWrite(
+    options.listId,
+    options.writeToken,
+  );
+  if (!auth.ok) return auth;
+
+  const rows = await sql<{ friends: unknown }>(
+    `select friends from merklisten where id = $1`,
+    [options.listId],
+  );
+  return { ok: true, friends: parseFriendBook(rows[0]?.friends) };
+}
+
+/** Replace the owner Friend book (requires Write token). */
+export async function writeMerklisteFriends(options: {
+  listId: string;
+  writeToken: string;
+  friends: FriendRef[];
+}): Promise<
+  | { ok: true; friends: FriendRef[] }
+  | { ok: false; status: 401; message: string }
+> {
+  const auth = await authorizeMerklisteWrite(
+    options.listId,
+    options.writeToken,
+  );
+  if (!auth.ok) return auth;
+
+  const friends = parseFriendBook(options.friends);
+  const rows = await sql<{ friends: unknown }>(
+    `update merklisten
+     set friends = $2::jsonb
+     where id = $1 and write_token = $3
+     returning friends`,
+    [options.listId, JSON.stringify(friends), options.writeToken],
+  );
+  if (!rows[0]) {
+    return { ok: false, status: 401, message: "Write-Token stimmt nicht" };
+  }
+  return { ok: true, friends: parseFriendBook(rows[0].friends) };
 }
 
 /**

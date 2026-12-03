@@ -1,8 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useState, useSyncExternalStore } from "react";
 import {
+  friendBooksEqual,
+  mergeFriendBooks,
   parseFriendAddInput,
+  parseFriendBook,
   readFriendBook,
   removeFriend,
   upsertFriend,
@@ -22,6 +25,7 @@ import {
 const EMPTY: FriendRef[] = [];
 
 let memoryFriends: FriendRef[] = EMPTY;
+let memoryListId: string | null = null;
 const listeners = new Set<() => void>();
 
 function emit() {
@@ -43,9 +47,10 @@ function getServerSnapshot() {
   return EMPTY;
 }
 
-function setFriends(next: FriendRef[]) {
+function setFriends(next: FriendRef[], listId: string) {
+  memoryListId = listId;
   memoryFriends = next.length === 0 ? EMPTY : next;
-  writeFriendBook(memoryFriends);
+  writeFriendBook(memoryFriends, listId);
   emit();
 }
 
@@ -105,6 +110,80 @@ async function lookupHandleFriend(
   }
 }
 
+async function fetchRemoteFriendBook(
+  listId: string,
+  writeToken: string,
+): Promise<FriendRef[] | null> {
+  try {
+    const response = await fetch(`/api/lists/${listId}/friends`, {
+      method: "GET",
+      headers: {
+        Accept: "application/json",
+        [WRITE_TOKEN_HEADER]: writeToken,
+      },
+      cache: "no-store",
+    });
+    if (!response.ok) return null;
+    const payload = (await response.json()) as { friends?: unknown };
+    return parseFriendBook(payload.friends);
+  } catch {
+    return null;
+  }
+}
+
+async function pushRemoteFriendBook(
+  listId: string,
+  writeToken: string,
+  friends: FriendRef[],
+): Promise<boolean> {
+  try {
+    const response = await fetch(`/api/lists/${listId}/friends`, {
+      method: "PUT",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+        [WRITE_TOKEN_HEADER]: writeToken,
+      },
+      body: JSON.stringify({ friends }),
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
+async function fetchInviteConnections(
+  listId: string,
+  writeToken: string,
+): Promise<FriendRef[]> {
+  try {
+    const response = await fetch(`/api/lists/${listId}/connections`, {
+      method: "GET",
+      headers: {
+        Accept: "application/json",
+        [WRITE_TOKEN_HEADER]: writeToken,
+      },
+      cache: "no-store",
+    });
+    if (!response.ok) return [];
+    const payload = (await response.json()) as {
+      connections?: Array<{ name?: string; listId?: string }>;
+    };
+    const connections = Array.isArray(payload.connections)
+      ? payload.connections
+      : [];
+    return parseFriendBook(
+      connections.filter(
+        (connection) =>
+          typeof connection.name === "string" &&
+          typeof connection.listId === "string",
+      ),
+    );
+  } catch {
+    return [];
+  }
+}
+
 export function useFriends() {
   const friends = useSyncExternalStore(
     subscribe,
@@ -114,18 +193,40 @@ export function useFriends() {
   const [hydrated, setHydrated] = useState(false);
   const [loads, setLoads] = useState<Record<string, FriendLoadState>>({});
 
-  useEffect(() => {
-    memoryFriends = readFriendBook();
+  const hydrateForList = useCallback((listId: string | null) => {
+    if (!listId) {
+      memoryListId = null;
+      memoryFriends = EMPTY;
+      emit();
+      setHydrated(true);
+      return;
+    }
+    if (memoryListId === listId) {
+      setHydrated(true);
+      return;
+    }
+    memoryListId = listId;
+    memoryFriends = readFriendBook(listId);
     emit();
     setHydrated(true);
   }, []);
 
+  const persistFriends = useCallback(
+    async (listId: string, writeToken: string): Promise<void> => {
+      if (memoryListId !== listId) return;
+      await pushRemoteFriendBook(listId, writeToken, memoryFriends);
+    },
+    [],
+  );
+
   const addFriend = useCallback((friend: FriendRef) => {
-    setFriends(upsertFriend(memoryFriends, friend));
+    if (!memoryListId) return;
+    setFriends(upsertFriend(memoryFriends, friend), memoryListId);
   }, []);
 
   const deleteFriend = useCallback((listId: string) => {
-    setFriends(removeFriend(memoryFriends, listId));
+    if (!memoryListId) return;
+    setFriends(removeFriend(memoryFriends, listId), memoryListId);
     setLoads((prev) => {
       const next = { ...prev };
       delete next[listId];
@@ -162,40 +263,34 @@ export function useFriends() {
 
   const mergeConnections = useCallback(
     async (listId: string, writeToken: string): Promise<void> => {
-      try {
-        const response = await fetch(`/api/lists/${listId}/connections`, {
-          method: "GET",
-          headers: {
-            Accept: "application/json",
-            [WRITE_TOKEN_HEADER]: writeToken,
-          },
-          cache: "no-store",
-        });
-        if (!response.ok) return;
-        const payload = (await response.json()) as {
-          connections?: Array<{ name?: string; listId?: string }>;
-        };
-        const connections = Array.isArray(payload.connections)
-          ? payload.connections
-          : [];
-        let next = memoryFriends;
-        for (const connection of connections) {
-          if (
-            typeof connection.name === "string" &&
-            typeof connection.listId === "string"
-          ) {
-            next = upsertFriend(next, {
-              name: connection.name,
-              listId: connection.listId,
-            });
-          }
-        }
-        if (next !== memoryFriends) {
-          setFriends(next);
-        }
-      } catch {
-        // Ignore — local book still works.
+      const connections = await fetchInviteConnections(listId, writeToken);
+      if (connections.length === 0) return;
+      const base =
+        memoryListId === listId ? memoryFriends : readFriendBook(listId);
+      const next = mergeFriendBooks(base, connections);
+      if (memoryListId !== listId || !friendBooksEqual(next, memoryFriends)) {
+        setFriends(next, listId);
       }
+    },
+    [],
+  );
+
+  /**
+   * Pull server Friend book + invite Connections, merge into local, push back.
+   * Restores Friends on a new browser that has the Geräteschlüssel.
+   */
+  const syncFriends = useCallback(
+    async (listId: string, writeToken: string): Promise<void> => {
+      const local = readFriendBook(listId);
+      const remote = await fetchRemoteFriendBook(listId, writeToken);
+      const connections = await fetchInviteConnections(listId, writeToken);
+      const next = mergeFriendBooks(
+        mergeFriendBooks(local, remote ?? []),
+        connections,
+      );
+      setFriends(next, listId);
+      setHydrated(true);
+      await pushRemoteFriendBook(listId, writeToken, next);
     },
     [],
   );
@@ -230,13 +325,15 @@ export function useFriends() {
           name: payload.friend.name,
           listId: payload.friend.listId,
         };
+        hydrateForList(listId);
         addFriend(friend);
+        await persistFriends(listId, writeToken);
         return friend;
       } catch {
         return null;
       }
     },
-    [addFriend],
+    [addFriend, hydrateForList, persistFriends],
   );
 
   const refreshFriends = useCallback(async () => {
@@ -279,11 +376,14 @@ export function useFriends() {
     friends: hydrated ? friends : EMPTY,
     loads,
     hydrated,
+    hydrateForList,
     addFriend,
     addFriendFromInput,
     deleteFriend,
     refreshFriends,
     mergeConnections,
+    syncFriends,
+    persistFriends,
     acceptInvite,
   };
 }

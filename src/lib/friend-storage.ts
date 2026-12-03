@@ -9,6 +9,7 @@ import {
 import type { FriendRef } from "@/packages/events";
 
 export const FRIEND_STORAGE_KEY = "event-radar:friends:v1";
+export const FRIEND_STORAGE_KEY_PREFIX = "event-radar:friends:v1:";
 
 const MAX_FRIENDS = 40;
 const MAX_NAME_LENGTH = 40;
@@ -49,22 +50,50 @@ export function parseFriendBook(value: unknown): FriendRef[] {
   return friends;
 }
 
-export function readFriendBook(): FriendRef[] {
+function storageKeyForList(listId: string): string {
+  return `${FRIEND_STORAGE_KEY_PREFIX}${listId}`;
+}
+
+/** Migrate the legacy global Friend book into a per-Merkliste key once. */
+function migrateLegacyFriendBook(listId: string): FriendRef[] {
   if (typeof window === "undefined") return [];
   try {
-    const raw = window.localStorage.getItem(FRIEND_STORAGE_KEY);
-    if (!raw) return [];
-    return parseFriendBook(JSON.parse(raw) as unknown);
+    const legacy = window.localStorage.getItem(FRIEND_STORAGE_KEY);
+    if (!legacy) return [];
+    const friends = parseFriendBook(JSON.parse(legacy) as unknown);
+    if (friends.length > 0) {
+      window.localStorage.setItem(
+        storageKeyForList(listId),
+        JSON.stringify(friends),
+      );
+    }
+    window.localStorage.removeItem(FRIEND_STORAGE_KEY);
+    return friends;
   } catch {
     return [];
   }
 }
 
-export function writeFriendBook(friends: FriendRef[]): void {
-  if (typeof window === "undefined") return;
+export function readFriendBook(listId?: string | null): FriendRef[] {
+  if (typeof window === "undefined") return [];
+  if (!listId) return [];
+  try {
+    const raw = window.localStorage.getItem(storageKeyForList(listId));
+    if (raw) return parseFriendBook(JSON.parse(raw) as unknown);
+    return migrateLegacyFriendBook(listId);
+  } catch {
+    return [];
+  }
+}
+
+export function writeFriendBook(
+  friends: FriendRef[],
+  listId?: string | null,
+): void {
+  if (typeof window === "undefined" || !listId) return;
   try {
     window.localStorage.setItem(
-      FRIEND_STORAGE_KEY,
+      storageKeyForList(listId),
       JSON.stringify(parseFriendBook(friends)),
     );
   } catch {
@@ -88,4 +117,28 @@ export function removeFriend(
   listId: string,
 ): FriendRef[] {
   return friends.filter((friend) => friend.listId !== listId);
+}
+
+/** Union two Friend books; later entries win on duplicate listId. */
+export function mergeFriendBooks(
+  base: readonly FriendRef[],
+  extra: readonly FriendRef[],
+): FriendRef[] {
+  let next = [...base];
+  for (const friend of extra) {
+    next = upsertFriend(next, friend);
+  }
+  return next;
+}
+
+export function friendBooksEqual(
+  a: readonly FriendRef[],
+  b: readonly FriendRef[],
+): boolean {
+  if (a.length !== b.length) return false;
+  const map = new Map(a.map((friend) => [friend.listId, friend.name]));
+  for (const friend of b) {
+    if (map.get(friend.listId) !== friend.name) return false;
+  }
+  return true;
 }
