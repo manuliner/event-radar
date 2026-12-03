@@ -35,7 +35,11 @@ import {
   readMerklisteLocal,
   writeMerklisteLocal,
 } from "@/lib/interest-storage";
-import { resolveMerklisteSync } from "@/lib/merkliste-sync";
+import {
+  merklisteContentDiverged,
+  resolveMerklisteSync,
+  stampLiveMerklisteAfterPush,
+} from "@/lib/merkliste-sync";
 import {
   labelForIncomingMerkliste,
   parseListeQueryParam,
@@ -343,7 +347,30 @@ export function useMerkliste() {
         const saved = await pushMerkliste(aligned, credentials.writeToken);
         pushOk = Boolean(saved);
         if (saved) {
-          setMemory({ ...aligned, updatedAt: saved.updatedAt }, true);
+          // Keep any decide()/baseline writes that landed during the await.
+          const stamped = stampLiveMerklisteAfterPush(
+            memoryDoc,
+            aligned.id,
+            saved.updatedAt,
+          );
+          if (stamped) {
+            setMemory(stamped, true);
+            if (merklisteContentDiverged(stamped, aligned)) {
+              const again = await pushMerkliste(
+                stamped,
+                credentials.writeToken,
+              );
+              pushOk = Boolean(again);
+              if (again) {
+                const restamped = stampLiveMerklisteAfterPush(
+                  memoryDoc,
+                  aligned.id,
+                  again.updatedAt,
+                );
+                if (restamped) setMemory(restamped, true);
+              }
+            }
+          }
         }
       }
 
@@ -386,23 +413,37 @@ export function useMerkliste() {
         setSyncState("error");
         return;
       }
-      void pushMerkliste(next, token).then((saved) => {
+      // Capture the document we actually send — a newer decide may land while
+      // this PUT is in flight; if so, re-push the live map after.
+      const outbound = next;
+      void pushMerkliste(outbound, token).then((saved) => {
         if (!saved) {
           setSyncState("error");
           return;
         }
-        if (saved.id === memoryDoc.id) {
-          memoryDoc = { ...memoryDoc, updatedAt: saved.updatedAt };
-          writeMerklisteLocal(memoryDoc);
-          setSyncState("ready");
+        const stamped = stampLiveMerklisteAfterPush(
+          memoryDoc,
+          saved.id,
+          saved.updatedAt,
+        );
+        if (!stamped) return;
+        memoryDoc = stamped;
+        writeMerklisteLocal(memoryDoc);
+        if (merklisteContentDiverged(stamped, outbound)) {
+          setSyncState("syncing");
           emit();
+          schedulePush(stamped);
+          return;
         }
+        setSyncState("ready");
+        emit();
       });
     }, 350);
   }, []);
 
   const commit = useCallback(
     (next: MerklisteDocument) => {
+      if (!hydratedRef.current) return;
       const stamped = { ...next, updatedAt: new Date().toISOString() };
       setMemory(stamped, true);
       setSyncState("syncing");
@@ -413,6 +454,7 @@ export function useMerkliste() {
 
   const decide = useCallback(
     (eventId: string, decision: InterestDecision) => {
+      if (!hydratedRef.current) return;
       commit({
         ...memoryDoc,
         interests: decideInterest(memoryDoc.interests, eventId, decision),
@@ -423,6 +465,7 @@ export function useMerkliste() {
 
   const toggleSaved = useCallback(
     (eventId: string) => {
+      if (!hydratedRef.current) return;
       commit({
         ...memoryDoc,
         interests: toggleSavedInterest(memoryDoc.interests, eventId),
@@ -432,6 +475,7 @@ export function useMerkliste() {
   );
 
   const reset = useCallback(() => {
+    if (!hydratedRef.current) return;
     commit({
       ...memoryDoc,
       interests: clearInterestDecisions(),

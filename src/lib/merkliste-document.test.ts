@@ -4,7 +4,11 @@ import {
   parseMerklisteDocument,
 } from "@/lib/merkliste-document";
 import { createListId, isValidListId } from "@/lib/merkliste-id";
-import { resolveMerklisteSync } from "@/lib/merkliste-sync";
+import {
+  merklisteContentDiverged,
+  resolveMerklisteSync,
+  stampLiveMerklisteAfterPush,
+} from "@/lib/merkliste-sync";
 
 describe("merkliste id + document", () => {
   it("creates a 32-char hex list id", () => {
@@ -59,5 +63,35 @@ describe("merkliste id + document", () => {
     const resolved = resolveMerklisteSync(local, remote);
     expect(resolved.document).toEqual(remote);
     expect(resolved.shouldPush).toBe(false);
+  });
+
+  it("keeps live dismissed decisions when stamping a push that raced hydrate", () => {
+    const id = "d".repeat(32);
+    const pushedSnapshot = {
+      id,
+      interests: {},
+      knownEventIds: ["a", "b"],
+      updatedAt: "2026-12-03T15:00:00.000Z",
+    };
+    const liveAfterSwipe = {
+      id,
+      interests: { a: "dismissed" as const, b: "saved" as const },
+      knownEventIds: ["a", "b"],
+      updatedAt: "2026-12-03T15:00:01.000Z",
+    };
+    const stamped = stampLiveMerklisteAfterPush(
+      liveAfterSwipe,
+      pushedSnapshot.id,
+      "2026-12-03T15:00:02.000Z",
+    );
+    expect(stamped).toEqual({
+      ...liveAfterSwipe,
+      updatedAt: "2026-12-03T15:00:02.000Z",
+    });
+    // Regression: re-applying the pre-await snapshot would wipe dismissals.
+    expect(stamped?.interests).not.toEqual(pushedSnapshot.interests);
+    expect(merklisteContentDiverged(liveAfterSwipe, pushedSnapshot)).toBe(
+      true,
+    );
   });
 });
