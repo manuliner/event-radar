@@ -65,6 +65,31 @@ export function decideInterest(
   return { ...interests, [eventId]: decision };
 }
 
+/** Drop one fingerprint so the Event is open for the Finder again. */
+export function clearInterestDecision(
+  interests: InterestMap,
+  eventId: string,
+): InterestMap {
+  if (!(eventId in interests)) return interests;
+  const next = { ...interests };
+  delete next[eventId];
+  return next;
+}
+
+/**
+ * Heart toggle for Alle / Gemerkt: save if not already saved,
+ * otherwise clear (does not mark dismissed).
+ */
+export function toggleSavedInterest(
+  interests: InterestMap,
+  eventId: string,
+): InterestMap {
+  if (interests[eventId] === "saved") {
+    return clearInterestDecision(interests, eventId);
+  }
+  return decideInterest(interests, eventId, "saved");
+}
+
 export function clearInterestDecisions(): InterestMap {
   return {};
 }
@@ -84,9 +109,9 @@ export function countInterestDecisions(interests: InterestMap): {
 
 export function savedFeedEmptyMessage(hasDecisions: boolean): string {
   if (!hasDecisions) {
-    return "Noch nichts gemerkt — öffne den Finder und swipe nach rechts, was dich interessiert.";
+    return "Noch nichts gemerkt — tippe das Herz in „Alle“ oder swipe im Finder nach rechts.";
   }
-  return "Keine gemerkten Termine mehr in diesem Feed. Im Finder kannst du weitere Events merken.";
+  return "Keine gemerkten Termine mehr in diesem Feed. Im Finder oder unter „Alle“ kannst du weitere Events merken.";
 }
 
 export function swipeDeckEmptyMessage(savedCount: number): string {

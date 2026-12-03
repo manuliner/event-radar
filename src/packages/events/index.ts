@@ -40,6 +40,7 @@ export {
   type FeedUiState,
 } from "./lib/feed-ui-state";
 export {
+  clearInterestDecision,
   clearInterestDecisions,
   countInterestDecisions,
   decideInterest,
@@ -54,6 +55,7 @@ export {
   normalizeKnownEventIds,
   savedFeedEmptyMessage,
   swipeDeckEmptyMessage,
+  toggleSavedInterest,
   type InterestDecision,
   type InterestMap,
 } from "./lib/interests";

@@ -42,6 +42,7 @@ function FeedPanelInner({ events }: FeedPanelProps) {
     credentials,
     syncState,
     decide,
+    toggleSaved,
     reset,
     ensureFeedBaseline,
     acknowledgeFeed,
@@ -158,11 +159,15 @@ function FeedPanelInner({ events }: FeedPanelProps) {
             <FeedList
               events={filtered}
               emptyMessage={feedEmptyMessage(venueFilter, tagFilter)}
+              interests={interests}
+              onToggleSaved={toggleSaved}
             />
           ) : (
             <FeedList
               events={savedEvents}
               emptyMessage={savedFeedEmptyMessage(hasAnyDecisions)}
+              interests={interests}
+              onToggleSaved={toggleSaved}
             />
           )}
         </>

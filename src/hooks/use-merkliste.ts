@@ -33,6 +33,7 @@ import {
   clearInterestDecisions,
   decideInterest,
   mergeKnownEventIds,
+  toggleSavedInterest,
   type InterestDecision,
   type InterestMap,
 } from "@/packages/events";
@@ -269,6 +270,16 @@ export function useMerkliste() {
     [commit],
   );
 
+  const toggleSaved = useCallback(
+    (eventId: string) => {
+      commit({
+        ...memoryDoc,
+        interests: toggleSavedInterest(memoryDoc.interests, eventId),
+      });
+    },
+    [commit],
+  );
+
   const reset = useCallback(() => {
     commit({
       ...memoryDoc,
@@ -385,6 +396,7 @@ export function useMerkliste() {
     syncState,
     hydrated,
     decide,
+    toggleSaved,
     reset,
     ensureFeedBaseline,
     acknowledgeFeed,
