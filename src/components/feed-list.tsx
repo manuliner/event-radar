@@ -13,6 +13,7 @@ import {
   calendarDayKey,
   eventKindLabel,
   feedDayMarkers,
+  resolveJumpDayKey,
   formatDayHeading,
   formatEventWhen,
   getInterestDecision,
@@ -340,6 +341,7 @@ export function FeedList({
     if (days.length < 2) return;
 
     const headers = days
+      .filter((day) => day.hasEvents)
       .map((day) => document.getElementById(feedDayElementId(day.dayKey)))
       .filter((el): el is HTMLElement => el != null);
 
@@ -385,10 +387,11 @@ export function FeedList({
   }, [daysSignature]);
 
   function jumpToDay(dayKey: string, options?: { instant?: boolean }) {
-    const el = document.getElementById(feedDayElementId(dayKey));
+    const targetKey = resolveJumpDayKey(days, dayKey);
+    const el = document.getElementById(feedDayElementId(targetKey));
     if (!el) return;
     jumpingRef.current = true;
-    setActiveDayKey(dayKey);
+    setActiveDayKey(targetKey);
     const top = el.getBoundingClientRect().top + window.scrollY - 4;
     window.scrollTo({
       top,
