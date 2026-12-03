@@ -15,7 +15,7 @@ Der **Share code** funktioniert, fühlt sich aber fremd an. Freundschaft ist ein
 1. Jede **Merkliste** hat ein **Handle** (`Anzeigename#Tag`). Name ist änderbar; Tag ist ein zufälliger 4-stelliger Discriminator. Primär sichtbar, Code sekundär.
 2. **Teilen** unter Gemeinsam: eigene Merkliste + Handle sicherstellen (Cookie/Credentials), dann eine **Einladung** minten und den Link teilen.
 3. Empfänger öffnet `/?zusammen=<id>` → eigene Merkliste/Handle sicherstellen → Einladung annehmen → beide Seiten tragen sich gegenseitig ins lokale **Friend**-Buch ein (Empfänger sofort; Einladende beim nächsten Gemeinsam-Refresh über Connections).
-4. Manuell bleibt möglich: Handle oder Share code im Freunde-Formular (einseitig, wie bisher).
+4. Manuelles einseitiges Add entfällt (ADR-0016): Freundschaft nur noch über angenommene Einladung, serverseitig und beidseitig.
 
 ## User Stories
 
@@ -35,11 +35,10 @@ Der **Share code** funktioniert, fühlt sich aber fremd an. Freundschaft ist ein
 - Share text: link primary; Handle mentioned; formatted Share code only as fallback chrome.
 - Connections API (authorized): accepted invites where I am from or to → upsert into local Friend book by Share code + display name.
 - `?liste=` behaviour unchanged (no writable adoption). New query: `zusammen`.
-- Manual add: parse Handle → lookup → Friend; or Share code / `?liste=` as today.
 - No accounts, no presence, no push.
+- Mutual Friends / revoke: see ADR-0016 and `.scratch/server-mutual-friends/`.
 
 ## Out of Scope
 
-- Server-side Friend graph beyond invite accept records
 - Changing Write-token / Share-code auth model
 - Finder / Venue suggestion UX

@@ -52,6 +52,7 @@ describe("Einladung helpers", () => {
       },
       createdAt: "2026-01-01T00:00:00.000Z",
       acceptedAt: "2026-01-01T01:00:00.000Z",
+      revokedAt: null,
     };
     expect(connectionFromCounterpart("c".repeat(32), invite)).toEqual({
       shareCode: "ZZZZZZZZ",
@@ -61,6 +62,12 @@ describe("Einladung helpers", () => {
       shareCode: "AB3K7N2Q",
       displayName: "Ada",
     });
+    expect(
+      connectionFromCounterpart("c".repeat(32), {
+        ...invite,
+        revokedAt: "2026-01-02T00:00:00.000Z",
+      }),
+    ).toBeNull();
   });
 });
 

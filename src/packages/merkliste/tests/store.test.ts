@@ -7,6 +7,8 @@ import { createEmptyMerkliste } from "@/packages/merkliste/document";
 import {
   acceptMerklisteInvite,
   createMerklisteInvite,
+  listFriendConnections,
+  revokeFriendConnection,
 } from "@/packages/merkliste/invite-store";
 import { createListId } from "@/packages/merkliste/list-id";
 import {
@@ -106,5 +108,60 @@ describe("Merkliste store", () => {
     expect(acceptorFriends.friends).toEqual([
       { name: sender.handle.displayName, listId: sender.shareCode },
     ]);
+  });
+
+  it("revokes a Friend on both sides and drops Connections", async () => {
+    const sender = await claimList();
+    const acceptor = await claimList();
+    const invite = await createMerklisteInvite({
+      listId: sender.id,
+      writeToken: sender.writeToken,
+    });
+    expect(invite.ok).toBe(true);
+    if (!invite.ok) throw new Error(invite.message);
+
+    const accepted = await acceptMerklisteInvite({
+      inviteId: invite.invite.id,
+      listId: acceptor.id,
+      writeToken: acceptor.writeToken,
+    });
+    expect(accepted.ok).toBe(true);
+
+    const revoked = await revokeFriendConnection({
+      listId: sender.id,
+      writeToken: sender.writeToken,
+      friendShareCode: acceptor.shareCode,
+    });
+    expect(revoked.ok).toBe(true);
+    if (!revoked.ok) throw new Error(revoked.message);
+    expect(revoked.connections).toEqual([]);
+
+    const senderFriends = await readMerklisteFriends({
+      listId: sender.id,
+      writeToken: sender.writeToken,
+    });
+    const acceptorFriends = await readMerklisteFriends({
+      listId: acceptor.id,
+      writeToken: acceptor.writeToken,
+    });
+    expect(senderFriends.ok).toBe(true);
+    expect(acceptorFriends.ok).toBe(true);
+    if (!senderFriends.ok || !acceptorFriends.ok) return;
+    expect(senderFriends.friends).toEqual([]);
+    expect(acceptorFriends.friends).toEqual([]);
+
+    const senderConnections = await listFriendConnections({
+      listId: sender.id,
+      writeToken: sender.writeToken,
+    });
+    const acceptorConnections = await listFriendConnections({
+      listId: acceptor.id,
+      writeToken: acceptor.writeToken,
+    });
+    expect(senderConnections.ok).toBe(true);
+    expect(acceptorConnections.ok).toBe(true);
+    if (!senderConnections.ok || !acceptorConnections.ok) return;
+    expect(senderConnections.connections).toEqual([]);
+    expect(acceptorConnections.connections).toEqual([]);
   });
 });

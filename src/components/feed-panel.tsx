@@ -132,11 +132,9 @@ function FeedPanelInner({
     friends,
     loads,
     hydrateForList,
-    addFriendFromInput,
-    deleteFriend,
+    removeFriend,
     refreshFriends,
     syncFriends,
-    persistFriends,
     acceptInvite,
   } = useFriends();
   const counts = countInterestDecisions(interests);
@@ -468,33 +466,21 @@ function FeedPanelInner({
     if (needed > throughDays) void loadThroughDays(needed);
   }, [dateFilter, throughDays, loadThroughDays]);
 
-  const onAddFriendFromInput = useCallback(
-    async (name: string, codeOrHandle: string) => {
-      const error = await addFriendFromInput(name, codeOrHandle);
-      if (!error && credentials) {
-        await persistFriends(credentials.listId, credentials.writeToken);
-      }
-      return error;
-    },
-    [addFriendFromInput, credentials, persistFriends],
-  );
-
   const onRemoveFriend = useCallback(
-    (listId: string) => {
-      deleteFriend(listId);
-      if (credentials) {
-        void persistFriends(credentials.listId, credentials.writeToken);
-      }
+    async (friendShareCode: string) => {
+      if (!credentials) return false;
+      return removeFriend(
+        friendShareCode,
+        credentials.listId,
+        credentials.writeToken,
+      );
     },
-    [credentials, deleteFriend, persistFriends],
+    [credentials, removeFriend],
   );
 
   const onRefreshFriends = useCallback(async () => {
     await refreshFriends();
-    if (credentials) {
-      await persistFriends(credentials.listId, credentials.writeToken);
-    }
-  }, [credentials, persistFriends, refreshFriends]);
+  }, [refreshFriends]);
 
   function openFinderAndAck() {
     acknowledgeFeed(feedIds);
@@ -624,7 +610,6 @@ function FeedPanelInner({
           friends={friends}
           loads={loads}
           saveCounts={saveCounts}
-          onAddFriendFromInput={onAddFriendFromInput}
           onRemoveFriend={onRemoveFriend}
           onRefreshFriends={onRefreshFriends}
           onMergeConnections={onMergeConnections}

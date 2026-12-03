@@ -4,7 +4,7 @@ import { readMerklisteByHandle } from "@/packages/merkliste/store";
 
 /**
  * Lookup a Merkliste by Handle (`?q=Name%231234`).
- * Returns Share code + Handle for Friend add — never the Write token.
+ * Returns Share code + Handle for lookup / Merkliste read — never the Write token.
  */
 export async function GET(request: Request) {
   const url = new URL(request.url);

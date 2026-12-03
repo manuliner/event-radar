@@ -3,12 +3,8 @@
 import { useCallback, useState, useSyncExternalStore } from "react";
 import {
   friendBooksEqual,
-  mergeFriendBooks,
-  parseFriendAddInput,
   parseFriendBook,
   readFriendBook,
-  removeFriend,
-  upsertFriend,
   writeFriendBook,
 } from "@/packages/merkliste/friend-book";
 import { WRITE_TOKEN_HEADER } from "@/packages/merkliste/write-token";
@@ -89,82 +85,6 @@ async function fetchFriendPublicView(
   }
 }
 
-async function lookupHandleFriend(
-  raw: string,
-): Promise<FriendRef | null> {
-  const parsed = parseFriendAddInput(raw);
-  if (!parsed) return null;
-  if (parsed.kind === "code") {
-    return null;
-  }
-  try {
-    const response = await fetch(
-      `/api/handles?q=${encodeURIComponent(`${parsed.handle.displayName}#${parsed.handle.nameTag}`)}`,
-      {
-        method: "GET",
-        headers: { Accept: "application/json" },
-        cache: "no-store",
-      },
-    );
-    if (!response.ok) return null;
-    const payload = (await response.json()) as {
-      shareCode?: string;
-      handle?: { displayName?: string };
-    };
-    if (typeof payload.shareCode !== "string") return null;
-    const name =
-      typeof payload.handle?.displayName === "string" &&
-      payload.handle.displayName.trim()
-        ? payload.handle.displayName.trim()
-        : parsed.handle.displayName;
-    return { name, listId: payload.shareCode };
-  } catch {
-    return null;
-  }
-}
-
-async function fetchRemoteFriendBook(
-  listId: string,
-  writeToken: string,
-): Promise<FriendRef[] | null> {
-  try {
-    const response = await fetch(`/api/lists/${listId}/friends`, {
-      method: "GET",
-      headers: {
-        Accept: "application/json",
-        [WRITE_TOKEN_HEADER]: writeToken,
-      },
-      cache: "no-store",
-    });
-    if (!response.ok) return null;
-    const payload = (await response.json()) as { friends?: unknown };
-    return parseFriendBook(payload.friends);
-  } catch {
-    return null;
-  }
-}
-
-async function pushRemoteFriendBook(
-  listId: string,
-  writeToken: string,
-  friends: FriendRef[],
-): Promise<boolean> {
-  try {
-    const response = await fetch(`/api/lists/${listId}/friends`, {
-      method: "PUT",
-      headers: {
-        Accept: "application/json",
-        "Content-Type": "application/json",
-        [WRITE_TOKEN_HEADER]: writeToken,
-      },
-      body: JSON.stringify({ friends }),
-    });
-    return response.ok;
-  } catch {
-    return false;
-  }
-}
-
 async function fetchInviteConnections(
   listId: string,
   writeToken: string,
@@ -197,6 +117,10 @@ async function fetchInviteConnections(
   }
 }
 
+function connectionsToFriends(connections: FriendRef[]): FriendRef[] {
+  return parseFriendBook(connections);
+}
+
 export function useFriends() {
   const friends = useSyncExternalStore(
     subscribe,
@@ -224,86 +148,63 @@ export function useFriends() {
     setHydrated(true);
   }, []);
 
-  const persistFriends = useCallback(
+  /**
+   * Replace local Friend book with server Connections (accepted Einladungen).
+   * Connections are the source of truth — no one-way local merge.
+   */
+  const syncFriends = useCallback(
     async (listId: string, writeToken: string): Promise<void> => {
-      if (memoryListId !== listId) return;
-      await pushRemoteFriendBook(listId, writeToken, memoryFriends);
+      const connections = await fetchInviteConnections(listId, writeToken);
+      const next = connectionsToFriends(connections);
+      if (memoryListId !== listId || !friendBooksEqual(next, memoryFriends)) {
+        setFriends(next, listId);
+      } else {
+        memoryListId = listId;
+      }
+      setHydrated(true);
     },
     [],
-  );
-
-  const addFriend = useCallback((friend: FriendRef) => {
-    if (!memoryListId) return;
-    setFriends(upsertFriend(memoryFriends, friend), memoryListId);
-  }, []);
-
-  const deleteFriend = useCallback((listId: string) => {
-    if (!memoryListId) return;
-    setFriends(removeFriend(memoryFriends, listId), memoryListId);
-    setLoads((prev) => {
-      const next = { ...prev };
-      delete next[listId];
-      return next;
-    });
-  }, []);
-
-  const addFriendFromInput = useCallback(
-    async (name: string, codeOrHandle: string): Promise<string | null> => {
-      const parsed = parseFriendAddInput(codeOrHandle);
-      if (!parsed) {
-        return "Handle oder Code ist ungültig.";
-      }
-      const customName = name.trim();
-      if (parsed.kind === "code") {
-        if (!customName) {
-          return "Name und ein gültiger Handle oder Code sind nötig.";
-        }
-        addFriend({ name: customName, listId: parsed.listId });
-        return null;
-      }
-      const resolved = await lookupHandleFriend(codeOrHandle);
-      if (!resolved) {
-        return "Handle nicht gefunden.";
-      }
-      addFriend({
-        name: customName || resolved.name,
-        listId: resolved.listId,
-      });
-      return null;
-    },
-    [addFriend],
   );
 
   const mergeConnections = useCallback(
     async (listId: string, writeToken: string): Promise<void> => {
-      const connections = await fetchInviteConnections(listId, writeToken);
-      if (connections.length === 0) return;
-      const base =
-        memoryListId === listId ? memoryFriends : readFriendBook(listId);
-      const next = mergeFriendBooks(base, connections);
-      if (memoryListId !== listId || !friendBooksEqual(next, memoryFriends)) {
-        setFriends(next, listId);
-      }
+      await syncFriends(listId, writeToken);
     },
-    [],
+    [syncFriends],
   );
 
-  /**
-   * Pull server Friend book + invite Connections, merge into local, push back.
-   * Restores Friends on a new browser that has the Geräteschlüssel.
-   */
-  const syncFriends = useCallback(
-    async (listId: string, writeToken: string): Promise<void> => {
-      const local = readFriendBook(listId);
-      const remote = await fetchRemoteFriendBook(listId, writeToken);
-      const connections = await fetchInviteConnections(listId, writeToken);
-      const next = mergeFriendBooks(
-        mergeFriendBooks(local, remote ?? []),
-        connections,
-      );
-      setFriends(next, listId);
-      setHydrated(true);
-      await pushRemoteFriendBook(listId, writeToken, next);
+  const removeFriend = useCallback(
+    async (
+      friendShareCode: string,
+      listId: string,
+      writeToken: string,
+    ): Promise<boolean> => {
+      try {
+        const response = await fetch(
+          `/api/lists/${listId}/friends?shareCode=${encodeURIComponent(friendShareCode)}`,
+          {
+            method: "DELETE",
+            headers: {
+              Accept: "application/json",
+              [WRITE_TOKEN_HEADER]: writeToken,
+            },
+          },
+        );
+        if (!response.ok) return false;
+        const payload = (await response.json()) as {
+          connections?: unknown;
+        };
+        const next = parseFriendBook(payload.connections);
+        setFriends(next, listId);
+        setLoads((prev) => {
+          const copy = { ...prev };
+          delete copy[friendShareCode];
+          return copy;
+        });
+        return true;
+      } catch {
+        return false;
+      }
     },
     [],
   );
@@ -339,14 +240,13 @@ export function useFriends() {
           listId: payload.friend.listId,
         };
         hydrateForList(listId);
-        addFriend(friend);
-        await persistFriends(listId, writeToken);
+        await syncFriends(listId, writeToken);
         return friend;
       } catch {
         return null;
       }
     },
-    [addFriend, hydrateForList, persistFriends],
+    [hydrateForList, syncFriends],
   );
 
   const refreshFriends = useCallback(async () => {
@@ -391,7 +291,11 @@ export function useFriends() {
           (friend) => friend.listId === result.friend.listId,
         );
         if (previous && previous.name !== result.friend.name) {
-          nextFriends = upsertFriend(nextFriends, result.friend);
+          nextFriends = parseFriendBook(
+            nextFriends.map((friend) =>
+              friend.listId === result.friend.listId ? result.friend : friend,
+            ),
+          );
           changed = true;
         }
       }
@@ -411,13 +315,10 @@ export function useFriends() {
     loads,
     hydrated,
     hydrateForList,
-    addFriend,
-    addFriendFromInput,
-    deleteFriend,
+    removeFriend,
     refreshFriends,
     mergeConnections,
     syncFriends,
-    persistFriends,
     acceptInvite,
   };
 }

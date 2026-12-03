@@ -65,7 +65,7 @@ _Avoid_: PIN, invite code, hex id, deep link (als primärer Tausch)
 _Avoid_: Username, Nickname, Discord-Tag allein
 
 **Einladung**:
-Einmaliger, unguessbarer Share-Link (`?zusammen=`), der Absender-**Handle** und **Share code** trägt. Beim Öffnen verbindet er beide Seiten als **Friends** für **Matches**.
+Einmaliger, unguessbarer Share-Link (`?zusammen=`), der Absender-**Handle** und **Share code** trägt. Beim Annehmen entsteht eine beidseitige **Friend**-Verbindung auf dem Server (Connections); Unfriend setzt die Einladung auf revoked und löscht beide Bücher.
 _Avoid_: Invite code, Friend request (kein Account-Graph), Deep link `?liste=`
 
 **Finder**:
@@ -77,7 +77,7 @@ Privates Secret zum Aktualisieren einer **Merkliste**. Bleibt auf dem Gerät (od
 _Avoid_: Password, API key (zu generisch), owner secret
 
 **Friend**:
-Lokal gespeicherter Eintrag aus Anzeigename plus fremdem **Share code**, um deren gemerkte **Fingerprints** für **Matches** zu laden. Entsteht per **Einladung** (beidseitig) oder manuell per **Handle** / **Share code** (einseitig).
+Gegenseitige Verbindung zweier **Merklisten** über eine angenommene **Einladung**: Anzeigename plus fremder **Share code**, serverseitig in beiden Friend-Büchern und als Connection. Lokal nur Cache. Kein einseitiges manuelles Add.
 _Avoid_: Follower, contact, buddy
 
 **Match**:

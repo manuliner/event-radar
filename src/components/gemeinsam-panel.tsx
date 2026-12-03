@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowLeft, RefreshCw, Trash2, UserPlus } from "lucide-react";
+import { ArrowLeft, RefreshCw, Trash2 } from "lucide-react";
 import { FeedList } from "@/components/feed-list";
 import { MerklisteShare } from "@/components/merkliste-share";
 import {
@@ -36,11 +36,7 @@ type GemeinsamPanelProps = {
   friends: FriendRef[];
   loads: Record<string, FriendLoadState>;
   saveCounts?: SaveCountMap;
-  onAddFriendFromInput: (
-    name: string,
-    codeOrHandle: string,
-  ) => Promise<string | null>;
-  onRemoveFriend: (listId: string) => void;
+  onRemoveFriend: (listId: string) => Promise<boolean>;
   onRefreshFriends: () => Promise<void>;
   onMergeConnections: () => Promise<void>;
   onCreateInvite: () => Promise<{ url: string; handle: string } | null>;
@@ -60,7 +56,6 @@ export function GemeinsamPanel({
   friends,
   loads,
   saveCounts,
-  onAddFriendFromInput,
   onRemoveFriend,
   onRefreshFriends,
   onMergeConnections,
@@ -70,8 +65,6 @@ export function GemeinsamPanel({
   onImportCredentials,
   onRotateCredentials,
 }: GemeinsamPanelProps) {
-  const [name, setName] = useState("");
-  const [code, setCode] = useState("");
   const [displayNameDraft, setDisplayNameDraft] = useState(
     handle?.displayName ?? "",
   );
@@ -131,18 +124,6 @@ export function GemeinsamPanel({
     selectedFriend && selectedLoad?.status === "ready"
       ? filterEventsBySavedIds(upcoming, selectedLoad.savedIds)
       : [];
-
-  async function handleAdd(event: FormEvent) {
-    event.preventDefault();
-    const error = await onAddFriendFromInput(name, code);
-    if (error) {
-      flashMessage(error, "error");
-      return;
-    }
-    setName("");
-    setCode("");
-    flashMessage("Freund gespeichert.");
-  }
 
   async function handleRename(event: FormEvent) {
     event.preventDefault();
@@ -235,8 +216,8 @@ export function GemeinsamPanel({
           </button>
         </div>
         <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
-          Eine Einladung verbindet euch beide. Handle oder Share-Code gehen auch
-          manuell.
+          Eine Einladung verbindet euch beide — serverseitig und in beide
+          Richtungen.
         </p>
 
         <form
@@ -278,32 +259,6 @@ export function GemeinsamPanel({
           syncState={syncState}
           onCreateInvite={onCreateInvite}
         />
-        <form
-          onSubmit={(e) => void handleAdd(e)}
-          className="flex flex-col gap-2 sm:flex-row"
-        >
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Name"
-            className="min-h-11 flex-1 border border-[var(--ink-line)] bg-transparent px-3 text-sm"
-          />
-          <input
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            placeholder="Handle oder Code"
-            autoCorrect="off"
-            spellCheck={false}
-            className="min-h-11 flex-[2] border border-[var(--ink-line)] bg-transparent px-3 text-sm tracking-wide"
-          />
-          <button
-            type="submit"
-            className="inline-flex min-h-11 items-center justify-center gap-1.5 border border-[var(--signal)] bg-[var(--signal)] px-3 text-sm text-[var(--canvas)]"
-          >
-            <UserPlus className="size-3.5" aria-hidden />
-            Hinzufügen
-          </button>
-        </form>
         <ul className="space-y-2">
           {friends.map((friend) => {
             const load = loads[friend.listId];
@@ -342,12 +297,21 @@ export function GemeinsamPanel({
                   aria-label={`${friend.name} entfernen`}
                   onClick={() => {
                     if (
-                      window.confirm(
-                        `${friend.name} wirklich von deinen Freunden entfernen?`,
+                      !window.confirm(
+                        `${friend.name} wirklich entfernen? Die Verbindung endet für euch beide.`,
                       )
                     ) {
-                      onRemoveFriend(friend.listId);
+                      return;
                     }
+                    void (async () => {
+                      const ok = await onRemoveFriend(friend.listId);
+                      flashMessage(
+                        ok
+                          ? `${friend.name} entfernt.`
+                          : "Entfernen hat nicht geklappt.",
+                        ok ? "ok" : "error",
+                      );
+                    })();
                   }}
                   className="inline-flex size-11 items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink)]"
                 >

@@ -13,11 +13,12 @@ import {
   type InviteProfile,
   type MerklisteInvite,
 } from "./invite";
-import { isValidShareCode } from "./share-code";
+import { isValidShareCode, normalizeShareCode } from "./share-code";
 import {
   addFriendToMerklisteBook,
   ensureMerklisteProfile,
   readMerklisteWriteToken,
+  removeFriendFromMerklisteBook,
   type MerklisteProfile,
 } from "./store";
 import { isValidWriteToken } from "./write-token";
@@ -34,6 +35,7 @@ type InviteRow = {
   to_name_tag: string | null;
   created_at: string | Date;
   accepted_at: string | Date | null;
+  revoked_at: string | Date | null;
 };
 
 function iso(value: string | Date | null | undefined): string | null {
@@ -89,6 +91,7 @@ function rowToInvite(row: InviteRow): MerklisteInvite | null {
     to,
     createdAt,
     acceptedAt: iso(row.accepted_at),
+    revokedAt: iso(row.revoked_at),
   };
 }
 
@@ -223,6 +226,14 @@ export async function acceptMerklisteInvite(options: {
   }
   const to = profileToInviteProfile(ensured.profile);
 
+  if (existing.revokedAt) {
+    return {
+      ok: false,
+      status: 409,
+      message: "Einladung wurde beendet",
+    };
+  }
+
   if (existing.to) {
     if (existing.to.listId === to.listId) {
       await linkInviteFriends(existing.from, to);
@@ -243,7 +254,7 @@ export async function acceptMerklisteInvite(options: {
          to_display_name = $4,
          to_name_tag = $5,
          accepted_at = $6::timestamptz
-     where id = $1 and to_list_id is null
+     where id = $1 and to_list_id is null and revoked_at is null
      returning *`,
     [
       options.inviteId,
@@ -296,6 +307,7 @@ export async function listFriendConnections(options: {
   const rows = await sql<InviteRow>(
     `select * from merkliste_invites
      where accepted_at is not null
+       and revoked_at is null
        and (from_list_id = $1 or to_list_id = $1)
      order by accepted_at desc
      limit 80`,
@@ -313,6 +325,76 @@ export async function listFriendConnections(options: {
     connections.push(connection);
   }
   return { ok: true, connections };
+}
+
+/**
+ * End a mutual Friend link: revoke accepted invites for the pair and
+ * clear both Friend books.
+ */
+export async function revokeFriendConnection(options: {
+  listId: string;
+  writeToken: string;
+  friendShareCode: string;
+}): Promise<
+  | { ok: true; connections: FriendConnection[] }
+  | { ok: false; status: 400 | 401 | 404; message: string }
+> {
+  if (!isValidListId(options.listId) || !isValidWriteToken(options.writeToken)) {
+    return {
+      ok: false,
+      status: 401,
+      message: "Write-Token fehlt oder ist ungültig",
+    };
+  }
+  const stored = await readMerklisteWriteToken(options.listId);
+  if (!stored || stored !== options.writeToken) {
+    return { ok: false, status: 401, message: "Write-Token stimmt nicht" };
+  }
+
+  const friendShareCode = normalizeShareCode(options.friendShareCode);
+  if (!friendShareCode || !isValidShareCode(friendShareCode)) {
+    return { ok: false, status: 400, message: "Share code ungültig" };
+  }
+
+  const rows = await sql<InviteRow>(
+    `select * from merkliste_invites
+     where accepted_at is not null
+       and revoked_at is null
+       and (
+         (from_list_id = $1 and to_share_code = $2)
+         or (to_list_id = $1 and from_share_code = $2)
+       )`,
+    [options.listId, friendShareCode],
+  );
+
+  if (rows.length === 0) {
+    return { ok: false, status: 404, message: "Freundschaft nicht gefunden" };
+  }
+
+  const revokedAt = new Date().toISOString();
+  for (const row of rows) {
+    const invite = rowToInvite(row);
+    if (!invite?.to) continue;
+    await sql(
+      `update merkliste_invites
+       set revoked_at = $2::timestamptz
+       where id = $1 and revoked_at is null`,
+      [invite.id, revokedAt],
+    );
+    await removeFriendFromMerklisteBook(
+      invite.from.listId,
+      invite.to.shareCode,
+    );
+    await removeFriendFromMerklisteBook(
+      invite.to.listId,
+      invite.from.shareCode,
+    );
+  }
+
+  return listFriendConnections({
+    listId: options.listId,
+    writeToken: options.writeToken,
+  });
 }
 
 export type { MerklisteHandle };
