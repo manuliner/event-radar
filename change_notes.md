@@ -5,23 +5,27 @@
 
 ## 🎉 What's New
 
-<!-- Add new features here -->
 
 ## 🐛 Bug Fixes
 
-<!-- Add bug fixes here -->
+- Friend-Anzeigenamen werden beim Aktualisieren aus dem öffentlichen Handle nachgezogen
+- Scraped Titel/Teaser: HTML-Entities und angehängte Datumsfragmente bereinigt
 
 ## 🔧 Improvements
 
-<!-- Add improvements here -->
+- Filter in ein Sheet mit Summary-Chips; sticky Ansicht-Tabs; Day-Rail auf Mobile ausgeblendet
+- Finder ohne Filter-Chrome; beschriftete Weg/Merken-Buttons; stärkere Swipe-Stamps
+- Einladung erst nach Bestätigung; Ausblenden mit Undo-Toast und Ausgeblendete-Liste
+- Kürzeres Onboarding (Name + Los geht’s); Einladung vs Geräteschlüssel klar getrennt
+- Geräteschlüssel in Gemeinsam nach oben; Restore-Toast; Refresh meldet Ergebnis
+- „Ort vorschlagen“ statt Operator-Copy; Scan-Details aus dem Visitor-Footer entfernt
+- Wärmere Leerzustände, Filter zurücksetzen, 44px-Tap-Targets, bessere Kontraste
 
 ## 📚 Documentation
 
-<!-- Add documentation changes here -->
 
 ## ⚠️ Breaking Changes
 
-<!-- Add breaking changes here (if any) -->
 
 ---
 *This file is automatically converted to release notes during production release.*
