@@ -6,6 +6,7 @@ import {
   onboardingGreeting,
   onboardingIntroCopy,
   parseDeviceRestoreParams,
+  shouldShowOnboarding,
 } from "@/lib/onboarding";
 
 const credentials = {
@@ -38,6 +39,23 @@ describe("device restore URL", () => {
     expect(
       parseDeviceRestoreParams({ liste: "AB3K7N2Q", write: credentials.writeToken }),
     ).toBeNull();
+  });
+});
+
+describe("shouldShowOnboarding", () => {
+  it("shows only when neither local nor Merkliste flag is done", () => {
+    expect(
+      shouldShowOnboarding({ localDone: false, serverDone: false }),
+    ).toBe(true);
+    expect(
+      shouldShowOnboarding({ localDone: true, serverDone: false }),
+    ).toBe(false);
+    expect(
+      shouldShowOnboarding({ localDone: false, serverDone: true }),
+    ).toBe(false);
+    expect(
+      shouldShowOnboarding({ localDone: true, serverDone: true }),
+    ).toBe(false);
   });
 });
 

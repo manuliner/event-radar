@@ -554,6 +554,7 @@ export function useMerkliste() {
     shareCode: string;
     handle: MerklisteHandle;
     formatted: string;
+    onboardingCompleted: boolean;
   } | null> => {
     const credentials = memoryCredentials;
     if (!credentials) return null;
@@ -572,13 +573,39 @@ export function useMerkliste() {
       const handle = handleFromPayload(payload);
       const shareCode = shareCodeFromPayload(payload);
       if (!handle || !shareCode) return null;
+      const onboardingCompleted =
+        typeof payload === "object" &&
+        payload !== null &&
+        (payload as { onboardingCompleted?: unknown }).onboardingCompleted ===
+          true;
       return {
         shareCode,
         handle,
         formatted: formatHandle(handle),
+        onboardingCompleted,
       };
     } catch {
       return null;
+    }
+  }, []);
+
+  const completeOnboarding = useCallback(async (): Promise<boolean> => {
+    const credentials = memoryCredentials;
+    if (!credentials) return false;
+    markOnboardingCompleted();
+    try {
+      const response = await fetch(`/api/lists/${credentials.listId}/profile`, {
+        method: "PATCH",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          [WRITE_TOKEN_HEADER]: credentials.writeToken,
+        },
+        body: JSON.stringify({ onboardingCompleted: true }),
+      });
+      return response.ok;
+    } catch {
+      return false;
     }
   }, []);
 
@@ -689,6 +716,7 @@ export function useMerkliste() {
     importCredentials,
     rotateCredentials,
     ensureProfile,
+    completeOnboarding,
     renameHandle,
     createInvite,
   };

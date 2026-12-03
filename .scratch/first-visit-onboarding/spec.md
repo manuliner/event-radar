@@ -16,10 +16,15 @@ First-time visitors get a short modal that explains Event Radar, hands them a Fr
 - Events merken, mit Freunden teilen, gemeinsame Matches sehen und verabreden
 - Friend connect link (`/?zusammen=…`)
 - Private device link (`/?liste=<id>&write=<token>`) — only for yourself; email field opens `mailto:` with that link
-- Primary dismiss: Los geht’s (persists “seen” in localStorage)
+- Primary dismiss: Los geht’s (persists “seen” in localStorage **and** on the Merkliste as `onboarding_completed_at`)
+
+## Persistence
+
+- localStorage cache for snappy skip on same browser
+- Owner Merkliste column `onboarding_completed_at` (Write-token gated via profile API) so another device with the Geräteschlüssel skips onboarding too
 
 ## Out of scope
 
 - Server-sent email
-- Re-showing onboarding after dismiss (except cleared storage)
+- Re-showing onboarding after dismiss (except cleared storage / new Merkliste)
 - Changing ADR-0010 write split beyond a private restore URL the owner emails to themselves

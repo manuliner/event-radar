@@ -15,7 +15,6 @@ import type { MerklisteCredentials } from "@/lib/merkliste-credentials";
 import {
   deviceRestoreAbsoluteUrl,
   deviceRestoreMailto,
-  markOnboardingCompleted,
   onboardingGreeting,
   onboardingIntroCopy,
   type OnboardingEntry,
@@ -30,7 +29,7 @@ type OnboardingDialogProps = {
   credentials: MerklisteCredentials | null;
   inviteLoading: boolean;
   onRequestInvite: () => void;
-  onOpenChange: (open: boolean) => void;
+  onComplete: () => void;
 };
 
 async function writeClipboard(value: string) {
@@ -50,7 +49,7 @@ export function OnboardingDialog({
   credentials,
   inviteLoading,
   onRequestInvite,
-  onOpenChange,
+  onComplete,
 }: OnboardingDialogProps) {
   const [copied, setCopied] = useState<"invite" | "device" | null>(null);
   const [email, setEmail] = useState("");
@@ -71,8 +70,7 @@ export function OnboardingDialog({
   }
 
   function finish() {
-    markOnboardingCompleted();
-    onOpenChange(false);
+    onComplete();
   }
 
   async function copyInvite() {
@@ -108,7 +106,6 @@ export function OnboardingDialog({
       open={open}
       onOpenChange={(next) => {
         if (!next) finish();
-        else onOpenChange(true);
       }}
     >
       <AlertDialogContent className="max-h-[min(90vh,40rem)] gap-5 overflow-y-auto sm:max-w-lg">

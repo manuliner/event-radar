@@ -31,6 +31,7 @@ export type MerklisteProfile = {
   listId: string;
   shareCode: string;
   handle: MerklisteHandle;
+  onboardingCompleted: boolean;
 };
 
 export type MerklisteRead = {
@@ -412,6 +413,14 @@ export async function writeMerklisteAuthorized(
   };
 }
 
+async function readOnboardingCompleted(listId: string): Promise<boolean> {
+  const rows = await sql<{ onboarding_completed_at: string | Date | null }>(
+    `select onboarding_completed_at from merklisten where id = $1`,
+    [listId],
+  );
+  return rows[0]?.onboarding_completed_at != null;
+}
+
 /**
  * Ensure Share code + Handle exist for an owned Merkliste (creates empty shell
  * if needed). Used before Teilen / invite accept.
@@ -439,6 +448,7 @@ export async function ensureMerklisteProfile(
         listId,
         shareCode: existing.shareCode,
         handle: existing.handle,
+        onboardingCompleted: await readOnboardingCompleted(listId),
       },
     };
   }
@@ -461,6 +471,7 @@ export async function ensureMerklisteProfile(
       listId,
       shareCode: written.shareCode,
       handle: written.handle,
+      onboardingCompleted: await readOnboardingCompleted(listId),
     },
   };
 }
@@ -480,7 +491,48 @@ export async function readMerklisteByHandle(
   const shareCode = shareCodeFromRow(row);
   const resolved = handleFromRow(row);
   if (!shareCode || !resolved) return null;
-  return { listId: row.id, shareCode, handle: resolved };
+  // Public Handle lookup — onboarding flag is owner-only and unused here.
+  return {
+    listId: row.id,
+    shareCode,
+    handle: resolved,
+    onboardingCompleted: false,
+  };
+}
+
+/** Persist first-visit onboarding completion on the owned Merkliste. */
+export async function markMerklisteOnboardingCompleted(options: {
+  listId: string;
+  writeToken: string;
+}): Promise<
+  | { ok: true; profile: MerklisteProfile }
+  | { ok: false; status: 401; message: string }
+> {
+  if (!isValidListId(options.listId) || !isValidWriteToken(options.writeToken)) {
+    return {
+      ok: false,
+      status: 401,
+      message: "Write-Token fehlt oder ist ungültig",
+    };
+  }
+
+  const ensured = await ensureMerklisteProfile(
+    options.listId,
+    options.writeToken,
+  );
+  if (!ensured.ok) return ensured;
+
+  await sql(
+    `update merklisten
+     set onboarding_completed_at = coalesce(onboarding_completed_at, now())
+     where id = $1 and write_token = $2`,
+    [options.listId, options.writeToken],
+  );
+
+  return {
+    ok: true,
+    profile: { ...ensured.profile, onboardingCompleted: true },
+  };
 }
 
 export async function updateMerklisteDisplayName(options: {
@@ -536,7 +588,12 @@ export async function updateMerklisteDisplayName(options: {
       if (handle && shareCode) {
         return {
           ok: true,
-          profile: { listId: options.listId, shareCode, handle },
+          profile: {
+            listId: options.listId,
+            shareCode,
+            handle,
+            onboardingCompleted: current.onboardingCompleted,
+          },
         };
       }
     }

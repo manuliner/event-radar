@@ -18,6 +18,8 @@ import { useMerkliste } from "@/hooks/use-merkliste";
 import { isValidInviteId } from "@/lib/merkliste-invite";
 import {
   hasCompletedOnboarding,
+  markOnboardingCompleted,
+  shouldShowOnboarding,
   type OnboardingEntry,
 } from "@/lib/onboarding";
 import {
@@ -80,6 +82,7 @@ function FeedPanelInner({
     importCredentials,
     rotateCredentials,
     ensureProfile,
+    completeOnboarding,
     renameHandle,
     createInvite,
   } = useMerkliste();
@@ -251,16 +254,47 @@ function FeedPanelInner({
 
   useEffect(() => {
     if (!merklisteHydrated || !credentials || syncState === "syncing") return;
-    if (hasCompletedOnboarding() || onboardingStarted.current) return;
+    if (onboardingStarted.current) return;
     const zusammen = searchParams.get("zusammen");
     if (zusammen && isValidInviteId(zusammen)) return;
 
     onboardingStarted.current = true;
     let cancelled = false;
     void (async () => {
+      setOnboardingInviteLoading(true);
       const profile = await ensureProfile();
-      if (cancelled || !profile) return;
+      if (cancelled || !profile) {
+        setOnboardingInviteLoading(false);
+        return;
+      }
+
+      const localDone = hasCompletedOnboarding();
+      if (profile.onboardingCompleted) {
+        markOnboardingCompleted();
+        setOnboardingInviteLoading(false);
+        return;
+      }
+      if (localDone) {
+        // Older clients only stored localStorage — push onto the Merkliste.
+        void completeOnboarding();
+        setOnboardingInviteLoading(false);
+        return;
+      }
+      if (
+        !shouldShowOnboarding({
+          localDone: false,
+          serverDone: profile.onboardingCompleted,
+        })
+      ) {
+        setOnboardingInviteLoading(false);
+        return;
+      }
+
       setOnboardingDisplayName(profile.handle.displayName);
+      const invite = await createInvite();
+      if (cancelled) return;
+      setOnboardingInviteUrl(invite?.url ?? null);
+      setOnboardingInviteLoading(false);
       setOnboardingOpen(true);
     })();
     return () => {
@@ -272,6 +306,8 @@ function FeedPanelInner({
     syncState,
     searchParams,
     ensureProfile,
+    completeOnboarding,
+    createInvite,
   ]);
 
   const requestOnboardingInvite = useCallback(() => {
@@ -368,7 +404,10 @@ function FeedPanelInner({
         credentials={credentials}
         inviteLoading={onboardingInviteLoading}
         onRequestInvite={requestOnboardingInvite}
-        onOpenChange={setOnboardingOpen}
+        onComplete={() => {
+          void completeOnboarding();
+          setOnboardingOpen(false);
+        }}
       />
 
       <FeedModeSwitch

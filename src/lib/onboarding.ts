@@ -24,6 +24,17 @@ export function markOnboardingCompleted(): void {
   }
 }
 
+/**
+ * Local cache + Merkliste flag: show only when neither side has completed.
+ * Server `true` wins; local `done` suppresses UI but should still be pushed.
+ */
+export function shouldShowOnboarding(options: {
+  localDone: boolean;
+  serverDone: boolean;
+}): boolean {
+  return !options.localDone && !options.serverDone;
+}
+
 /** Private owner restore path: list id + Write token in the query. */
 export function deviceRestorePath(credentials: MerklisteCredentials): string {
   const params = new URLSearchParams({

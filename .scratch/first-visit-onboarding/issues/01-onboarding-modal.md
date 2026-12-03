@@ -13,3 +13,4 @@
 - [x] Email field builds a mailto with the private restore link (no server mail)
 - [x] Dismiss persists localStorage flag so returning visits skip the modal
 - [x] Opening a private restore URL adopts credentials and strips `write` from the address bar
+- [x] Onboarding completion is also stored on the Merkliste (`onboarding_completed_at`) and synced via profile GET/PATCH
