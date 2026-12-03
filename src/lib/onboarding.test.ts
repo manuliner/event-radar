@@ -3,6 +3,7 @@ import {
   deviceRestoreAbsoluteUrl,
   deviceRestoreMailto,
   deviceRestorePath,
+  onboardingDisplayNameToPersist,
   onboardingGreeting,
   onboardingIntroCopy,
   parseDeviceRestoreParams,
@@ -62,6 +63,21 @@ describe("shouldShowOnboarding", () => {
 describe("onboarding copy + mailto", () => {
   it("greets with the display name", () => {
     expect(onboardingGreeting("Rote Laterne")).toBe("Hallo Rote Laterne");
+    expect(onboardingGreeting("  Lina  ")).toBe("Hallo Lina");
+  });
+
+  it("persists a changed display name and skips unchanged or empty", () => {
+    expect(onboardingDisplayNameToPersist("  Lina  ", "Rote Laterne")).toBe(
+      "Lina",
+    );
+    expect(
+      onboardingDisplayNameToPersist("Rote Laterne", "Rote Laterne"),
+    ).toBeNull();
+    expect(
+      onboardingDisplayNameToPersist("rote laterne", "Rote Laterne"),
+    ).toBeNull();
+    expect(onboardingDisplayNameToPersist("   ", "Rote Laterne")).toBeNull();
+    expect(onboardingDisplayNameToPersist("Ada#Bee", "Ada")).toBe("AdaBee");
   });
 
   it("uses connect-aware intro copy", () => {

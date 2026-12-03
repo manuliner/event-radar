@@ -258,12 +258,14 @@ function FeedPanelInner({
     const zusammen = searchParams.get("zusammen");
     if (zusammen && isValidInviteId(zusammen)) return;
 
+    // Do not abort this run when hydrate adds `?liste=` (searchParams
+    // change). A cancelled flag here swallowed first-visit open.
     onboardingStarted.current = true;
-    let cancelled = false;
     void (async () => {
       setOnboardingInviteLoading(true);
       const profile = await ensureProfile();
-      if (cancelled || !profile) {
+      if (!profile) {
+        onboardingStarted.current = false;
         setOnboardingInviteLoading(false);
         return;
       }
@@ -292,14 +294,10 @@ function FeedPanelInner({
 
       setOnboardingDisplayName(profile.handle.displayName);
       const invite = await createInvite();
-      if (cancelled) return;
       setOnboardingInviteUrl(invite?.url ?? null);
       setOnboardingInviteLoading(false);
       setOnboardingOpen(true);
     })();
-    return () => {
-      cancelled = true;
-    };
   }, [
     merklisteHydrated,
     credentials,
@@ -398,12 +396,21 @@ function FeedPanelInner({
       <OnboardingDialog
         open={onboardingOpen}
         entry={onboardingEntry}
-        displayName={onboardingDisplayName}
+        displayName={handle?.displayName ?? onboardingDisplayName}
+        nameTag={handle?.nameTag ?? null}
         friendName={connectedFriendName}
         inviteUrl={onboardingInviteUrl}
         credentials={credentials}
         inviteLoading={onboardingInviteLoading}
         onRequestInvite={requestOnboardingInvite}
+        onRenameHandle={async (nextName) => {
+          const formatted = await renameHandle(nextName);
+          if (formatted) {
+            setOnboardingDisplayName(nextName);
+            setOnboardingInviteUrl(null);
+          }
+          return formatted;
+        }}
         onComplete={() => {
           void completeOnboarding();
           setOnboardingOpen(false);

@@ -14,3 +14,5 @@
 - [x] Dismiss persists localStorage flag so returning visits skip the modal
 - [x] Opening a private restore URL adopts credentials and strips `write` from the address bar
 - [x] Onboarding completion is also stored on the Merkliste (`onboarding_completed_at`) and synced via profile GET/PATCH
+- [x] Display name (Handle) is editable in the modal; tag stays; blur / Los geht’s PATCHes the name
+- [x] First-visit open is not cancelled when hydrate adds `?liste=` (no in-flight `cancelled` abort)
