@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import type { Event } from "@/packages/events";
 import { formatEventWhen } from "@/packages/events/dates";
+import { displayEventTitle, teaserDescription } from "@/packages/events/feed";
 import { eventKindLabel } from "@/packages/events/tags";
 import {
   saveCountLabel,
@@ -196,10 +197,13 @@ function FinderDeck({
   const rotate = dragX / 18;
   const likeOpacity = Math.min(1, Math.max(0, dragX / SWIPE_THRESHOLD));
   const nopeOpacity = Math.min(1, Math.max(0, -dragX / SWIPE_THRESHOLD));
-  const description = top.description?.trim() ?? "";
+  const title = displayEventTitle(top.title);
+  const description = top.description
+    ? teaserDescription(top.description, 400)
+    : "";
 
   return (
-    <div className="mt-8">
+    <div className="mt-4">
       <div className="flex items-end justify-between gap-4">
         <div>
           <p className="text-xs tracking-[0.14em] text-[var(--ink-muted)] uppercase">
@@ -214,15 +218,13 @@ function FinderDeck({
         </p>
       </div>
       <p className="mt-2 max-w-md text-sm leading-relaxed text-[var(--ink-muted)]">
-        Tippen zeigt mehr Infos. Rechts merken · Links ausblenden. Unter
-        Gemeinsam siehst du, wohin Freunde auch wollen — wenn ihr einen Link
-        teilt.
+        Tippen zeigt mehr Infos. Rechts merken · Links ausblenden.
       </p>
 
       <div
         className={cn(
-          "relative mx-auto mt-6 w-full max-w-md touch-none select-none",
-          detailOpen ? "min-h-[32rem]" : "aspect-[10/14]",
+          "relative mx-auto mt-4 w-full max-w-md touch-none select-none",
+          detailOpen ? "min-h-[28rem]" : "aspect-[10/13]",
         )}
       >
         {next && !detailOpen ? (
@@ -237,7 +239,7 @@ function FinderDeck({
         <div
           role="group"
           aria-roledescription="Swipe-Karte"
-          aria-label={`${top.title} bei ${venueLabel}${detailOpen ? ", Details geöffnet" : ""}`}
+          aria-label={`${title} bei ${venueLabel}${detailOpen ? ", Details geöffnet" : ""}`}
           tabIndex={0}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
@@ -269,15 +271,15 @@ function FinderDeck({
               venueLabel={venueLabel}
             />
             <div
-              className="pointer-events-none absolute top-4 left-4 rotate-[-12deg] border-2 border-[var(--ink-muted)] px-3 py-1 font-[family-name:var(--font-display)] text-lg tracking-[0.12em] text-[var(--ink-muted)] uppercase"
-              style={{ opacity: nopeOpacity }}
+              className="pointer-events-none absolute top-4 left-4 rotate-[-12deg] border-[3px] border-[var(--ink)] bg-[var(--canvas)]/80 px-3 py-1.5 font-[family-name:var(--font-display)] text-xl tracking-[0.12em] text-[var(--ink)] uppercase"
+              style={{ opacity: Math.max(nopeOpacity, nopeOpacity > 0.15 ? 0.85 : 0) }}
               aria-hidden
             >
               Weg
             </div>
             <div
-              className="pointer-events-none absolute top-4 right-4 rotate-[12deg] border-2 border-[var(--signal)] px-3 py-1 font-[family-name:var(--font-display)] text-lg tracking-[0.12em] text-[var(--signal)] uppercase"
-              style={{ opacity: likeOpacity }}
+              className="pointer-events-none absolute top-4 right-4 rotate-[12deg] border-[3px] border-[var(--signal)] bg-[var(--canvas)]/80 px-3 py-1.5 font-[family-name:var(--font-display)] text-xl tracking-[0.12em] text-[var(--signal)] uppercase"
+              style={{ opacity: Math.max(likeOpacity, likeOpacity > 0.15 ? 0.85 : 0) }}
               aria-hidden
             >
               Merken
@@ -304,7 +306,7 @@ function FinderDeck({
               ) : null}
             </div>
             <h3 className="font-[family-name:var(--font-display)] text-2xl leading-tight tracking-tight text-[var(--ink)]">
-              {top.title}
+              {title}
             </h3>
             <p className="inline-flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[var(--ink-muted)]">
               <span className="inline-flex items-center gap-1.5">
@@ -385,24 +387,24 @@ function FinderDeck({
         </div>
       </div>
 
-      <div className="mx-auto mt-6 flex max-w-md items-center justify-center gap-6">
+      <div className="mx-auto mt-5 flex max-w-md items-center justify-center gap-4">
         <button
           type="button"
-          aria-label="Nicht merken"
           onClick={() => commit("dismissed")}
           disabled={Boolean(exiting)}
-          className="inline-flex size-14 items-center justify-center border border-[var(--ink-line)] bg-[color-mix(in_oklab,var(--canvas)_90%,#fff)] text-[var(--ink-muted)] transition hover:border-[var(--ink)]/35 hover:text-[var(--ink)] disabled:opacity-50"
+          className="inline-flex min-h-14 min-w-28 flex-col items-center justify-center gap-1 border border-[var(--ink)] bg-[color-mix(in_oklab,var(--canvas)_90%,#fff)] px-4 text-[var(--ink)] transition hover:bg-[var(--ink)]/5 disabled:opacity-50"
         >
           <X className="size-6" aria-hidden />
+          <span className="text-xs tracking-[0.1em] uppercase">Weg</span>
         </button>
         <button
           type="button"
-          aria-label="Merken"
           onClick={() => commit("saved")}
           disabled={Boolean(exiting)}
-          className="inline-flex size-16 items-center justify-center border border-[var(--signal)] bg-[var(--signal)] text-[var(--canvas)] transition hover:brightness-110 disabled:opacity-50"
+          className="inline-flex min-h-14 min-w-28 flex-col items-center justify-center gap-1 border border-[var(--signal)] bg-[var(--signal)] px-4 text-[var(--canvas)] transition hover:brightness-110 disabled:opacity-50"
         >
-          <Heart className="size-7 fill-current" aria-hidden />
+          <Heart className="size-6 fill-current" aria-hidden />
+          <span className="text-xs tracking-[0.1em] uppercase">Merken</span>
         </button>
       </div>
     </div>

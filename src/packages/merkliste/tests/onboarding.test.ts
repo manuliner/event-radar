@@ -82,7 +82,7 @@ describe("onboarding copy + mailto", () => {
 
   it("uses connect-aware intro copy", () => {
     expect(onboardingIntroCopy("main")).toContain("Radar für Karlsruhe");
-    expect(onboardingIntroCopy("connect")).toContain("Einladungs-Link");
+    expect(onboardingIntroCopy("connect")).toContain("Einladung");
   });
 
   it("builds a mailto for a valid email and rejects empty", () => {

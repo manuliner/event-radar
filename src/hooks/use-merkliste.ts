@@ -47,6 +47,7 @@ import {
 } from "@/packages/merkliste/switch";
 import { WRITE_TOKEN_HEADER } from "@/packages/merkliste/write-token";
 import {
+  clearInterestDecision,
   clearInterestDecisions,
   decideInterest,
   mergeKnownEventIds,
@@ -240,6 +241,7 @@ export function useMerkliste() {
   const [syncState, setSyncState] = useState<
     "idle" | "syncing" | "ready" | "error"
   >("idle");
+  const [restoreNotice, setRestoreNotice] = useState<string | null>(null);
   const [switchPrompt, setSwitchPrompt] = useState<SwitchPromptState | null>(
     null,
   );
@@ -303,6 +305,7 @@ export function useMerkliste() {
         writeMerklisteCredentials(credentials);
         markOnboardingCompleted();
         targetListId = credentials.listId;
+        setRestoreNotice("Liste wiederhergestellt.");
       } else if (existing && targetListId && existing.listId !== targetListId) {
         const label = labelForIncomingMerkliste({
           handle: incoming?.handle ?? null,
@@ -486,6 +489,17 @@ export function useMerkliste() {
     [commit],
   );
 
+  const undecide = useCallback(
+    (eventId: string) => {
+      if (!hydratedRef.current) return;
+      commit({
+        ...memoryDoc,
+        interests: clearInterestDecision(memoryDoc.interests, eventId),
+      });
+    },
+    [commit],
+  );
+
   const toggleSaved = useCallback(
     (eventId: string) => {
       if (!hydratedRef.current) return;
@@ -552,12 +566,18 @@ export function useMerkliste() {
       setMemory({ ...nextDoc, updatedAt: saved.updatedAt }, true);
       const params = new URLSearchParams(searchParams.toString());
       params.set("liste", parsed.listId);
+      params.delete("write");
       router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+      setRestoreNotice("Liste wiederhergestellt.");
       setSyncState("ready");
       return true;
     },
     [pathname, router, searchParams],
   );
+
+  const clearRestoreNotice = useCallback(() => {
+    setRestoreNotice(null);
+  }, []);
 
   const rotateCredentials = useCallback(async (): Promise<boolean> => {
     const previous = memoryCredentials ?? readMerklisteCredentials();
@@ -755,9 +775,12 @@ export function useMerkliste() {
     credentials,
     syncState,
     hydrated,
+    restoreNotice,
+    clearRestoreNotice,
     switchPrompt,
     resolveSwitchPrompt,
     decide,
+    undecide,
     toggleSaved,
     reset,
     ensureFeedBaseline,

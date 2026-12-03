@@ -26,7 +26,7 @@ function isSelected(value: VenueFilter, id: VenueId | "alle"): boolean {
 
 export function VenueFilterControl({ value, onChange }: VenueFilterProps) {
   return (
-    <div className="mt-6" role="group" aria-label="Venue-Filter">
+    <div className="mt-0" role="group" aria-label="Venue-Filter">
       <p className="mb-2 text-xs tracking-[0.14em] text-[var(--ink-muted)] uppercase">
         Venue
       </p>
@@ -40,7 +40,7 @@ export function VenueFilterControl({ value, onChange }: VenueFilterProps) {
               aria-pressed={selected}
               onClick={() => onChange(toggleVenueFilter(value, option.id))}
               className={cn(
-                "inline-flex min-h-9 items-center gap-1.5 border px-3 py-1.5 text-sm transition-colors",
+                "inline-flex min-h-11 items-center gap-1.5 border px-3 py-1.5 text-sm transition-colors",
                 selected
                   ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--canvas)]"
                   : "border-[var(--ink-line)] bg-transparent text-[var(--ink)] hover:border-[var(--ink)]/40",
@@ -52,7 +52,7 @@ export function VenueFilterControl({ value, onChange }: VenueFilterProps) {
                   style={{
                     backgroundColor: option.color,
                     boxShadow: selected
-                      ? "0 0 0 1px rgba(243, 239, 230, 0.55)"
+                      ? "0 0 0 1.5px rgba(243, 239, 230, 0.95), 0 0 0 2.5px rgba(21, 34, 38, 0.35)"
                       : undefined,
                   }}
                   aria-hidden

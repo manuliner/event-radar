@@ -53,9 +53,9 @@ export function findMatches(
 
 export function matchesEmptyMessage(friendCount: number): string {
   if (friendCount === 0) {
-    return "Noch keine Freunde. Teile deinen Link oder trag Handle bzw. Code einer anderen Person ein.";
+    return "Noch keine Freunde. Schick eine Einladung oder trag Handle bzw. Code ein.";
   }
-  return "Gerade keine gemeinsamen Termine. Merk dir was im Finder — sobald jemand dasselbe merkt, steht es hier.";
+  return "Noch keine gemeinsamen Termine. Merk dir was im Finder — sobald jemand dasselbe merkt, steht es hier.";
 }
 
 /** Upcoming Feed Events present in a Friend’s saved Fingerprint set. */

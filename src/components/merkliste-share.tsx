@@ -133,24 +133,25 @@ export function MerklisteShare({
         >
           <Share2 className="size-3.5" aria-hidden />
           {copied === "share"
-            ? "Link kopiert"
+            ? "Einladung kopiert"
             : sharing
-              ? "Link wird erstellt…"
-              : "Teilen"}
+              ? "Einladung wird erstellt…"
+              : "Einladung teilen"}
         </button>
         <p className="text-xs text-[var(--ink-muted)]" aria-live="polite">
-          {statusLabel}
+          {statusLabel === "Gespeichert" ? "Profil bereit" : statusLabel}
         </p>
       </div>
 
       {formatted ? (
         <details className="max-w-md">
           <summary className="cursor-pointer text-xs text-[var(--ink-muted)]">
-            Stattdessen per Code
+            Stattdessen Share-Code
           </summary>
           <div className="mt-2 space-y-2">
             <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
-              Code antippen zum Kopieren — funktioniert auch ohne Link.
+              Code antippen zum Kopieren — Fallback, wenn der Einladungslink nicht
+              passt.
             </p>
             <button
               type="button"

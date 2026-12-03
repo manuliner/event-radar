@@ -44,7 +44,7 @@ export function zusammenAbsoluteUrl(
 }
 
 export const MERKLISTE_INVITE_SHARE_INTRO =
-  "Hey, lass uns Event Radar teilen. Öffne den Link — dann sind wir verbunden und sehen unter Gemeinsam, wohin wir beide wollen.";
+  "Hey, hier ist meine Event Radar Einladung. Öffne den Link — dann sind wir verbunden und sehen unter Gemeinsam, wohin wir beide wollen.";
 
 /** OS share / clipboard text: explanation, link, then Handle. */
 export function merklisteInviteShareText(options: {

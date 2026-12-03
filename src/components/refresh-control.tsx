@@ -12,21 +12,34 @@ type RefreshControlProps = {
 export function RefreshControl({ scannedLabel }: RefreshControlProps) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
+  const [outcome, setOutcome] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [fetching, setFetching] = useState(false);
   const busy = pending || fetching;
 
   async function refreshNow() {
     setError(null);
+    setOutcome(null);
     setFetching(true);
     try {
       const res = await fetch("/api/scan", { method: "POST" });
+      const body = (await res.json().catch(() => null)) as {
+        error?: string;
+        eventCount?: number;
+        scannedAt?: string;
+      } | null;
       if (!res.ok) {
-        const body = (await res.json().catch(() => null)) as {
-          error?: string;
-        } | null;
         throw new Error(body?.error ?? "Scan fehlgeschlagen");
       }
+      const count =
+        typeof body?.eventCount === "number" ? body.eventCount : null;
+      setOutcome(
+        count == null
+          ? "Feed aktualisiert."
+          : count === 0
+            ? "Aktualisiert — gerade keine Termine."
+            : `Aktualisiert — ${count} Termine im Feed.`,
+      );
       startTransition(() => {
         router.refresh();
       });
@@ -56,7 +69,7 @@ export function RefreshControl({ scannedLabel }: RefreshControlProps) {
         onClick={() => {
           void refreshNow();
         }}
-        className="border-[var(--ink-line)] bg-transparent text-[var(--ink)] hover:bg-[rgba(21,34,38,0.05)] hover:text-[var(--ink)]"
+        className="min-h-11 border-[var(--ink-line)] bg-transparent text-[var(--ink)] hover:bg-[rgba(21,34,38,0.05)] hover:text-[var(--ink)]"
       >
         <RefreshCw
           className={`size-3.5 ${busy ? "animate-spin" : ""}`}
@@ -67,6 +80,11 @@ export function RefreshControl({ scannedLabel }: RefreshControlProps) {
       {error ? (
         <p className="w-full text-xs text-[var(--signal)]" role="alert">
           {error}
+        </p>
+      ) : null}
+      {outcome && !error ? (
+        <p className="w-full text-xs text-[var(--ink-muted)]" role="status">
+          {outcome}
         </p>
       ) : null}
     </div>

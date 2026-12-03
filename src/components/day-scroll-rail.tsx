@@ -98,7 +98,7 @@ export function DayScrollRail({
   const rail = (
     <nav
       aria-label="Tage im Feed"
-      className="pointer-events-none fixed top-1/2 right-1 z-40 -translate-y-1/2 sm:right-3"
+      className="pointer-events-none fixed top-1/2 right-3 z-40 hidden -translate-y-1/2 sm:block"
     >
       <div className="relative">
         <div

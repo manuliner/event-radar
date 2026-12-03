@@ -51,7 +51,11 @@ export function FeedModeSwitch({
   matchCount = 0,
 }: FeedModeSwitchProps) {
   return (
-    <div className="mt-8" role="tablist" aria-label="Feed-Ansicht">
+    <div
+      className="sticky top-0 z-20 -mx-5 mt-6 border-b border-[var(--ink-line)] bg-[color-mix(in_oklab,var(--canvas)_92%,#fff)]/95 px-5 py-3 backdrop-blur-md sm:-mx-8 sm:px-8"
+      role="tablist"
+      aria-label="Feed-Ansicht"
+    >
       <p className="mb-2 text-xs tracking-[0.14em] text-[var(--ink-muted)] uppercase">
         Ansicht
       </p>
@@ -67,7 +71,7 @@ export function FeedModeSwitch({
               aria-selected={selected}
               onClick={() => onChange(mode.id)}
               className={cn(
-                "inline-flex min-h-10 items-center justify-center gap-1.5 px-2 text-sm transition-colors",
+                "inline-flex min-h-11 items-center justify-center gap-1.5 px-2 text-sm transition-colors",
                 selected
                   ? "bg-[var(--ink)] text-[var(--canvas)]"
                   : "text-[var(--ink)] hover:bg-[var(--ink)]/5",

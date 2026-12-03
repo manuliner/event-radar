@@ -13,6 +13,7 @@ import { formatDayHeading, formatEventWhen } from "@/packages/events/dates";
 import { eventKindLabel } from "@/packages/events/tags";
 import {
   calendarDayKey,
+  displayEventTitle,
   feedDayMarkers,
   resolveJumpDayKey,
   teaserDescription,
@@ -272,7 +273,7 @@ function DayHeader({
       <p className="font-[family-name:var(--font-display)] text-2xl leading-none tracking-tight text-[var(--ink)] sm:text-3xl">
         {day.label}
       </p>
-      <p className="mt-1 text-sm tracking-[0.08em] text-[var(--ink-muted)] uppercase">
+      <p className="mt-1 text-sm tracking-[0.08em] text-[var(--ink)]/70 uppercase">
         {day.isToday || day.isTomorrow
           ? `${when.weekday} · ${day.secondary}`
           : day.secondary}
@@ -348,9 +349,9 @@ function EventRow({
             ) : null}
           </div>
 
-          <h3 className="mt-1 font-[family-name:var(--font-display)] text-lg leading-snug text-[var(--ink)] sm:text-xl">
-            {event.title}
-          </h3>
+          <h2 className="mt-1 font-[family-name:var(--font-display)] text-lg leading-snug text-[var(--ink)] sm:text-xl">
+            {displayEventTitle(event.title)}
+          </h2>
 
           <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[var(--ink-muted)]">
             <span className="inline-flex items-center gap-1.5">
@@ -404,7 +405,7 @@ function EventRow({
                   e.stopPropagation();
                   onToggle();
                 }}
-                className="feed-more mt-2 inline-flex items-center text-xs tracking-[0.08em] text-[var(--ink-muted)] uppercase outline-none hover:text-[var(--ink)] focus-visible:text-[var(--ink)] focus-visible:underline"
+                className="feed-more mt-2 inline-flex min-h-11 items-center text-xs tracking-[0.08em] text-[var(--ink-muted)] uppercase outline-none hover:text-[var(--ink)] focus-visible:text-[var(--ink)] focus-visible:underline"
               >
                 {expanded ? "weniger" : "mehr lesen"}
               </button>
@@ -416,7 +417,7 @@ function EventRow({
             target="_blank"
             rel="noopener noreferrer"
             onClick={(e) => e.stopPropagation()}
-            className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-[var(--signal)] underline-offset-4 transition-colors hover:text-[var(--ink)] hover:underline sm:hidden"
+            className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-[var(--signal)] underline-offset-4 transition-colors hover:text-[var(--ink)] hover:underline sm:hidden"
           >
             Quelle
           </a>
@@ -445,7 +446,7 @@ function EventRow({
                   e.stopPropagation();
                   onToggleSaved?.(event.id);
                 }}
-                className={`inline-flex size-9 items-center justify-center transition-colors outline-none sm:size-10 ${
+                className={`inline-flex size-11 items-center justify-center transition-colors outline-none ${
                   saved
                     ? "text-[var(--signal)]"
                     : "text-[var(--ink-muted)] hover:text-[var(--signal)]"
@@ -460,12 +461,15 @@ function EventRow({
               </button>
               {countMark ? (
                 <span
-                  className={`font-mono text-xs leading-none tabular-nums ${
+                  className={`max-w-14 text-center font-mono text-[0.65rem] leading-tight tabular-nums ${
                     saved ? "text-[var(--signal)]" : "text-[var(--ink-muted)]"
                   }`}
-                  aria-hidden
+                  title={countLabel}
                 >
                   {countMark}
+                  <span className="mt-0.5 block font-sans tracking-normal normal-case">
+                    gemerkt
+                  </span>
                 </span>
               ) : (
                 <span className="h-3" aria-hidden />
@@ -583,7 +587,7 @@ export function FeedList({
         aria-live="polite"
       >
         <p className="font-[family-name:var(--font-display)] text-2xl tracking-tight text-[var(--ink)]">
-          Leer
+          Gerade nichts
         </p>
         <p className="mt-2 max-w-md text-base leading-relaxed text-[var(--ink-muted)]">
           {emptyMessage}
@@ -609,7 +613,7 @@ export function FeedList({
   });
 
   return (
-    <div className={`relative ${days.length >= 2 ? "pr-8 sm:pr-10" : ""}`}>
+    <div className={`relative ${days.length >= 2 ? "sm:pr-10" : ""}`}>
       <DayScrollRail
         days={days}
         activeDayKey={resolvedActiveDayKey}

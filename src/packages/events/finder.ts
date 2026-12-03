@@ -4,6 +4,7 @@ export {
   clearInterestDecisions,
   countInterestDecisions,
   decideInterest,
+  filterDismissedEvents,
   filterNewSwipeCandidates,
   filterOutDismissedEvents,
   filterSavedEvents,

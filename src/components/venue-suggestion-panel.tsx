@@ -119,14 +119,14 @@ export function VenueSuggestionPanel() {
   return (
     <section className="mt-16 border-t border-[var(--ink-line)] pt-10">
       <p className="text-xs tracking-[0.14em] text-[var(--ink-muted)] uppercase">
-        Operator
+        Mitmachen
       </p>
       <h2 className="mt-1 font-[family-name:var(--font-display)] text-2xl tracking-tight text-[var(--ink)]">
-        Venue vorschlagen
+        Ort vorschlagen
       </h2>
       <p className="mt-2 max-w-md text-sm leading-relaxed text-[var(--ink-muted)]">
-        Name und Programm-URL für spätere Parser — landet nur in der Inbox, nicht
-        im Scan-Katalog.
+        Fehlt ein Veranstaltungsort? Schick Name und Programm-URL — der Vorschlag
+        landet in einer Inbox und wird nicht automatisch gescannt.
       </p>
 
       <form
@@ -162,73 +162,78 @@ export function VenueSuggestionPanel() {
         </button>
       </form>
 
-      {needsSecret ? (
-        <div className="mt-6 space-y-2">
-          <p className="text-xs text-[var(--ink-muted)]">
-            Inbox-Liste ist geschützt. Operator-Secret (Server-Env
-            EVENT_RADAR_OPERATOR_SECRET) eingeben:
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <input
-              type="password"
-              value={operatorSecret}
-              onChange={(e) => setOperatorSecret(e.target.value)}
-              className="min-h-10 min-w-[12rem] flex-1 border border-[var(--ink-line)] bg-transparent px-3 font-mono text-sm"
-              placeholder="Secret"
-            />
-            <button
-              type="button"
-              className="inline-flex min-h-10 items-center border border-[var(--ink-line)] px-3 text-sm"
-              onClick={() => {
-                writeOperatorSecret(operatorSecret);
-                void refresh(operatorSecret);
-              }}
-            >
-              Inbox laden
-            </button>
-          </div>
-        </div>
-      ) : null}
-
       {message ? (
         <p className="mt-3 text-sm text-[var(--ink-muted)]" role="status">
           {message}
         </p>
       ) : null}
 
-      <ul className="mt-8 space-y-3">
-        {suggestions.map((suggestion) => (
-          <li
-            key={suggestion.id}
-            className="flex items-start justify-between gap-3 border-b border-[var(--ink-line)] py-3"
-          >
-            <div className="min-w-0">
-              <p className="text-sm text-[var(--ink)]">{suggestion.name}</p>
-              <a
-                href={suggestion.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="break-all text-xs text-[var(--signal)] underline-offset-2 hover:underline"
-              >
-                {suggestion.url}
-              </a>
-              {suggestion.note ? (
-                <p className="mt-1 text-xs text-[var(--ink-muted)]">
-                  {suggestion.note}
-                </p>
-              ) : null}
+      <details className="mt-8 border-t border-[var(--ink-line)] pt-4">
+        <summary className="cursor-pointer text-sm font-medium text-[var(--ink)]">
+          Inbox (Operator)
+        </summary>
+        <div className="mt-3 space-y-3">
+          {needsSecret ? (
+            <div className="space-y-2">
+              <p className="text-xs text-[var(--ink-muted)]">
+                Inbox-Liste ist geschützt. Operator-Secret eingeben:
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <input
+                  type="password"
+                  value={operatorSecret}
+                  onChange={(e) => setOperatorSecret(e.target.value)}
+                  className="min-h-11 min-w-[12rem] flex-1 border border-[var(--ink-line)] bg-transparent px-3 font-mono text-sm"
+                  placeholder="Secret"
+                />
+                <button
+                  type="button"
+                  className="inline-flex min-h-11 items-center border border-[var(--ink-line)] px-3 text-sm"
+                  onClick={() => {
+                    writeOperatorSecret(operatorSecret);
+                    void refresh(operatorSecret);
+                  }}
+                >
+                  Inbox laden
+                </button>
+              </div>
             </div>
-            <button
-              type="button"
-              aria-label={`${suggestion.name} löschen`}
-              onClick={() => void handleDelete(suggestion.id)}
-              className="inline-flex size-9 items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink)]"
-            >
-              <Trash2 className="size-4" aria-hidden />
-            </button>
-          </li>
-        ))}
-      </ul>
+          ) : null}
+          <ul className="space-y-3">
+            {suggestions.map((suggestion) => (
+              <li
+                key={suggestion.id}
+                className="flex items-start justify-between gap-3 border-b border-[var(--ink-line)] py-3"
+              >
+                <div className="min-w-0">
+                  <p className="text-sm text-[var(--ink)]">{suggestion.name}</p>
+                  <a
+                    href={suggestion.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="break-all text-xs text-[var(--signal)] underline-offset-2 hover:underline"
+                  >
+                    {suggestion.url}
+                  </a>
+                  {suggestion.note ? (
+                    <p className="mt-1 text-xs text-[var(--ink-muted)]">
+                      {suggestion.note}
+                    </p>
+                  ) : null}
+                </div>
+                <button
+                  type="button"
+                  aria-label={`${suggestion.name} löschen`}
+                  onClick={() => void handleDelete(suggestion.id)}
+                  className="inline-flex size-11 items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink)]"
+                >
+                  <Trash2 className="size-4" aria-hidden />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </details>
     </section>
   );
 }

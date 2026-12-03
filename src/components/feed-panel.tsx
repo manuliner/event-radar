@@ -2,16 +2,16 @@
 
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { DateFilterControl } from "@/components/date-filter";
+import { FeedFilterBar } from "@/components/feed-filter-bar";
 import { FeedList } from "@/components/feed-list";
 import { FeedModeSwitch, type FeedMode } from "@/components/feed-mode-switch";
 import { GemeinsamPanel } from "@/components/gemeinsam-panel";
 import { InterestFinder } from "@/components/interest-finder";
+import { InviteConfirmDialog } from "@/components/invite-confirm-dialog";
 import { MerklisteSwitchDialog } from "@/components/merkliste-switch-dialog";
 import { NewEventsHint } from "@/components/new-events-hint";
 import { OnboardingDialog } from "@/components/onboarding-dialog";
-import { TagFilterControl } from "@/components/tag-filter";
-import { VenueFilterControl } from "@/components/venue-filter";
+import { StatusToast } from "@/components/status-toast";
 import { VenueSuggestionPanel } from "@/components/venue-suggestion-panel";
 import { useFriends } from "@/hooks/use-friends";
 import { useMerkliste } from "@/hooks/use-merkliste";
@@ -27,6 +27,7 @@ import { FEED_WINDOW_DAYS, FEED_WINDOW_STEP_DAYS, throughDaysToCover } from "@/p
 import { filterEventsByTag, type TagFilter } from "@/packages/events/tags";
 import {
   dateFilterNeedsFullHorizon,
+  displayEventTitle,
   feedEmptyMessage,
   filterEventsByDate,
   filterEventsByVenue,
@@ -38,6 +39,7 @@ import {
 import {
   adjustSaveCount,
   countInterestDecisions,
+  filterDismissedEvents,
   filterNewSwipeCandidates,
   filterOutDismissedEvents,
   filterSavedEvents,
@@ -109,9 +111,12 @@ function FeedPanelInner({
     credentials,
     syncState,
     hydrated: merklisteHydrated,
+    restoreNotice,
+    clearRestoreNotice,
     switchPrompt,
     resolveSwitchPrompt,
     decide,
+    undecide,
     toggleSaved,
     reset,
     ensureFeedBaseline,
@@ -157,6 +162,14 @@ function FeedPanelInner({
     "idle" | "loading" | "error"
   >("idle");
   const laterLoadInFlight = useRef(false);
+  const [pendingInviteId, setPendingInviteId] = useState<string | null>(null);
+  const [pendingInviteLabel, setPendingInviteLabel] = useState<string | null>(
+    null,
+  );
+  const [inviteAccepting, setInviteAccepting] = useState(false);
+  const [undoEventId, setUndoEventId] = useState<string | null>(null);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [showDismissed, setShowDismissed] = useState(false);
 
   const events = loadedEvents ?? windowEvents;
   const canLoadLater = remainingBeyond > 0;
@@ -174,7 +187,28 @@ function FeedPanelInner({
     knownEventIds,
   );
   const hasAnyDecisions = counts.saved + counts.dismissed > 0;
+  const dismissedEvents = filterDismissedEvents(upcoming, interests);
   const feedIds = events.map((event) => event.id);
+  const filtersActive =
+    venueFilter !== "alle" ||
+    tagFilter !== "alle" ||
+    dateFilter.kind !== "alle";
+
+  function clearFilters() {
+    setVenueFilter("alle");
+    setTagFilter("alle");
+    setDateFilter({ kind: "alle" });
+  }
+
+  function stripZusammenFromUrl() {
+    const params = new URLSearchParams(searchParams.toString());
+    if (!params.has("zusammen")) return;
+    params.delete("zusammen");
+    const query = params.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, {
+      scroll: false,
+    });
+  }
 
   const friendSets = friends.map((friend) => {
     const load = loads[friend.listId];
@@ -262,27 +296,27 @@ function FeedPanelInner({
     void (async () => {
       await ensureProfile();
       if (cancelled) return;
-      const friend = await acceptInvite(
-        inviteId,
-        credentials.listId,
-        credentials.writeToken,
-      );
-      if (cancelled) return;
-      const params = new URLSearchParams(searchParams.toString());
-      params.delete("zusammen");
-      const query = params.toString();
-      router.replace(query ? `${pathname}?${query}` : pathname, {
-        scroll: false,
-      });
-      if (friend) {
-        setOnboardingEntry("connect");
-        setConnectedFriendName(friend.name);
-        setMode("gemeinsam");
-        await syncFriends(credentials.listId, credentials.writeToken);
-        await refreshFriends();
-      } else {
-        setOnboardingEntry("connect");
+      try {
+        const response = await fetch(`/api/invites/${inviteId}`, {
+          headers: { Accept: "application/json" },
+          cache: "no-store",
+        });
+        if (response.ok) {
+          const payload = (await response.json()) as {
+            handle?: string;
+            from?: { displayName?: string };
+          };
+          setPendingInviteLabel(
+            payload.handle ??
+              payload.from?.displayName ??
+              null,
+          );
+        }
+      } catch {
+        /* preview optional */
       }
+      if (cancelled) return;
+      setPendingInviteId(inviteId);
     })();
 
     return () => {
@@ -294,41 +328,39 @@ function FeedPanelInner({
     syncState,
     searchParams,
     ensureProfile,
-    acceptInvite,
-    syncFriends,
-    refreshFriends,
-    router,
-    pathname,
   ]);
+
+  useEffect(() => {
+    if (!restoreNotice) return;
+    setToastMessage(restoreNotice);
+    clearRestoreNotice();
+  }, [restoreNotice, clearRestoreNotice]);
 
   useEffect(() => {
     if (!merklisteHydrated || !credentials || syncState === "syncing") return;
     if (onboardingStarted.current) return;
     const zusammen = searchParams.get("zusammen");
     if (zusammen && isValidInviteId(zusammen)) return;
+    if (pendingInviteId) return;
 
     // Do not abort this run when hydrate adds `?liste=` (searchParams
     // change). A cancelled flag here swallowed first-visit open.
     onboardingStarted.current = true;
     void (async () => {
-      setOnboardingInviteLoading(true);
       const profile = await ensureProfile();
       if (!profile) {
         onboardingStarted.current = false;
-        setOnboardingInviteLoading(false);
         return;
       }
 
       const localDone = hasCompletedOnboarding();
       if (profile.onboardingCompleted) {
         markOnboardingCompleted();
-        setOnboardingInviteLoading(false);
         return;
       }
       if (localDone) {
         // Older clients only stored localStorage — push onto the Merkliste.
         void completeOnboarding();
-        setOnboardingInviteLoading(false);
         return;
       }
       if (
@@ -337,14 +369,10 @@ function FeedPanelInner({
           serverDone: profile.onboardingCompleted,
         })
       ) {
-        setOnboardingInviteLoading(false);
         return;
       }
 
       setOnboardingDisplayName(profile.handle.displayName);
-      const invite = await createInvite();
-      setOnboardingInviteUrl(invite?.url ?? null);
-      setOnboardingInviteLoading(false);
       setOnboardingOpen(true);
     })();
   }, [
@@ -352,9 +380,9 @@ function FeedPanelInner({
     credentials,
     syncState,
     searchParams,
+    pendingInviteId,
     ensureProfile,
     completeOnboarding,
-    createInvite,
   ]);
 
   const requestOnboardingInvite = useCallback(() => {
@@ -366,6 +394,38 @@ function FeedPanelInner({
       setOnboardingInviteLoading(false);
     })();
   }, [createInvite, onboardingInviteLoading, onboardingInviteUrl]);
+
+  async function confirmPendingInvite() {
+    if (!pendingInviteId || !credentials) return;
+    setInviteAccepting(true);
+    const friend = await acceptInvite(
+      pendingInviteId,
+      credentials.listId,
+      credentials.writeToken,
+    );
+    setInviteAccepting(false);
+    setPendingInviteId(null);
+    stripZusammenFromUrl();
+    if (friend) {
+      setOnboardingEntry("connect");
+      setConnectedFriendName(friend.name);
+      setMode("gemeinsam");
+      setToastMessage(`Du bist jetzt mit ${friend.name} verbunden.`);
+      await syncFriends(credentials.listId, credentials.writeToken);
+      await refreshFriends();
+      if (!hasCompletedOnboarding()) {
+        setOnboardingOpen(true);
+      }
+    } else {
+      setToastMessage("Einladung konnte nicht angenommen werden.");
+    }
+  }
+
+  function declinePendingInvite() {
+    setPendingInviteId(null);
+    setPendingInviteLabel(null);
+    stripZusammenFromUrl();
+  }
 
   const onMergeConnections = useCallback(async () => {
     if (!credentials) return;
@@ -462,12 +522,28 @@ function FeedPanelInner({
 
   function handleDecide(eventId: string, decision: InterestDecision) {
     const wasSaved = getInterestDecision(interests, eventId) === "saved";
+    const event = events.find((entry) => entry.id === eventId);
     decide(eventId, decision);
     if (decision === "saved" && !wasSaved) {
       setSaveCounts((current) => adjustSaveCount(current, eventId, 1));
     } else if (decision === "dismissed" && wasSaved) {
       setSaveCounts((current) => adjustSaveCount(current, eventId, -1));
     }
+    if (decision === "dismissed") {
+      setUndoEventId(eventId);
+      setToastMessage(
+        event
+          ? `„${displayEventTitle(event.title)}“ ausgeblendet`
+          : "Termin ausgeblendet",
+      );
+    }
+  }
+
+  function handleUndoDismiss() {
+    if (!undoEventId) return;
+    undecide(undoEventId);
+    setUndoEventId(null);
+    setToastMessage("Wieder sichtbar.");
   }
 
   function handleReset() {
@@ -492,6 +568,16 @@ function FeedPanelInner({
         onChoose={resolveSwitchPrompt}
       />
 
+      <InviteConfirmDialog
+        open={Boolean(pendingInviteId)}
+        friendLabel={pendingInviteLabel}
+        loading={inviteAccepting}
+        onConfirm={() => {
+          void confirmPendingInvite();
+        }}
+        onDecline={declinePendingInvite}
+      />
+
       <OnboardingDialog
         open={onboardingOpen}
         entry={onboardingEntry}
@@ -513,6 +599,16 @@ function FeedPanelInner({
         onComplete={() => {
           void completeOnboarding();
           setOnboardingOpen(false);
+        }}
+      />
+
+      <StatusToast
+        message={toastMessage}
+        actionLabel={undoEventId ? "Rückgängig" : undefined}
+        onAction={undoEventId ? handleUndoDismiss : undefined}
+        onDismiss={() => {
+          setToastMessage(null);
+          setUndoEventId(null);
         }}
       />
 
@@ -542,7 +638,15 @@ function FeedPanelInner({
           saveCounts={saveCounts}
           onAddFriendFromInput={onAddFriendFromInput}
           onRemoveFriend={onRemoveFriend}
-          onRefreshFriends={refreshFriends}
+          onRefreshFriends={async () => {
+            await refreshFriends();
+            if (credentials) {
+              await persistFriends(
+                credentials.listId,
+                credentials.writeToken,
+              );
+            }
+          }}
           onMergeConnections={onMergeConnections}
           onCreateInvite={createInvite}
           onRenameHandle={renameHandle}
@@ -560,18 +664,18 @@ function FeedPanelInner({
             />
           ) : null}
 
-          <VenueFilterControl value={venueFilter} onChange={setVenueFilter} />
-          <TagFilterControl value={tagFilter} onChange={setTagFilter} />
-          <DateFilterControl value={dateFilter} onChange={setDateFilter} />
-
-          {canLoadLater ? (
-            <LaterEventsControl
-              remaining={remainingBeyond}
-              throughDays={throughDays}
-              status={horizonStatus}
-              onLoad={() =>
-                void loadThroughDays(throughDays + FEED_WINDOW_STEP_DAYS)
+          {mode !== "finder" ? (
+            <FeedFilterBar
+              venueFilter={venueFilter}
+              tagFilter={tagFilter}
+              dateFilter={dateFilter}
+              resultCount={
+                mode === "saved" ? savedEvents.length : alleEvents.length
               }
+              onVenueChange={setVenueFilter}
+              onTagChange={setTagFilter}
+              onDateChange={setDateFilter}
+              onClear={clearFilters}
             />
           ) : null}
 
@@ -587,9 +691,20 @@ function FeedPanelInner({
           ) : mode === "raw" ? (
             <>
               <p className="mt-4 text-sm text-[var(--ink-muted)]">
-                Rechts swipen merkt · Links blendet aus. Herz merkt oder nimmt
-                von der Merkliste, ohne auszublenden.
+                Rechts swipen merkt · Links blendet aus (mit Rückgängig). Herz
+                merkt oder nimmt von der Merkliste, ohne auszublenden.
               </p>
+              {filtersActive && alleEvents.length === 0 ? (
+                <div className="mt-4">
+                  <button
+                    type="button"
+                    onClick={clearFilters}
+                    className="inline-flex min-h-11 items-center border border-[var(--ink-line)] px-3 text-sm hover:border-[var(--ink)]/40"
+                  >
+                    Filter zurücksetzen
+                  </button>
+                </div>
+              ) : null}
               <FeedList
                 events={alleEvents}
                 emptyMessage={feedEmptyMessage(
@@ -612,9 +727,63 @@ function FeedPanelInner({
                   }
                 />
               ) : null}
+              {counts.dismissed > 0 ? (
+                <div className="mt-8 border-t border-[var(--ink-line)] pt-6">
+                  <button
+                    type="button"
+                    onClick={() => setShowDismissed((open) => !open)}
+                    className="inline-flex min-h-11 items-center text-sm text-[var(--ink-muted)] hover:text-[var(--ink)]"
+                  >
+                    {showDismissed ? "Ausgeblendete ausblenden" : "Ausgeblendete anzeigen"}
+                    {" · "}
+                    {counts.dismissed}
+                  </button>
+                  {showDismissed ? (
+                    <div className="mt-4 space-y-3">
+                      <p className="text-sm text-[var(--ink-muted)]">
+                        Tippe „Wiederherstellen“, um einen Termin wieder in Alle
+                        und den Finder zu bringen.
+                      </p>
+                      <ul className="space-y-2">
+                        {dismissedEvents.map((event) => (
+                          <li
+                            key={event.id}
+                            className="flex items-center justify-between gap-3 border-b border-[var(--ink-line)] py-2"
+                          >
+                            <span className="min-w-0 truncate text-sm text-[var(--ink)]">
+                              {displayEventTitle(event.title)}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                undecide(event.id);
+                                setToastMessage("Wieder sichtbar.");
+                              }}
+                              className="inline-flex min-h-11 shrink-0 items-center border border-[var(--ink-line)] px-3 text-sm hover:border-[var(--ink)]/40"
+                            >
+                              Wiederherstellen
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
             </>
           ) : (
             <>
+              {filtersActive && savedEvents.length === 0 ? (
+                <div className="mt-4">
+                  <button
+                    type="button"
+                    onClick={clearFilters}
+                    className="inline-flex min-h-11 items-center border border-[var(--ink-line)] px-3 text-sm hover:border-[var(--ink)]/40"
+                  >
+                    Filter zurücksetzen
+                  </button>
+                </div>
+              ) : null}
               <FeedList
                 events={savedEvents}
                 emptyMessage={savedFeedEmptyMessage(hasAnyDecisions)}
@@ -622,16 +791,6 @@ function FeedPanelInner({
                 onToggleSaved={handleToggleSaved}
                 saveCounts={saveCounts}
               />
-              {canLoadLater ? (
-                <LaterEventsControl
-                  remaining={remainingBeyond}
-                  throughDays={throughDays}
-                  status={horizonStatus}
-                  onLoad={() =>
-                    void loadThroughDays(throughDays + FEED_WINDOW_STEP_DAYS)
-                  }
-                />
-              ) : null}
             </>
           )}
         </>

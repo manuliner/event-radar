@@ -9,23 +9,38 @@ import {
 } from "@/packages/events/dates";
 import type { VenueId } from "@/packages/venues";
 
+function decodeScrapedEntities(value: string): string {
+  return value
+    .replace(/\u00a0|&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&quot;/gi, '"')
+    .replace(/&apos;|&#39;/gi, "'")
+    .replace(/&#8211;|&ndash;/gi, "–")
+    .replace(/&#8212;|&mdash;/gi, "—")
+    .replace(/&#8216;|&lsquo;/gi, "‘")
+    .replace(/&#8217;|&rsquo;/gi, "’")
+    .replace(/&#8220;|&ldquo;/gi, "“")
+    .replace(/&#8221;|&rdquo;/gi, "”")
+    .replace(/&#038;/gi, "&")
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex: string) => {
+      const code = Number.parseInt(hex, 16);
+      return Number.isFinite(code) ? String.fromCodePoint(code) : "";
+    })
+    .replace(/&#(\d+);/g, (_, dec: string) => {
+      const code = Number.parseInt(dec, 10);
+      return Number.isFinite(code) ? String.fromCodePoint(code) : "";
+    });
+}
+
 function cleanText(value: string | undefined | null): string {
-  return (value ?? "")
-    .replace(/\u00a0/g, " ")
+  return decodeScrapedEntities(value ?? "")
     .replace(/\s+/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&#8211;/g, "–")
-    .replace(/&#8217;/g, "’")
     .trim();
 }
 
 /** Like cleanText, but keeps paragraph breaks for multi-block event copy. */
 function cleanMultiline(value: string | undefined | null): string {
-  return (value ?? "")
-    .replace(/\u00a0/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&#8211;/g, "–")
-    .replace(/&#8217;/g, "’")
+  return decodeScrapedEntities(value ?? "")
     .replace(/[^\S\n]+/g, " ")
     .replace(/\n{3,}/g, "\n\n")
     .trim();

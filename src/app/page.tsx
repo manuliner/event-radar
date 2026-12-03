@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { FeedErrorState, FeedLoadingState } from "@/components/feed-states";
 import { FeedPanel } from "@/components/feed-panel";
 import { RefreshControl } from "@/components/refresh-control";
-import { ScanDetails, ScanFailures } from "@/components/scan-status";
+import { ScanFailures } from "@/components/scan-status";
 import { SiteFooter } from "@/components/site-footer";
 import { getFeed } from "@/lib/store";
 import type { Event, VenueScanStatus } from "@/packages/events";
@@ -87,7 +87,10 @@ async function FeedSection() {
       </section>
 
       <footer className="mt-auto border-t border-[var(--ink-line)] pt-6 pb-2">
-        <ScanDetails statuses={statuses} />
+        <p className="text-xs tracking-wide text-[var(--ink-muted)]">
+          Quellen werden regelmäßig gescannt. Fehlgeschlagene Venues melden wir
+          oben am Feed.
+        </p>
       </footer>
     </div>
   );

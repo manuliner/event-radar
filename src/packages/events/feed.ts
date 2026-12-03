@@ -28,3 +28,7 @@ export {
   type FeedUiState,
 } from "./lib/feed-ui-state";
 export { teaserDescription } from "./lib/teaser";
+export {
+  decodeHtmlEntities,
+  displayEventTitle,
+} from "./lib/display-text";
