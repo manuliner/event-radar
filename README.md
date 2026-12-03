@@ -41,9 +41,9 @@ npm run release:prod:patch   # oder :minor / :major
 
 Tag `v*.*.*` startet GitHub Actions **Release CD** (`.github/workflows/release-cd.yml`): GHCR-Push + `event-radar-restart-container` auf mockingbird + Health-Check.
 
-Repo-Secret: `EVENT_RADAR_DEPLOY_SSH_KEY`. Public Key gehört in `infrastructure` → `litlabs.services.litlabsWebsite.deployAuthorizedKeys` (shared `deploy` user). `DOCKER_*` sind für dieses Repo retired — Package `event-radar` auf GHCR ist **Public**.
+Deploy-Auth: Release CD mintet ein kurzlebiges SSH-Cert via GitHub OIDC → step-ca (`ca.loco.vision`); Principal `event-radar-deploy` auf mockingbird. Kein `EVENT_RADAR_DEPLOY_SSH_KEY` mehr. `DOCKER_*` retired — Package auf GHCR ist **Public**.
 
-Release CD pusht nur noch `ghcr.io/manuliner/event-radar` via job `GITHUB_TOKEN`. Host pulls GHCR.
+Release CD pusht `ghcr.io/manuliner/event-radar` via job `GITHUB_TOKEN`. Host pulls GHCR.
 
 Details: `.agents/skills/release/SKILL.md`.
 
