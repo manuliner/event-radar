@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   berlinNextWeekendRange,
   berlinWeekRange,
+  dateFilterNeedsFullHorizon,
   filterEventsByDate,
   type Event,
 } from "@/packages/events";
@@ -94,5 +95,29 @@ describe("filterEventsByDate", () => {
         now,
       ).map((e) => e.id),
     ).toEqual(["wed", "sat"]);
+  });
+});
+
+describe("dateFilterNeedsFullHorizon", () => {
+  // 10:00 Berlin on 2026-12-01 → window ends 2026-12-22
+  const now = new Date("2026-12-01T09:00:00.000Z");
+
+  it("is false for Alle and for a range inside the window", () => {
+    expect(dateFilterNeedsFullHorizon({ kind: "alle" }, now)).toBe(false);
+    expect(
+      dateFilterNeedsFullHorizon(
+        { kind: "von-bis", from: "2026-12-10", to: "2026-12-22" },
+        now,
+      ),
+    ).toBe(false);
+  });
+
+  it("is true when Von–Bis extends past the 21-day window", () => {
+    expect(
+      dateFilterNeedsFullHorizon(
+        { kind: "von-bis", from: "2026-12-20", to: "2026-12-24" },
+        now,
+      ),
+    ).toBe(true);
   });
 });

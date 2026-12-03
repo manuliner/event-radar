@@ -1,6 +1,7 @@
 import {
   addBerlinCalendarDays,
   berlinWallClock,
+  FEED_WINDOW_DAYS,
   toBerlinWallClock,
 } from "./dates";
 import type { Event } from "./types";
@@ -75,4 +76,17 @@ export function filterEventsByDate(
     const day = berlinWallClock(event.startsAt).slice(0, 10);
     return day >= range.from && day <= range.to;
   });
+}
+
+/** True when Von–Bis asks for a day after the default 21-day Feed window. */
+export function dateFilterNeedsFullHorizon(
+  filter: DateFilter,
+  now = new Date(),
+  windowDays = FEED_WINDOW_DAYS,
+): boolean {
+  const range = resolveDateFilterRange(filter, now);
+  if (!range) return false;
+  const today = toBerlinWallClock(now.toISOString()).slice(0, 10);
+  const lastDay = addBerlinCalendarDays(today, windowDays);
+  return range.to > lastDay;
 }

@@ -1,7 +1,11 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import type { ScanSnapshot } from "@/packages/events";
-import { createScanService, type VenueRunner } from "@/packages/scan";
+import {
+  createScanService,
+  type FeedHorizon,
+  type VenueRunner,
+} from "@/packages/scan";
 import {
   scrapeKulturkueche,
   scrapeP8,
@@ -61,6 +65,7 @@ const scan = createScanService({
 /** Run or return the cached Scan snapshot (TTL handled inside scan). */
 export async function getFeed(options?: {
   force?: boolean;
+  horizon?: FeedHorizon;
 }): Promise<ScanSnapshot> {
   return scan.getFeed(options);
 }

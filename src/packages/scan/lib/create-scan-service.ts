@@ -10,24 +10,31 @@ import {
 } from "@/packages/events";
 import { SCAN_VENUE_BUDGET_MS, type VenueId } from "@/packages/venues";
 
-function inFeedWindow(item: Listing | Event, stamped: Date): boolean {
-  return (
-    !isPast(item.startsAt, stamped) &&
-    !isBeyondFeedHorizon(item.startsAt, stamped)
-  );
+function isUpcoming(item: Listing | Event, stamped: Date): boolean {
+  return !isPast(item.startsAt, stamped);
 }
+
+export type FeedHorizon = "window" | "all";
 
 function present(
   snapshot: ScanSnapshot,
   stamped: Date,
   fromCache: boolean,
+  horizon: FeedHorizon,
 ): ScanSnapshot {
+  const upcoming = snapshot.events.filter((event) =>
+    isUpcoming(event, stamped),
+  );
+  const windowed = upcoming.filter(
+    (event) => !isBeyondFeedHorizon(event.startsAt, stamped),
+  );
+  const events = horizon === "all" ? upcoming : windowed;
   return {
     ...snapshot,
     fromCache,
-    events: stampEventsTags(
-      snapshot.events.filter((event) => inFeedWindow(event, stamped)),
-    ),
+    events: stampEventsTags(events),
+    beyondWindowCount:
+      horizon === "all" ? 0 : upcoming.length - windowed.length,
   };
 }
 
@@ -51,7 +58,10 @@ export type CreateScanServiceOptions = {
 };
 
 export type ScanService = {
-  getFeed: (options?: { force?: boolean }) => Promise<ScanSnapshot>;
+  getFeed: (options?: {
+    force?: boolean;
+    horizon?: FeedHorizon;
+  }) => Promise<ScanSnapshot>;
 };
 
 function isFresh(snapshot: ScanSnapshot, ttlMs: number, now: Date): boolean {
@@ -143,9 +153,7 @@ export function createScanService(
       runners.map((runner) => runVenue(runner, venueBudgetMs)),
     );
     const listings = results.flatMap((r) => r.listings);
-    const upcoming = listings.filter((listing) =>
-      inFeedWindow(listing, stamped),
-    );
+    const upcoming = listings.filter((listing) => isUpcoming(listing, stamped));
     const events = mergeListings(upcoming);
     const scannedAt = stamped.toISOString();
     const snapshot: ScanSnapshot = {
@@ -154,6 +162,9 @@ export function createScanService(
       statuses: results.map((r) => r.status),
       fromCache: false,
       nextScanAfter: new Date(stamped.getTime() + ttlMs).toISOString(),
+      beyondWindowCount: events.filter((event) =>
+        isBeyondFeedHorizon(event.startsAt, stamped),
+      ).length,
     };
     memory = snapshot;
     try {
@@ -172,12 +183,16 @@ export function createScanService(
     return inflight;
   }
 
-  async function getFeed(opts?: { force?: boolean }): Promise<ScanSnapshot> {
+  async function getFeed(opts?: {
+    force?: boolean;
+    horizon?: FeedHorizon;
+  }): Promise<ScanSnapshot> {
     const stamped = now();
     const force = opts?.force === true;
+    const horizon: FeedHorizon = opts?.horizon === "all" ? "all" : "window";
 
     if (force) {
-      return startRebuild();
+      return present(await startRebuild(), now(), false, horizon);
     }
 
     if (!memory) {
@@ -198,11 +213,11 @@ export function createScanService(
           // Keep the stale snapshot; the next read retries the Scan.
         });
       }
-      return present(memory, stamped, true);
+      return present(memory, stamped, true, horizon);
     }
 
     // Cold start (no usable snapshot) still has to wait for a Scan.
-    return present(await startRebuild(), now(), false);
+    return present(await startRebuild(), now(), false, horizon);
   }
 
   return { getFeed };
