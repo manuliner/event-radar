@@ -36,14 +36,32 @@ export function fingerprintFor(
   return createHash("sha1").update(base).digest("hex").slice(0, 16);
 }
 
+/** Noise words dropped before soft title comparison (not used in fingerprints). */
+const SOFT_TITLE_STOP =
+  /\b(live|konzert|concert|tour|support|presents|feat|featuring|mit|und|and|\+|vs|in|im|am|an|auf|der|die|das|dem|den|des|ein|eine|einer|eines|zum|zur|von|vom|offene|offen|werkstatt)\b/g;
+
+/** Time-of-day words / compound suffixes that often rename the same meetup. */
+const SOFT_TITLE_TIME =
+  /\b(abend|nachmittag|vormittag|mittag|treff)\b|(?:abend|nachmittag|vormittag|mittag|treff)$/g;
+
+/** Catalog Venue tokens that aggregators append to titles. */
+const SOFT_TITLE_VENUE =
+  /\b(zkm|kulturkueche|kulturkuche|kohi|p8|tollhaus|substage|alte\s*hackerei|hackerei|electric\s*eel|rotag|staatliche\s*kunsthalle(?:\s*karlsruhe)?|kunsthalle(?:\s*karlsruhe)?)\b/g;
+
 function softTitleKey(title: string): string {
   return normalizeTitle(title)
-    .replace(
-      /\b(live|konzert|concert|tour|support|presents|feat|featuring|mit|und|and|\+|vs)\b/g,
-      " ",
-    )
+    .replace(/\b\d{1,2}[./]\d{1,2}[./]\d{2,4}\b/g, " ")
+    .replace(/\b\d{4}[-/]\d{1,2}[-/]\d{1,2}\b/g, " ")
+    .replace(/\b20\d{2}\b/g, " ")
+    .replace(SOFT_TITLE_VENUE, " ")
+    .replace(SOFT_TITLE_STOP, " ")
+    .replace(SOFT_TITLE_TIME, " ")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+function compactTitleKey(title: string): string {
+  return softTitleKey(title).replace(/\s+/g, "");
 }
 
 function similarTitles(a: string, b: string): boolean {
@@ -51,9 +69,21 @@ function similarTitles(a: string, b: string): boolean {
   const nb = softTitleKey(b);
   if (!na || !nb) return false;
   if (na === nb) return true;
-  if (na.includes(nb) || nb.includes(na)) {
-    return Math.min(na.length, nb.length) >= 8;
+
+  const ca = compactTitleKey(a);
+  const cb = compactTitleKey(b);
+  if (ca === cb) return true;
+
+  if (
+    na.includes(nb) ||
+    nb.includes(na) ||
+    ca.includes(cb) ||
+    cb.includes(ca)
+  ) {
+    // Compact length: short cores like "bämlab" still count.
+    return Math.min(ca.length, cb.length) >= 6;
   }
+
   const ta = new Set(na.split(" ").filter((t) => t.length > 2));
   const tb = new Set(nb.split(" ").filter((t) => t.length > 2));
   if (ta.size === 0 || tb.size === 0) return false;

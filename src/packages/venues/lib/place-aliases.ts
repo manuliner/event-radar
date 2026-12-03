@@ -8,7 +8,14 @@ import type { VenueId } from "./catalog";
 const PLACE_ALIASES: Array<{ id: VenueId; patterns: RegExp[] }> = [
   {
     id: "zkm",
-    patterns: [/^zkm\b/, /\bzkm\b/, /zentrum\s+fur\s+kunst\s+und\s+medien/],
+    // BÄMlab is the ZKM open workshop (room "BÄM"), not a separate Venue.
+    patterns: [
+      /^zkm\b/,
+      /\bzkm\b/,
+      /zentrum\s+fur\s+kunst\s+und\s+medien/,
+      /\bbam\s*lab\b/,
+      /^bamlab\b/,
+    ],
   },
   {
     id: "kulturkueche",

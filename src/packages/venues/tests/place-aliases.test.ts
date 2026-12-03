@@ -12,6 +12,8 @@ describe("mapPlaceToVenueId", () => {
     expect(mapPlaceToVenueId("Tollhaus")).toBe("tollhaus");
     expect(mapPlaceToVenueId("Kulturzentrum TOLLHAUS")).toBe("tollhaus");
     expect(mapPlaceToVenueId("Substage")).toBe("substage");
+    expect(mapPlaceToVenueId("BÄM-Lab")).toBe("zkm");
+    expect(mapPlaceToVenueId("BÄMlab")).toBe("zkm");
   });
 
   it("reads a Venue hint from the title when place is empty", () => {

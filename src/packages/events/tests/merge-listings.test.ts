@@ -205,4 +205,86 @@ describe("mergeListings", () => {
 
     expect(events).toHaveLength(2);
   });
+
+  it("merges BÄMlab spellings onto ZKM on the same day", () => {
+    const input = [
+      listing({
+        venueId: "zkm",
+        title: "BÄMlab",
+        startsAt: "2026-12-04T14:00:00",
+        url: "https://zkm.de/de/2026/11/baemlab",
+        locationHint: "Lichthof 9 / BÄM (1. OG)",
+      }),
+      listing({
+        venueId: "keepboring",
+        title: "BÄM-Lab - Offene Werkstatt im ZKM",
+        startsAt: "2026-12-04T14:00:00",
+        url: "https://keepkarlsruheboring.org/event/baem-lab",
+        locationHint: "ZKM",
+      }),
+      listing({
+        venueId: "karlsruherkind",
+        title: "BÄMlab | ZKM - 04.12.2026",
+        startsAt: "2026-12-04T14:00:00",
+        url: "https://www.karlsruher-kind.de/veranstaltung/baemlab/",
+        locationHint: "ZKM – Zentrum für Kunst und Medien",
+      }),
+    ];
+
+    const events = mergeListings(input);
+
+    expect(events).toHaveLength(1);
+    expect(events[0]?.venueId).toBe("zkm");
+    expect(events[0]?.sources).toHaveLength(3);
+  });
+
+  it("merges Kulturküche Spieleabend with Aggregator Spiele-Nachmittag", () => {
+    const input = [
+      listing({
+        venueId: "kulturkueche",
+        title: "Spieleabend",
+        startsAt: "2026-12-05T13:00:00",
+        url: "https://kulturkueche-karlsruhe.de/veranstaltungen/spieleabend/?appt=15",
+        locationHint: "Kaiserstraße 47, 76131 Karlsruhe",
+      }),
+      listing({
+        venueId: "keepboring",
+        title: "Spiele-Nachmittag in der Kulturküche",
+        startsAt: "2026-12-05T13:00:00",
+        url: "https://keepkarlsruheboring.org/event/spiele-nachmittag",
+        locationHint: "KulturKüche",
+      }),
+    ];
+
+    const events = mergeListings(input);
+
+    expect(events).toHaveLength(1);
+    expect(events[0]?.venueId).toBe("kulturkueche");
+    expect(events[0]?.sources).toHaveLength(2);
+  });
+
+  it("merges near-duplicate Art Action Aggregator titles on the same day", () => {
+    const input = [
+      listing({
+        venueId: "karlsruherkind",
+        title:
+          "Art-Action! Aktiv Kunst erleben | Staatliche Kunsthalle Karlsruhe - 06.12.2026",
+        startsAt: "2026-12-06T11:00:00",
+        url: "https://www.karlsruher-kind.de/veranstaltung/art-action-a/",
+        locationHint: "Sammlungspräsentation der Kunsthalle im ZKM",
+      }),
+      listing({
+        venueId: "karlsruherkind",
+        title: "Art Action: Aktiv Kunst erleben - 06.12.2026",
+        startsAt: "2026-12-06T11:00:00",
+        url: "https://www.karlsruher-kind.de/veranstaltung/art-action-b/",
+        locationHint: "Sammlungspräsentation der Kunsthalle im ZKM",
+      }),
+    ];
+
+    const events = mergeListings(input);
+
+    expect(events).toHaveLength(1);
+    expect(events[0]?.sources).toHaveLength(2);
+  });
 });
