@@ -1,9 +1,5 @@
 import type { ScanSnapshot } from "@/packages/events";
-import {
-  createScanService,
-  type FeedHorizon,
-  type VenueRunner,
-} from "@/packages/scan";
+import { createScanService, type VenueRunner } from "@/packages/scan";
 import {
   scrapeKulturkueche,
   scrapeP8,
@@ -53,7 +49,7 @@ const periodic = globalThis as typeof globalThis & {
 /** Read the last Scan snapshot. Never hits Venue Source pages. */
 export async function getFeed(options?: {
   force?: boolean;
-  horizon?: FeedHorizon;
+  throughDays?: number;
 }): Promise<ScanSnapshot> {
   return scan.getFeed(options);
 }

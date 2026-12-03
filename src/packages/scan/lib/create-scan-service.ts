@@ -1,4 +1,5 @@
 import {
+  FEED_WINDOW_DAYS,
   isBeyondFeedHorizon,
   isPast,
   mergeListings,
@@ -14,27 +15,30 @@ function isUpcoming(item: Listing | Event, stamped: Date): boolean {
   return !isPast(item.startsAt, stamped);
 }
 
-export type FeedHorizon = "window" | "all";
+function resolveThroughDays(value: number | undefined): number {
+  if (value === undefined || !Number.isInteger(value) || value < FEED_WINDOW_DAYS) {
+    return FEED_WINDOW_DAYS;
+  }
+  return value;
+}
 
 function present(
   snapshot: ScanSnapshot,
   stamped: Date,
   fromCache: boolean,
-  horizon: FeedHorizon,
+  throughDays: number,
 ): ScanSnapshot {
   const upcoming = snapshot.events.filter((event) =>
     isUpcoming(event, stamped),
   );
   const windowed = upcoming.filter(
-    (event) => !isBeyondFeedHorizon(event.startsAt, stamped),
+    (event) => !isBeyondFeedHorizon(event.startsAt, stamped, throughDays),
   );
-  const events = horizon === "all" ? upcoming : windowed;
   return {
     ...snapshot,
     fromCache,
-    events: stampEventsTags(events),
-    beyondWindowCount:
-      horizon === "all" ? 0 : upcoming.length - windowed.length,
+    events: stampEventsTags(windowed),
+    beyondWindowCount: upcoming.length - windowed.length,
   };
 }
 
@@ -61,13 +65,13 @@ export type ScanService = {
   /** Read the last Feed. Without `force`, never hits Venue Source pages. */
   getFeed: (options?: {
     force?: boolean;
-    horizon?: FeedHorizon;
+    throughDays?: number;
   }) => Promise<ScanSnapshot>;
   /**
    * Run a Scan when the snapshot is missing, stale, or missing catalog Venues.
    * The server scheduler calls this. Feed reads do not.
    */
-  maybeScan: (options?: { horizon?: FeedHorizon }) => Promise<ScanSnapshot>;
+  maybeScan: (options?: { throughDays?: number }) => Promise<ScanSnapshot>;
 };
 
 function isFresh(snapshot: ScanSnapshot, ttlMs: number, now: Date): boolean {
@@ -217,35 +221,35 @@ export function createScanService(
 
   async function getFeed(opts?: {
     force?: boolean;
-    horizon?: FeedHorizon;
+    throughDays?: number;
   }): Promise<ScanSnapshot> {
     const force = opts?.force === true;
-    const horizon: FeedHorizon = opts?.horizon === "all" ? "all" : "window";
+    const throughDays = resolveThroughDays(opts?.throughDays);
 
     if (force) {
-      return present(await startRebuild(), now(), false, horizon);
+      return present(await startRebuild(), now(), false, throughDays);
     }
 
     const snapshot = await loadSnapshot();
     if (snapshot) {
-      return present(snapshot, now(), true, horizon);
+      return present(snapshot, now(), true, throughDays);
     }
     // First visitor after boot may wait on the server Scan already in flight.
     if (inflightRebuild) {
-      return present(await inflightRebuild, now(), false, horizon);
+      return present(await inflightRebuild, now(), false, throughDays);
     }
-    return present(emptySnapshot(now()), now(), true, horizon);
+    return present(emptySnapshot(now()), now(), true, throughDays);
   }
 
   async function maybeScan(opts?: {
-    horizon?: FeedHorizon;
+    throughDays?: number;
   }): Promise<ScanSnapshot> {
-    const horizon: FeedHorizon = opts?.horizon === "all" ? "all" : "window";
+    const throughDays = resolveThroughDays(opts?.throughDays);
     const snapshot = await loadSnapshot();
     if (snapshot && isFresh(snapshot, ttlMs, now())) {
-      return present(snapshot, now(), true, horizon);
+      return present(snapshot, now(), true, throughDays);
     }
-    return present(await startRebuild(), now(), false, horizon);
+    return present(await startRebuild(), now(), false, throughDays);
   }
 
   return { getFeed, maybeScan };
