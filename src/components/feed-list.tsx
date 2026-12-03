@@ -13,6 +13,7 @@ import {
   Heart,
   MapPin,
   Ticket,
+  X,
 } from "lucide-react";
 import { DayScrollRail, feedDayElementId } from "@/components/day-scroll-rail";
 import {
@@ -148,10 +149,14 @@ function SwipeableRowActive({
 
   const likeOpacity = Math.min(1, Math.max(0, dragX / LIST_SWIPE_THRESHOLD));
   const nopeOpacity = Math.min(1, Math.max(0, -dragX / LIST_SWIPE_THRESHOLD));
+  const revealWidth = Math.min(Math.abs(dragX), LIST_EXIT_DISTANCE);
 
   return (
     <div
-      className="relative overflow-hidden"
+      className={cn(
+        "relative -mx-5 overflow-hidden touch-pan-y sm:-mx-8",
+        (dragging || exiting) && "select-none",
+      )}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={endDrag}
@@ -163,27 +168,35 @@ function SwipeableRowActive({
         suppressClickRef.current = false;
       }}
     >
+      {/* Swipe right → Merken: grow left reveal; icon stays by the card edge */}
       <div
-        className="pointer-events-none absolute inset-y-0 left-0 flex w-24 items-center justify-center bg-[color-mix(in_oklab,var(--ink-muted)_18%,transparent)]"
-        style={{ opacity: nopeOpacity }}
+        className="pointer-events-none absolute inset-y-0 left-0 flex items-center justify-end overflow-hidden bg-[var(--signal)] pr-5"
+        style={{ width: dragX > 0 ? revealWidth : 0, opacity: likeOpacity }}
         aria-hidden
       >
-        <span className="font-[family-name:var(--font-display)] text-sm tracking-[0.12em] text-[var(--ink-muted)] uppercase">
-          Weg
-        </span>
+        <Heart
+          className="size-7 shrink-0 text-white fill-white"
+          style={{
+            transform: `scale(${0.85 + 0.15 * likeOpacity})`,
+          }}
+        />
       </div>
+      {/* Swipe left → Weg: grow right reveal; icon stays by the card edge */}
       <div
-        className="pointer-events-none absolute inset-y-0 right-0 flex w-24 items-center justify-center bg-[color-mix(in_oklab,var(--signal)_22%,transparent)]"
-        style={{ opacity: likeOpacity }}
+        className="pointer-events-none absolute inset-y-0 right-0 flex items-center justify-start overflow-hidden bg-[var(--ink-muted)] pl-5"
+        style={{ width: dragX < 0 ? revealWidth : 0, opacity: nopeOpacity }}
         aria-hidden
       >
-        <span className="font-[family-name:var(--font-display)] text-sm tracking-[0.12em] text-[var(--signal)] uppercase">
-          Merken
-        </span>
+        <X
+          className="size-7 shrink-0 text-white"
+          style={{
+            transform: `scale(${0.85 + 0.15 * nopeOpacity})`,
+          }}
+        />
       </div>
       <div
         className={cn(
-          "relative bg-[var(--canvas)]",
+          "relative bg-[var(--canvas)] px-5 sm:px-8",
           dragging ? "cursor-grabbing" : "cursor-grab",
         )}
         style={{
