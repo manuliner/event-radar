@@ -1,3 +1,5 @@
+import { SCAN_FETCH_TIMEOUT_MS } from "@/packages/venues";
+
 const USER_AGENT =
   "EventRadar/1.0 (+Karlsruhe venue aggregator; respectful scan)";
 
@@ -11,7 +13,7 @@ export async function fetchText(
     contentType?: string;
   },
 ): Promise<string> {
-  const timeoutMs = options?.timeoutMs ?? 20000;
+  const timeoutMs = options?.timeoutMs ?? SCAN_FETCH_TIMEOUT_MS;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {

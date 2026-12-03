@@ -7,7 +7,12 @@ import {
   scrapeP8,
   scrapeVenue,
 } from "@/packages/scrape";
-import { SCAN_TTL_MS, VENUES, type VenueId } from "@/packages/venues";
+import {
+  SCAN_TTL_MS,
+  SCAN_VENUE_BUDGET_MS,
+  VENUES,
+  type VenueId,
+} from "@/packages/venues";
 import { dataDir } from "@/lib/data-dir";
 
 const CACHE_PATH = path.join(dataDir(), "scan-cache.json");
@@ -49,6 +54,7 @@ const diskStorage = {
 const scan = createScanService({
   runners: VENUES.map((venue) => catalogVenueRunner(venue.id)),
   ttlMs: SCAN_TTL_MS,
+  venueBudgetMs: SCAN_VENUE_BUDGET_MS,
   storage: diskStorage,
 });
 
