@@ -10,7 +10,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import type { MerklisteCredentials } from "@/packages/merkliste/credentials";
 import {
   formatHandle,
   MAX_DISPLAY_NAME_LENGTH,
@@ -20,6 +19,7 @@ import {
   onboardingDisplayNameToPersist,
   onboardingGreeting,
   onboardingIntroCopy,
+  onboardingPrimaryLabel,
   type OnboardingEntry,
 } from "@/packages/merkliste/onboarding";
 
@@ -29,11 +29,6 @@ type OnboardingDialogProps = {
   displayName: string;
   nameTag: string | null;
   friendName: string | null;
-  /** Kept for API compatibility; invite/backup moved to Gemeinsam. */
-  inviteUrl: string | null;
-  credentials: MerklisteCredentials | null;
-  inviteLoading: boolean;
-  onRequestInvite: () => void;
   onRenameHandle: (displayName: string) => Promise<string | null>;
   onComplete: () => void;
 };
@@ -92,78 +87,85 @@ export function OnboardingDialog({
         if (!next) void finish();
       }}
     >
-      <AlertDialogContent className="max-h-[min(92vh,32rem)] gap-4 overflow-y-auto sm:max-w-lg">
-        <AlertDialogHeader>
-          <AlertDialogTitle>{onboardingGreeting(greetingName)}</AlertDialogTitle>
-          <AlertDialogDescription asChild>
-            <div className="space-y-3 text-sm leading-relaxed text-[var(--ink-muted)]">
-              {entry === "connect" && friendName ? (
-                <p className="text-[var(--ink)]">
-                  Du bist jetzt mit{" "}
-                  <span className="font-medium">{friendName}</span> verbunden.
-                </p>
-              ) : null}
-              <p>{onboardingIntroCopy(entry)}</p>
-              <p>
-                Einladung und Geräteschlüssel findest du später unter Gemeinsam.
-              </p>
-            </div>
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-
-        <section className="space-y-2 border-t border-[var(--ink-line)] pt-4">
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              void persistNameIfNeeded();
-            }}
-          >
-            <label className="block text-xs text-[var(--ink-muted)]">
-              Dein Name
-              <span className="mt-1 flex items-stretch gap-2">
-                <input
-                  value={displayNameDraft}
-                  onChange={(e) => setDisplayNameDraft(e.target.value)}
-                  onBlur={() => void persistNameIfNeeded()}
-                  placeholder="Anzeigename"
-                  maxLength={MAX_DISPLAY_NAME_LENGTH}
-                  autoComplete="nickname"
-                  className="min-h-11 min-w-0 flex-1 border border-[var(--ink-line)] bg-transparent px-3 text-sm text-[var(--ink)]"
-                />
-                {nameTag ? (
-                  <span className="inline-flex min-h-11 items-center border border-[var(--ink-line)] px-3 font-mono text-sm text-[var(--ink-muted)]">
-                    #{nameTag}
-                  </span>
+      <AlertDialogContent className="flex max-h-[min(92vh,32rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg">
+        <div className="space-y-4 overflow-y-auto p-6 pb-4">
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {onboardingGreeting(greetingName)}
+            </AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="space-y-3 text-sm leading-relaxed text-[var(--ink-muted)]">
+                {entry === "connect" && friendName ? (
+                  <p className="text-[var(--ink)]">
+                    Du bist jetzt mit{" "}
+                    <span className="font-medium">{friendName}</span> verbunden.
+                  </p>
                 ) : null}
-              </span>
-            </label>
-          </form>
-          {handlePreview ? (
-            <p className="text-xs text-[var(--ink-muted)]">
-              Handle: {handlePreview}. So sehen dich Freunde — den Tag behältst
-              du.
-            </p>
-          ) : (
-            <p className="text-xs text-[var(--ink-muted)]">
-              So sehen dich Freunde. Den Tag behältst du.
-            </p>
-          )}
-          {nameError ? (
-            <p className="text-xs text-[var(--signal)]" role="status">
-              {nameError}
-            </p>
-          ) : null}
-        </section>
+                <p>{onboardingIntroCopy(entry)}</p>
+                <p>
+                  Einladung und Geräteschlüssel findest du später unter
+                  Gemeinsam.
+                </p>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
 
-        <AlertDialogFooter>
+          <section className="space-y-2 border-t border-[var(--ink-line)] pt-4">
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                void persistNameIfNeeded();
+              }}
+            >
+              <label className="block text-xs text-[var(--ink-muted)]">
+                Dein Name
+                <span className="mt-1 flex items-stretch gap-2">
+                  <input
+                    value={displayNameDraft}
+                    onChange={(e) => setDisplayNameDraft(e.target.value)}
+                    onBlur={() => void persistNameIfNeeded()}
+                    placeholder="Anzeigename"
+                    maxLength={MAX_DISPLAY_NAME_LENGTH}
+                    autoComplete="nickname"
+                    disabled={saving}
+                    className="min-h-11 min-w-0 flex-1 border border-[var(--ink-line)] bg-transparent px-3 text-sm text-[var(--ink)] disabled:opacity-60"
+                  />
+                  {nameTag ? (
+                    <span className="inline-flex min-h-11 items-center border border-[var(--ink-line)] px-3 font-mono text-sm text-[var(--ink-muted)]">
+                      #{nameTag}
+                    </span>
+                  ) : null}
+                </span>
+              </label>
+            </form>
+            {handlePreview ? (
+              <p className="text-xs text-[var(--ink-muted)]">
+                Handle: {handlePreview}. So sehen dich Freunde — den Tag
+                behältst du.
+              </p>
+            ) : (
+              <p className="text-xs text-[var(--ink-muted)]">
+                So sehen dich Freunde. Den Tag behältst du.
+              </p>
+            )}
+            {nameError ? (
+              <p className="text-xs text-[var(--destructive)]" role="alert">
+                {nameError}
+              </p>
+            ) : null}
+          </section>
+        </div>
+
+        <AlertDialogFooter className="sticky bottom-0 border-t border-[var(--ink-line)] bg-[var(--canvas)] p-6 pt-4">
           <AlertDialogAction
             disabled={saving}
+            aria-busy={saving}
             onClick={(event) => {
               event.preventDefault();
               void finish();
             }}
           >
-            Los geht’s
+            {onboardingPrimaryLabel(saving)}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

@@ -7,7 +7,12 @@ import {
   parseHandle,
   type MerklisteHandle,
 } from "@/packages/merkliste/handle";
-import { merklisteInviteShareText } from "@/packages/merkliste/invite";
+import {
+  inviteShareButtonLabel,
+  inviteShareStatusMessage,
+  merklisteInviteShareText,
+  type InviteSharePhase,
+} from "@/packages/merkliste/invite";
 import {
   formatShareCode,
   merklisteShareText,
@@ -41,21 +46,25 @@ export function MerklisteShare({
   syncState,
   onCreateInvite,
 }: MerklisteShareProps) {
-  const [copied, setCopied] = useState<"code" | "share" | null>(null);
-  const [sharing, setSharing] = useState(false);
+  const [copied, setCopied] = useState<"code" | null>(null);
+  const [phase, setPhase] = useState<InviteSharePhase>("idle");
   const formatted = shareCode ? formatShareCode(shareCode) : null;
   const handleLabel = handle ? formatHandle(handle) : null;
 
-  function flash(kind: "code" | "share") {
-    setCopied(kind);
+  function flashCode() {
+    setCopied("code");
     window.setTimeout(() => setCopied(null), 1800);
   }
 
   async function share() {
-    setSharing(true);
+    if (phase === "creating") return;
+    setPhase("creating");
     try {
       const invite = await onCreateInvite();
-      if (!invite) return;
+      if (!invite) {
+        setPhase("error");
+        return;
+      }
       const inviteHandle =
         handle ?? parseHandle(invite.handle) ?? {
           displayName: "Ich",
@@ -79,30 +88,32 @@ export function MerklisteShare({
               ? payload
               : { text },
           );
+          setPhase("idle");
           return;
         } catch (error) {
           if (error instanceof Error && error.name === "AbortError") {
+            setPhase("idle");
             return;
           }
         }
       }
       await writeClipboard(text);
-      flash("share");
-    } finally {
-      setSharing(false);
+      setPhase("copied");
+      window.setTimeout(() => setPhase("idle"), 1800);
+    } catch {
+      setPhase("error");
     }
   }
 
   async function copyCode() {
     if (!formatted) {
-      // Last resort: share code text without invite.
       if (!shareCode) return;
       await writeClipboard(merklisteShareText(formatShareCode(shareCode)));
-      flash("code");
+      flashCode();
       return;
     }
     await writeClipboard(formatted);
-    flash("code");
+    flashCode();
   }
 
   const statusLabel =
@@ -110,8 +121,8 @@ export function MerklisteShare({
       ? "Speichert…"
       : syncState === "error"
         ? "Nur auf diesem Gerät gespeichert"
-        : "Gespeichert";
-
+        : null;
+  const inviteError = inviteShareStatusMessage(phase);
   const shareReady = Boolean(shareCode || handle);
 
   return (
@@ -128,20 +139,24 @@ export function MerklisteShare({
         <button
           type="button"
           onClick={() => void share()}
-          disabled={!shareReady || sharing}
-          className="inline-flex min-h-10 items-center gap-2 border border-[var(--ink)] bg-[var(--ink)] px-4 text-sm text-[var(--canvas)] transition-colors hover:bg-[var(--signal)] hover:border-[var(--signal)] disabled:opacity-50"
+          disabled={!shareReady || phase === "creating"}
+          aria-busy={phase === "creating"}
+          className="inline-flex min-h-11 min-w-[12.5rem] items-center justify-center gap-2 border border-[var(--ink)] bg-[var(--ink)] px-4 text-sm text-[var(--canvas)] transition-colors hover:bg-[var(--signal)] hover:border-[var(--signal)] disabled:opacity-50"
         >
           <Share2 className="size-3.5" aria-hidden />
-          {copied === "share"
-            ? "Einladung kopiert"
-            : sharing
-              ? "Einladung wird erstellt…"
-              : "Einladung teilen"}
+          {inviteShareButtonLabel(phase)}
         </button>
-        <p className="text-xs text-[var(--ink-muted)]" aria-live="polite">
-          {statusLabel === "Gespeichert" ? "Profil bereit" : statusLabel}
-        </p>
+        {statusLabel ? (
+          <p className="text-xs text-[var(--ink-muted)]" aria-live="polite">
+            {statusLabel}
+          </p>
+        ) : null}
       </div>
+      {inviteError ? (
+        <p className="text-xs text-[var(--destructive)]" role="alert">
+          {inviteError}
+        </p>
+      ) : null}
 
       {formatted ? (
         <details className="max-w-md">
@@ -150,8 +165,8 @@ export function MerklisteShare({
           </summary>
           <div className="mt-2 space-y-2">
             <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
-              Code antippen zum Kopieren — Fallback, wenn der Einladungslink nicht
-              passt.
+              Code antippen zum Kopieren — Fallback, wenn der Einladungslink
+              nicht passt.
             </p>
             <button
               type="button"

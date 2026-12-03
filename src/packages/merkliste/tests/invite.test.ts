@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   connectionFromCounterpart,
+  inviteShareButtonLabel,
+  inviteShareStatusMessage,
   merklisteInviteShareText,
   zusammenPath,
   type MerklisteInvite,
@@ -8,6 +10,19 @@ import {
 import { parseFriendAddInput } from "@/packages/merkliste/friend-book";
 
 describe("Einladung helpers", () => {
+  it("labels invite share phases including error retry", () => {
+    expect(inviteShareButtonLabel("idle")).toBe("Einladung teilen");
+    expect(inviteShareButtonLabel("creating")).toBe(
+      "Einladung wird erstellt…",
+    );
+    expect(inviteShareButtonLabel("copied")).toBe("Einladung kopiert");
+    expect(inviteShareButtonLabel("error")).toBe("Erneut versuchen");
+    expect(inviteShareStatusMessage("error")).toBe(
+      "Einladung konnte nicht erstellt werden.",
+    );
+    expect(inviteShareStatusMessage("idle")).toBeNull();
+  });
+
   it("builds a zusammen path and share text with Handle", () => {
     const id = "a".repeat(32);
     expect(zusammenPath(id)).toBe(`/?zusammen=${id}`);

@@ -16,7 +16,9 @@
 - Finder ohne Filter-Chrome; beschriftete Weg/Merken-Buttons; stärkere Swipe-Stamps
 - Einladung erst nach Bestätigung; Ausblenden mit Undo-Toast und Ausgeblendete-Liste
 - Kürzeres Onboarding (Name + Los geht’s); Einladung vs Geräteschlüssel klar getrennt
-- Geräteschlüssel in Gemeinsam nach oben; Restore-Toast; Refresh meldet Ergebnis
+- Onboarding zeigt „Speichert…“; Einladung meldet Fehler mit „Erneut versuchen“
+- Geräteschlüssel-Vorschau maskiert den Write-Token; Freunde vor Schlüssel; Status klarer
+- Restore-Toast; Refresh meldet Ergebnis
 - „Ort vorschlagen“ statt Operator-Copy; Scan-Details aus dem Visitor-Footer entfernt
 - Wärmere Leerzustände, Filter zurücksetzen, 44px-Tap-Targets, bessere Kontraste
 
