@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  filterEventsBySavedIds,
   findMatches,
+  friendSavedEmptyMessage,
   matchesEmptyMessage,
   savedFingerprintSet,
   type Event,
@@ -51,5 +53,19 @@ describe("Match helper", () => {
     expect(matchesEmptyMessage(0)).not.toMatch(/Merkliste-Id|Hex|Match/i);
     expect(matchesEmptyMessage(2)).toMatch(/gemeinsamen Termine/i);
     expect(matchesEmptyMessage(2)).not.toMatch(/Merkliste-Id|Hex|Match/i);
+  });
+
+  it("lists a Friend Merkliste as Feed Events in that saved id set", () => {
+    const events = [event("a"), event("b"), event("c")];
+    expect(
+      filterEventsBySavedIds(events, new Set(["c", "a"])).map((e) => e.id),
+    ).toEqual(["a", "c"]);
+    expect(filterEventsBySavedIds(events, new Set())).toEqual([]);
+  });
+
+  it("explains an empty Friend Merkliste in German", () => {
+    expect(friendSavedEmptyMessage("Ada")).toMatch(/Ada/);
+    expect(friendSavedEmptyMessage("Ada")).toMatch(/gemerkt/i);
+    expect(friendSavedEmptyMessage("Ada")).not.toMatch(/Match|Hex|Merkliste-Id/i);
   });
 });

@@ -6,6 +6,7 @@ import {
   countInterestDecisions,
   decideInterest,
   filterNewSwipeCandidates,
+  filterOutDismissedEvents,
   filterSavedEvents,
   filterSwipeCandidates,
   mergeKnownEventIds,
@@ -54,6 +55,17 @@ describe("interest decisions", () => {
       b: "dismissed",
     };
     expect(filterSwipeCandidates(feed, interests).map((e) => e.id)).toEqual([
+      "c",
+    ]);
+  });
+
+  it("hides dismissed Events from Alle while keeping saved and open ones", () => {
+    const interests: InterestMap = {
+      a: "saved",
+      b: "dismissed",
+    };
+    expect(filterOutDismissedEvents(feed, interests).map((e) => e.id)).toEqual([
+      "a",
       "c",
     ]);
   });

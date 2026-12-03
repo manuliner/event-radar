@@ -57,3 +57,16 @@ export function matchesEmptyMessage(friendCount: number): string {
   }
   return "Gerade keine gemeinsamen Termine. Merk dir was im Finder — sobald jemand dasselbe merkt, steht es hier.";
 }
+
+/** Upcoming Feed Events present in a Friend’s saved Fingerprint set. */
+export function filterEventsBySavedIds(
+  events: readonly Event[],
+  savedIds: ReadonlySet<string>,
+): Event[] {
+  if (savedIds.size === 0) return [];
+  return events.filter((event) => savedIds.has(event.id));
+}
+
+export function friendSavedEmptyMessage(friendName: string): string {
+  return `${friendName} hat gerade keine kommenden Termine gemerkt — oder sie sind nicht mehr im Feed.`;
+}

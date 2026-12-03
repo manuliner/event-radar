@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from "react";
 import {
   ChevronDown,
   ExternalLink,
@@ -20,10 +26,15 @@ import {
   saveCountLabel,
   saveCountMark,
   type Event,
+  type InterestDecision,
   type InterestMap,
   type SaveCountMap,
 } from "@/packages/events";
 import { VENUE_BY_ID } from "@/packages/venues";
+import { cn } from "@/lib/utils";
+
+const LIST_SWIPE_THRESHOLD = 96;
+const LIST_EXIT_DISTANCE = 420;
 
 type FeedListProps = {
   events: Event[];
@@ -33,9 +44,160 @@ type FeedListProps = {
   /** When set with onToggleSaved, show Herz for Merkliste. */
   interests?: InterestMap;
   onToggleSaved?: (eventId: string) => void;
+  /** Alle list swipe: left dismissed, right saved. */
+  onDecide?: (eventId: string, decision: InterestDecision) => void;
   /** How often each Event was gemerkt across Merklisten. */
   saveCounts?: SaveCountMap;
 };
+
+function isInteractiveTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) return false;
+  return Boolean(target.closest("button, a, input, textarea, select, label"));
+}
+
+function SwipeableRow({
+  enabled,
+  onDecide,
+  children,
+}: {
+  enabled: boolean;
+  onDecide?: (decision: InterestDecision) => void;
+  children: ReactNode;
+}) {
+  if (!enabled || !onDecide) {
+    return <>{children}</>;
+  }
+  return <SwipeableRowActive onDecide={onDecide}>{children}</SwipeableRowActive>;
+}
+
+function SwipeableRowActive({
+  onDecide,
+  children,
+}: {
+  onDecide: (decision: InterestDecision) => void;
+  children: ReactNode;
+}) {
+  const [dragX, setDragX] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const [exiting, setExiting] = useState<InterestDecision | null>(null);
+  const pointerIdRef = useRef<number | null>(null);
+  const originRef = useRef({ x: 0, y: 0 });
+  const dragXRef = useRef(0);
+  const lockedRef = useRef(false);
+  const suppressClickRef = useRef(false);
+
+  function commit(decision: InterestDecision) {
+    if (exiting) return;
+    setExiting(decision);
+    setDragX(decision === "saved" ? LIST_EXIT_DISTANCE : -LIST_EXIT_DISTANCE);
+    window.setTimeout(() => {
+      onDecide(decision);
+    }, 180);
+  }
+
+  function onPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
+    if (exiting || isInteractiveTarget(event.target)) return;
+    pointerIdRef.current = event.pointerId;
+    originRef.current = { x: event.clientX, y: event.clientY };
+    dragXRef.current = 0;
+    lockedRef.current = false;
+    suppressClickRef.current = false;
+    setDragging(true);
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function onPointerMove(event: ReactPointerEvent<HTMLDivElement>) {
+    if (pointerIdRef.current !== event.pointerId || !dragging) return;
+    const dx = event.clientX - originRef.current.x;
+    const dy = event.clientY - originRef.current.y;
+    if (!lockedRef.current) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      if (Math.abs(dy) > Math.abs(dx)) {
+        pointerIdRef.current = null;
+        setDragging(false);
+        setDragX(0);
+        try {
+          event.currentTarget.releasePointerCapture(event.pointerId);
+        } catch {
+          /* already released */
+        }
+        return;
+      }
+      lockedRef.current = true;
+      suppressClickRef.current = true;
+    }
+    dragXRef.current = dx;
+    setDragX(dx);
+  }
+
+  function endDrag(event: ReactPointerEvent<HTMLDivElement>) {
+    if (pointerIdRef.current !== event.pointerId) return;
+    pointerIdRef.current = null;
+    setDragging(false);
+    try {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    } catch {
+      /* already released */
+    }
+    if (Math.abs(dragXRef.current) >= LIST_SWIPE_THRESHOLD) {
+      commit(dragXRef.current > 0 ? "saved" : "dismissed");
+      return;
+    }
+    setDragX(0);
+  }
+
+  const likeOpacity = Math.min(1, Math.max(0, dragX / LIST_SWIPE_THRESHOLD));
+  const nopeOpacity = Math.min(1, Math.max(0, -dragX / LIST_SWIPE_THRESHOLD));
+
+  return (
+    <div
+      className="relative overflow-hidden"
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={endDrag}
+      onPointerCancel={endDrag}
+      onClickCapture={(event) => {
+        if (!suppressClickRef.current) return;
+        event.preventDefault();
+        event.stopPropagation();
+        suppressClickRef.current = false;
+      }}
+    >
+      <div
+        className="pointer-events-none absolute inset-y-0 left-0 flex w-24 items-center justify-center bg-[color-mix(in_oklab,var(--ink-muted)_18%,transparent)]"
+        style={{ opacity: nopeOpacity }}
+        aria-hidden
+      >
+        <span className="font-[family-name:var(--font-display)] text-sm tracking-[0.12em] text-[var(--ink-muted)] uppercase">
+          Weg
+        </span>
+      </div>
+      <div
+        className="pointer-events-none absolute inset-y-0 right-0 flex w-24 items-center justify-center bg-[color-mix(in_oklab,var(--signal)_22%,transparent)]"
+        style={{ opacity: likeOpacity }}
+        aria-hidden
+      >
+        <span className="font-[family-name:var(--font-display)] text-sm tracking-[0.12em] text-[var(--signal)] uppercase">
+          Merken
+        </span>
+      </div>
+      <div
+        className={cn(
+          "relative bg-[var(--canvas)]",
+          dragging ? "cursor-grabbing" : "cursor-grab",
+        )}
+        style={{
+          transform: `translate3d(${dragX}px, 0, 0)`,
+          transition: dragging
+            ? "none"
+            : "transform 180ms cubic-bezier(0.22, 1, 0.36, 1)",
+        }}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
 
 function EventPreviewImage({
   src,
@@ -73,12 +235,42 @@ function EventPreviewImage({
   );
 }
 
+function DayHeader({
+  dayKey,
+  day,
+  when,
+}: {
+  dayKey: string;
+  day: ReturnType<typeof formatDayHeading>;
+  when: ReturnType<typeof formatEventWhen>;
+}) {
+  return (
+    <div
+      id={feedDayElementId(dayKey)}
+      data-day-key={dayKey}
+      className={`sticky top-0 z-10 -mx-5 scroll-mt-4 border-y border-[var(--ink-line)] px-5 py-4 backdrop-blur-md sm:-mx-8 sm:px-8 ${
+        day.isToday
+          ? "bg-[color-mix(in_oklab,var(--signal)_14%,var(--canvas))]"
+          : day.isTomorrow
+            ? "bg-[color-mix(in_oklab,#c4a35a_16%,var(--canvas))]"
+            : "bg-[color-mix(in_oklab,var(--canvas)_88%,#fff)]"
+      }`}
+    >
+      <p className="font-[family-name:var(--font-display)] text-2xl leading-none tracking-tight text-[var(--ink)] sm:text-3xl">
+        {day.label}
+      </p>
+      <p className="mt-1 text-sm tracking-[0.08em] text-[var(--ink-muted)] uppercase">
+        {day.isToday || day.isTomorrow
+          ? `${when.weekday} · ${day.secondary}`
+          : day.secondary}
+      </p>
+    </div>
+  );
+}
+
 type EventRowProps = {
   event: Event;
   when: ReturnType<typeof formatEventWhen>;
-  day: ReturnType<typeof formatDayHeading>;
-  dayKey: string;
-  showDay: boolean;
   venue: (typeof VENUE_BY_ID)[keyof typeof VENUE_BY_ID] | undefined;
   expanded: boolean;
   onToggle: () => void;
@@ -91,9 +283,6 @@ type EventRowProps = {
 function EventRow({
   event,
   when,
-  day,
-  dayKey,
-  showDay,
   venue,
   expanded,
   onToggle,
@@ -111,30 +300,6 @@ function EventRow({
   const countLabel = saveCountLabel(saveCount);
 
   return (
-    <li>
-      {showDay ? (
-        <div
-          id={feedDayElementId(dayKey)}
-          data-day-key={dayKey}
-          className={`sticky top-0 z-10 -mx-5 scroll-mt-4 border-y border-[var(--ink-line)] px-5 py-4 backdrop-blur-md sm:-mx-8 sm:px-8 ${
-            day.isToday
-              ? "bg-[color-mix(in_oklab,var(--signal)_14%,var(--canvas))]"
-              : day.isTomorrow
-                ? "bg-[color-mix(in_oklab,#c4a35a_16%,var(--canvas))]"
-                : "bg-[color-mix(in_oklab,var(--canvas)_88%,#fff)]"
-          }`}
-        >
-          <p className="font-[family-name:var(--font-display)] text-2xl leading-none tracking-tight text-[var(--ink)] sm:text-3xl">
-            {day.label}
-          </p>
-          <p className="mt-1 text-sm tracking-[0.08em] text-[var(--ink-muted)] uppercase">
-            {day.isToday || day.isTomorrow
-              ? `${when.weekday} · ${day.secondary}`
-              : day.secondary}
-          </p>
-        </div>
-      ) : null}
-
       <article
         className={`group grid gap-3 border-b border-[var(--ink-line)] py-5 sm:gap-5 sm:py-6 ${
           showHeart
@@ -313,7 +478,6 @@ function EventRow({
           </a>
         </div>
       </article>
-    </li>
   );
 }
 
@@ -323,6 +487,7 @@ export function FeedList({
   subtitleFor,
   interests,
   onToggleSaved,
+  onDecide,
   saveCounts,
 }: FeedListProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -447,29 +612,39 @@ export function FeedList({
       />
       <ol ref={listRef} className="mt-8 flex flex-col gap-0 sm:mt-10">
         {rows.map(({ event, when, day, dayKey, showDay, venue }) => (
-          <EventRow
-            key={event.id}
-            event={event}
-            when={when}
-            day={day}
-            dayKey={dayKey}
-            showDay={showDay}
-            venue={venue}
-            expanded={expandedId === event.id}
-            subtitle={subtitleFor?.(event) ?? null}
-            saved={
-              interests
-                ? getInterestDecision(interests, event.id) === "saved"
-                : false
-            }
-            onToggleSaved={onToggleSaved}
-            saveCount={saveCounts?.[event.id] ?? 0}
-            onToggle={() =>
-              setExpandedId((current) =>
-                current === event.id ? null : event.id,
-              )
-            }
-          />
+          <li key={event.id}>
+            {showDay ? (
+              <DayHeader dayKey={dayKey} day={day} when={when} />
+            ) : null}
+            <SwipeableRow
+              enabled={Boolean(onDecide)}
+              onDecide={
+                onDecide
+                  ? (decision) => onDecide(event.id, decision)
+                  : undefined
+              }
+            >
+              <EventRow
+                event={event}
+                when={when}
+                venue={venue}
+                expanded={expandedId === event.id}
+                subtitle={subtitleFor?.(event) ?? null}
+                saved={
+                  interests
+                    ? getInterestDecision(interests, event.id) === "saved"
+                    : false
+                }
+                onToggleSaved={onToggleSaved}
+                saveCount={saveCounts?.[event.id] ?? 0}
+                onToggle={() =>
+                  setExpandedId((current) =>
+                    current === event.id ? null : event.id,
+                  )
+                }
+              />
+            </SwipeableRow>
+          </li>
         ))}
       </ol>
     </div>

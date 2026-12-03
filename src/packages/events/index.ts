@@ -59,6 +59,7 @@ export {
   countInterestDecisions,
   decideInterest,
   filterNewSwipeCandidates,
+  filterOutDismissedEvents,
   filterSavedEvents,
   filterSwipeCandidates,
   getInterestDecision,
@@ -83,7 +84,9 @@ export {
   resolveCanonicalVenueId,
 } from "./lib/merge-listings";
 export {
+  filterEventsBySavedIds,
   findMatches,
+  friendSavedEmptyMessage,
   matchesEmptyMessage,
   savedFingerprintSet,
   type FriendRef,
