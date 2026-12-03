@@ -17,6 +17,7 @@ import {
   type FriendRef,
   type InterestMap,
   type MatchEvent,
+  type SaveCountMap,
 } from "@/packages/events";
 
 type GemeinsamPanelProps = {
@@ -27,6 +28,7 @@ type GemeinsamPanelProps = {
   syncState: "idle" | "syncing" | "ready" | "error";
   friends: FriendRef[];
   loads: Record<string, FriendLoadState>;
+  saveCounts?: SaveCountMap;
   onAddFriend: (friend: FriendRef) => void;
   onRemoveFriend: (listId: string) => void;
   onRefreshFriends: () => Promise<void>;
@@ -42,6 +44,7 @@ export function GemeinsamPanel({
   syncState,
   friends,
   loads,
+  saveCounts,
   onAddFriend,
   onRemoveFriend,
   onRefreshFriends,
@@ -219,6 +222,7 @@ export function GemeinsamPanel({
         <FeedList
           events={matches}
           emptyMessage={matchesEmptyMessage(friends.length)}
+          saveCounts={saveCounts}
           subtitleFor={(event) =>
             friendLabelById.get(event.id) ??
             ((event as MatchEvent).friends

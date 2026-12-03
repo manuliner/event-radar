@@ -172,3 +172,50 @@ export function newSwipeHintMessage(count: number): string {
   }
   return `${count} neue Events warten zum Swipen.`;
 }
+
+/** How often each Fingerprint is marked saved across InterestMaps. */
+export type SaveCountMap = Record<string, number>;
+
+/**
+ * Tally saved Fingerprints across many Merklisten (one count per list).
+ * Dismissed entries do not contribute.
+ */
+export function tallySavedCounts(
+  maps: readonly InterestMap[],
+): SaveCountMap {
+  const counts: SaveCountMap = {};
+  for (const map of maps) {
+    for (const [id, decision] of Object.entries(map)) {
+      if (decision !== "saved") continue;
+      counts[id] = (counts[id] ?? 0) + 1;
+    }
+  }
+  return counts;
+}
+
+/** Bump or drop a single Event’s global save count (optimistic UI). */
+export function adjustSaveCount(
+  counts: SaveCountMap,
+  eventId: string,
+  delta: 1 | -1,
+): SaveCountMap {
+  const nextValue = Math.max(0, (counts[eventId] ?? 0) + delta);
+  if (nextValue === (counts[eventId] ?? 0)) return counts;
+  const next = { ...counts };
+  if (nextValue === 0) delete next[eventId];
+  else next[eventId] = nextValue;
+  return next;
+}
+
+/** Short visible mark, e.g. "3×". Empty when count is zero. */
+export function saveCountMark(count: number): string {
+  if (count <= 0) return "";
+  return `${count}×`;
+}
+
+/** Accessible German label for the Merk-Zähler. */
+export function saveCountLabel(count: number): string {
+  if (count <= 0) return "";
+  if (count === 1) return "1-mal gemerkt";
+  return `${count}-mal gemerkt`;
+}
