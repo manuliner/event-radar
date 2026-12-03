@@ -5,11 +5,12 @@
 
 ## 🎉 What's New
 
-<!-- Add new features here -->
+- Erstbesuch: Onboarding-Modal mit Handle, Friend-Einladung und privatem Geräteschlüssel; Abschluss wird auf der Merkliste gespeichert und gilt damit auch auf einem zweiten Gerät
+- Footer zeigt die App-Version, dieselbe Quelle wie `/api/health`
 
 ## 🐛 Bug Fixes
 
-<!-- Add bug fixes here -->
+- Weg-Swipes (dismissed) gehen nicht mehr verloren, wenn während eines laufenden Merkliste-PUT weiter entschieden wird; Alle-Merken-Zeile bleibt nach dem Swipe an Ort und Stelle
 
 ## 🔧 Improvements
 
