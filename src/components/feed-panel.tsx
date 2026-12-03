@@ -145,8 +145,10 @@ function FeedPanelInner({
 
   useEffect(() => {
     if (Object.keys(initialSaveCounts).length > 0) return;
+    if (events.length === 0) return;
     let cancelled = false;
-    void fetch("/api/save-counts")
+    const ids = events.map((event) => event.id).slice(0, 500).join(",");
+    void fetch(`/api/save-counts?ids=${encodeURIComponent(ids)}`)
       .then(async (response) => {
         if (!response.ok) return null;
         return (await response.json()) as { counts?: SaveCountMap } | null;

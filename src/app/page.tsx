@@ -5,9 +5,8 @@ import { FeedPanel } from "@/components/feed-panel";
 import { RefreshControl } from "@/components/refresh-control";
 import { ScanDetails, ScanFailures } from "@/components/scan-status";
 import { SiteFooter } from "@/components/site-footer";
-import { countSavedFingerprints } from "@/lib/merkliste-store";
 import { getFeed } from "@/lib/store";
-import type { Event, SaveCountMap, VenueScanStatus } from "@/packages/events";
+import type { Event, VenueScanStatus } from "@/packages/events";
 
 export default function Home() {
   return (
@@ -51,7 +50,6 @@ async function FeedSection() {
   let scannedAt: string | null = null;
   let statuses: VenueScanStatus[] = [];
   let error: string | null = null;
-  let saveCounts: SaveCountMap = {};
 
   try {
     const feed = await getFeed();
@@ -60,15 +58,6 @@ async function FeedSection() {
     statuses = feed.statuses;
   } catch (err) {
     error = err instanceof Error ? err.message : "Scan fehlgeschlagen";
-  }
-
-  if (events.length > 0) {
-    try {
-      saveCounts = await countSavedFingerprints(events.map((event) => event.id));
-    } catch (err) {
-      console.error("Merk-Zähler konnte nicht geladen werden", err);
-      saveCounts = {};
-    }
   }
 
   const scannedLabel = scannedAt
@@ -90,7 +79,7 @@ async function FeedSection() {
         {error ? (
           <FeedErrorState detail={error} />
         ) : (
-          <FeedPanel events={events} saveCounts={saveCounts} />
+          <FeedPanel events={events} />
         )}
       </section>
 

@@ -75,6 +75,52 @@ describe("createScanService", () => {
     expect(result.scannedAt).toEqual(expect.any(String));
   });
 
+  it("marks a hung Venue failed when it exceeds the Scan budget", async () => {
+    const scan = createScanService({
+      runners: [
+        {
+          venueId: "p8",
+          run: async () => [
+            {
+              venueId: "p8",
+              title: "Band A",
+              startsAt: "2026-12-10T20:00:00",
+              url: "https://p-acht.org/events/a",
+            },
+          ],
+        },
+        {
+          venueId: "kohi",
+          run: () => new Promise<Listing[]>(() => {}),
+        },
+      ],
+      ttlMs: 60_000,
+      venueBudgetMs: 30,
+      now: () => new Date("2026-12-01T12:00:00+01:00"),
+      storage: {
+        async read() {
+          return null;
+        },
+        async write() {},
+      },
+    });
+
+    const result = await scan.getFeed({ force: true });
+
+    expect(result.events.map((e) => e.venueId)).toEqual(["p8"]);
+    expect(result.statuses.find((s) => s.venueId === "p8")).toEqual(
+      expect.objectContaining({ ok: true, count: 1 }),
+    );
+    expect(result.statuses.find((s) => s.venueId === "kohi")).toEqual(
+      expect.objectContaining({
+        venueId: "kohi",
+        ok: false,
+        count: 0,
+        error: "kohi exceeded 30ms Scan budget",
+      }),
+    );
+  });
+
   it("records a non-Error throw as Scan status error text", async () => {
     const scan = createScanService({
       runners: [

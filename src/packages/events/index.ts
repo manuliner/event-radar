@@ -54,6 +54,7 @@ export {
   resolveFeedUiState,
   type FeedUiState,
 } from "./lib/feed-ui-state";
+export { teaserDescription } from "./lib/teaser";
 export {
   adjustSaveCount,
   clearInterestDecision,

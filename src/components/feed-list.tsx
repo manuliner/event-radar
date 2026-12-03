@@ -7,14 +7,6 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
-import {
-  ChevronDown,
-  ExternalLink,
-  Heart,
-  MapPin,
-  Ticket,
-  X,
-} from "lucide-react";
 import { DayScrollRail, feedDayElementId } from "@/components/day-scroll-rail";
 import {
   calendarDayKey,
@@ -26,6 +18,7 @@ import {
   getInterestDecision,
   saveCountLabel,
   saveCountMark,
+  teaserDescription,
   type Event,
   type InterestDecision,
   type InterestMap,
@@ -180,8 +173,8 @@ function SwipeableRowActive({
         style={{ width: dragX > 0 ? revealWidth : 0, opacity: likeOpacity }}
         aria-hidden
       >
-        <Heart
-          className="size-7 shrink-0 text-white fill-white"
+        <span
+          className="feed-ico feed-ico-xl feed-ico-heart-fill text-white"
           style={{
             transform: `scale(${0.85 + 0.15 * likeOpacity})`,
           }}
@@ -193,8 +186,8 @@ function SwipeableRowActive({
         style={{ width: dragX < 0 ? revealWidth : 0, opacity: nopeOpacity }}
         aria-hidden
       >
-        <X
-          className="size-7 shrink-0 text-white"
+        <span
+          className="feed-ico feed-ico-xl feed-ico-x text-white"
           style={{
             transform: `scale(${0.85 + 0.15 * nopeOpacity})`,
           }}
@@ -369,13 +362,11 @@ function EventRow({
             </span>
             {event.locationHint ? (
               <span className="inline-flex items-center gap-1">
-                <MapPin className="size-3.5 opacity-70" aria-hidden />
                 {event.locationHint}
               </span>
             ) : null}
             {event.priceHint ? (
               <span className="inline-flex items-center gap-1">
-                <Ticket className="size-3.5 opacity-70" aria-hidden />
                 {event.priceHint}
               </span>
             ) : null}
@@ -402,7 +393,7 @@ function EventRow({
                   expanded ? "" : "line-clamp-2"
                 }`}
               >
-                {description}
+                {expanded ? description : teaserDescription(description)}
               </p>
               <button
                 type="button"
@@ -412,15 +403,9 @@ function EventRow({
                   e.stopPropagation();
                   onToggle();
                 }}
-                className="mt-2 inline-flex items-center gap-1 text-xs tracking-[0.08em] text-[var(--ink-muted)] uppercase outline-none hover:text-[var(--ink)] focus-visible:text-[var(--ink)] focus-visible:underline"
+                className="feed-more mt-2 inline-flex items-center text-xs tracking-[0.08em] text-[var(--ink-muted)] uppercase outline-none hover:text-[var(--ink)] focus-visible:text-[var(--ink)] focus-visible:underline"
               >
                 {expanded ? "weniger" : "mehr lesen"}
-                <ChevronDown
-                  className={`size-3.5 transition-transform duration-200 ${
-                    expanded ? "rotate-180" : ""
-                  }`}
-                  aria-hidden
-                />
               </button>
             </>
           ) : null}
@@ -433,7 +418,6 @@ function EventRow({
             className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-[var(--signal)] underline-offset-4 transition-colors hover:text-[var(--ink)] hover:underline sm:hidden"
           >
             Quelle
-            <ExternalLink className="size-3.5" aria-hidden />
           </a>
         </div>
 
@@ -466,8 +450,10 @@ function EventRow({
                     : "text-[var(--ink-muted)] hover:text-[var(--signal)]"
                 }`}
               >
-                <Heart
-                  className={`size-5 ${saved ? "fill-current" : ""}`}
+                <span
+                  className={`feed-ico feed-ico-lg ${
+                    saved ? "feed-ico-heart-fill" : "feed-ico-heart"
+                  }`}
                   aria-hidden
                 />
               </button>
@@ -493,7 +479,6 @@ function EventRow({
             className="hidden items-center gap-1.5 text-sm font-medium text-[var(--signal)] underline-offset-4 transition-colors hover:text-[var(--ink)] hover:underline sm:inline-flex"
           >
             Quelle
-            <ExternalLink className="size-3.5" aria-hidden />
           </a>
         </div>
       </article>

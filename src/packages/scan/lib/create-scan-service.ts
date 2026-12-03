@@ -8,7 +8,7 @@ import {
   type ScanSnapshot,
   type VenueScanStatus,
 } from "@/packages/events";
-import type { VenueId } from "@/packages/venues";
+import { SCAN_VENUE_BUDGET_MS, type VenueId } from "@/packages/venues";
 
 function inFeedWindow(item: Listing | Event, stamped: Date): boolean {
   return (
@@ -46,6 +46,8 @@ export type CreateScanServiceOptions = {
   ttlMs: number;
   storage: ScanStorage;
   now?: () => Date;
+  /** Abort a Venue runner that outlives this many ms. Default 8s. */
+  venueBudgetMs?: number;
 };
 
 export type ScanService = {
@@ -68,13 +70,40 @@ function snapshotCoversCatalog(
   return runners.every((runner) => statusIds.has(runner.venueId));
 }
 
-async function runVenue(runner: VenueRunner): Promise<{
+function withBudget<T>(
+  promise: Promise<T>,
+  budgetMs: number,
+  message: string,
+): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(message)), budgetMs);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (err: unknown) => {
+        clearTimeout(timer);
+        reject(err);
+      },
+    );
+  });
+}
+
+async function runVenue(
+  runner: VenueRunner,
+  budgetMs: number,
+): Promise<{
   listings: Listing[];
   status: VenueScanStatus;
 }> {
   const started = Date.now();
   try {
-    const listings = await runner.run();
+    const listings = await withBudget(
+      runner.run(),
+      budgetMs,
+      `${runner.venueId} exceeded ${budgetMs}ms Scan budget`,
+    );
     return {
       listings,
       status: {
@@ -103,13 +132,16 @@ export function createScanService(
 ): ScanService {
   const { runners, ttlMs, storage } = options;
   const now = options.now ?? (() => new Date());
+  const venueBudgetMs = options.venueBudgetMs ?? SCAN_VENUE_BUDGET_MS;
   let memory: ScanSnapshot | null = null;
   /** One in-flight rebuild shared by concurrent callers (stale or force). */
   let inflight: Promise<ScanSnapshot> | null = null;
 
   async function rebuild(): Promise<ScanSnapshot> {
     const stamped = now();
-    const results = await Promise.all(runners.map(runVenue));
+    const results = await Promise.all(
+      runners.map((runner) => runVenue(runner, venueBudgetMs)),
+    );
     const listings = results.flatMap((r) => r.listings);
     const upcoming = listings.filter((listing) =>
       inFeedWindow(listing, stamped),
