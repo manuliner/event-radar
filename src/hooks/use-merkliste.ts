@@ -28,6 +28,7 @@ import {
   formatHandle,
   type MerklisteHandle,
 } from "@/lib/merkliste-handle";
+import { markOnboardingCompleted, parseDeviceRestoreParams } from "@/lib/onboarding";
 import { shareCodeFromPayload } from "@/lib/merkliste-share-code";
 import {
   listSharePath,
@@ -271,6 +272,10 @@ export function useMerkliste() {
       const stored = readMerklisteLocal();
       const existing = readMerklisteCredentials();
       const urlRef = parseListeQueryParam(searchParams.get("liste"));
+      const deviceRestore = parseDeviceRestoreParams({
+        liste: searchParams.get("liste"),
+        write: searchParams.get("write"),
+      });
 
       let incoming: MerklistePayload | null = null;
       let targetListId: string | null = null;
@@ -286,7 +291,14 @@ export function useMerkliste() {
       }
 
       let credentials: MerklisteCredentials;
-      if (existing && targetListId && existing.listId !== targetListId) {
+      if (deviceRestore) {
+        // Private owner link: adopt Write token without the Friend switch prompt.
+        memoryHandle = null;
+        credentials = deviceRestore;
+        writeMerklisteCredentials(credentials);
+        markOnboardingCompleted();
+        targetListId = credentials.listId;
+      } else if (existing && targetListId && existing.listId !== targetListId) {
         const label = labelForIncomingMerkliste({
           handle: incoming?.handle ?? null,
           shareCode: incoming?.shareCode ?? null,
@@ -348,9 +360,21 @@ export function useMerkliste() {
       if (cancelled) return;
 
       const params = new URLSearchParams(searchParams.toString());
+      let urlDirty = false;
       if (params.get("liste") !== credentials.listId) {
         params.set("liste", credentials.listId);
-        router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+        urlDirty = true;
+      }
+      if (params.has("write")) {
+        // Never leave the Write token in the address bar / history after adopt.
+        params.delete("write");
+        urlDirty = true;
+      }
+      if (urlDirty) {
+        const query = params.toString();
+        router.replace(query ? `${pathname}?${query}` : pathname, {
+          scroll: false,
+        });
       }
 
       hydratedRef.current = true;

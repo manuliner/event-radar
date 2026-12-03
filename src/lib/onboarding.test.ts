@@ -1,0 +1,71 @@
+import { describe, expect, it } from "vitest";
+import {
+  deviceRestoreAbsoluteUrl,
+  deviceRestoreMailto,
+  deviceRestorePath,
+  onboardingGreeting,
+  onboardingIntroCopy,
+  parseDeviceRestoreParams,
+} from "@/lib/onboarding";
+
+const credentials = {
+  listId: "a".repeat(32),
+  writeToken: "b".repeat(32),
+};
+
+describe("device restore URL", () => {
+  it("builds a private liste+write path and absolute URL", () => {
+    expect(deviceRestorePath(credentials)).toBe(
+      `/?liste=${credentials.listId}&write=${credentials.writeToken}`,
+    );
+    expect(
+      deviceRestoreAbsoluteUrl("https://radar.loco.vision/", credentials),
+    ).toBe(
+      `https://radar.loco.vision/?liste=${credentials.listId}&write=${credentials.writeToken}`,
+    );
+  });
+
+  it("parses valid restore params and rejects junk", () => {
+    expect(
+      parseDeviceRestoreParams({
+        liste: credentials.listId.toUpperCase(),
+        write: credentials.writeToken.toUpperCase(),
+      }),
+    ).toEqual(credentials);
+    expect(
+      parseDeviceRestoreParams({ liste: credentials.listId, write: "nope" }),
+    ).toBeNull();
+    expect(
+      parseDeviceRestoreParams({ liste: "AB3K7N2Q", write: credentials.writeToken }),
+    ).toBeNull();
+  });
+});
+
+describe("onboarding copy + mailto", () => {
+  it("greets with the display name", () => {
+    expect(onboardingGreeting("Rote Laterne")).toBe("Hallo Rote Laterne");
+  });
+
+  it("uses connect-aware intro copy", () => {
+    expect(onboardingIntroCopy("main")).toContain("Radar für Karlsruhe");
+    expect(onboardingIntroCopy("connect")).toContain("Einladungs-Link");
+  });
+
+  it("builds a mailto for a valid email and rejects empty", () => {
+    const href = deviceRestoreMailto({
+      email: "ich@example.com",
+      url: "https://radar.loco.vision/?liste=aa&write=bb",
+      displayName: "Rote Laterne",
+    });
+    expect(href).toMatch(/^mailto:ich@example.com\?/);
+    expect(href).toContain("subject=");
+    expect(href).toContain("body=");
+    expect(
+      deviceRestoreMailto({
+        email: "not-an-email",
+        url: "https://x.test",
+        displayName: "X",
+      }),
+    ).toBeNull();
+  });
+});
