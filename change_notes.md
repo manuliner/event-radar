@@ -9,7 +9,7 @@
 
 ## 🐛 Bug Fixes
 
-<!-- Add bug fixes here -->
+- Alle List-Swipe: freigelegte Fläche färbt sich ein und zeigt Icon (Herz merken / X ausblenden) auf der richtigen Seite
 
 ## 🔧 Improvements
 
