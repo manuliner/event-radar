@@ -5,12 +5,11 @@
 
 ## 🎉 What's New
 
-- Onboarding: Anzeigename (Handle) direkt im Modal anpassen, Tag bleibt.
-- Feed: nach Cache-Ablauf sofort den letzten Scan zeigen (Rebuild im Hintergrund); nur Termine bis in 21 Tagen
+<!-- Add new features here -->
 
 ## 🐛 Bug Fixes
 
-- First-visit Onboarding wurde nicht mehr abgebrochen, wenn Hydrate `?liste=` in die URL schreibt.
+<!-- Add bug fixes here -->
 
 ## 🔧 Improvements
 
