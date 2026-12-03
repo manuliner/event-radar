@@ -112,11 +112,25 @@ export function berlinWallClock(iso: string): string {
   return `${match[1]}T${match[2]}:${match[3]}:${match[4] ?? "00"}`;
 }
 
+/**
+ * Whether an Event start is already over in Europe/Berlin.
+ * Midnight (`00:00`) means unknown / all-day — kept until the calendar day ends.
+ * Known start times are compared to the current Berlin wall clock.
+ */
 export function isPast(iso: string, now = new Date()): boolean {
-  const eventDay = berlinWallClock(iso).slice(0, 10);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(eventDay)) return false;
-  const todayDay = toBerlinWallClock(now.toISOString()).slice(0, 10);
-  return eventDay < todayDay;
+  const wall = berlinWallClock(iso);
+  const match = wall.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/);
+  if (!match) return false;
+  const eventDay = match[1]!;
+  const hour = Number(match[2]);
+  const minute = Number(match[3]);
+  const nowWall = toBerlinWallClock(now.toISOString());
+  const todayDay = nowWall.slice(0, 10);
+  if (eventDay < todayDay) return true;
+  if (eventDay > todayDay) return false;
+  // Same Berlin day: date-only / unknown time stays until the day rolls over.
+  if (hour === 0 && minute === 0) return false;
+  return wall.slice(0, 16) <= nowWall.slice(0, 16);
 }
 
 export function toBerlinWallClock(isoOrDate: string): string {
@@ -137,7 +151,7 @@ export function toBerlinWallClock(isoOrDate: string): string {
 }
 
 /** Add calendar days to a YYYY-MM-DD civil date (Europe/Berlin). */
-function addBerlinCalendarDays(ymd: string, days: number): string {
+export function addBerlinCalendarDays(ymd: string, days: number): string {
   const [y, m, d] = ymd.split("-").map(Number);
   const utc = new Date(Date.UTC(y!, m! - 1, d! + days, 12));
   return toBerlinWallClock(utc.toISOString()).slice(0, 10);

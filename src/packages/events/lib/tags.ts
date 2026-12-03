@@ -10,8 +10,8 @@ export type TagId =
   | "workshop"
   | "familie";
 
-/** `"alle"` shows every kind; a Tag id keeps Events that include it. */
-export type TagFilter = TagId | "alle";
+/** `"alle"` shows every kind; an id list keeps Events that include any of them. */
+export type TagFilter = "alle" | readonly TagId[];
 
 export type TagDefinition = {
   id: TagId;
@@ -147,7 +147,25 @@ export function filterEventsByTag(
   filter: TagFilter,
 ): Event[] {
   if (filter === "alle") return [...events];
-  return events.filter((event) => event.tags.includes(filter));
+  if (filter.length === 0) return [...events];
+  const allowed = new Set(filter);
+  return events.filter((event) => event.tags.some((tag) => allowed.has(tag)));
+}
+
+/** Toggle an Art chip; empty selection collapses to `"alle"`. */
+export function toggleTagFilter(
+  current: TagFilter,
+  id: TagId | "alle",
+): TagFilter {
+  if (id === "alle") return "alle";
+  const selected = current === "alle" ? [] : [...current];
+  const index = selected.indexOf(id);
+  if (index >= 0) {
+    selected.splice(index, 1);
+  } else {
+    selected.push(id);
+  }
+  return selected.length === 0 ? "alle" : selected;
 }
 
 /** Tag labels for UI; raw `category` only when Tags are empty. */

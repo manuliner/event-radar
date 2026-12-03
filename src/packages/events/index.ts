@@ -1,4 +1,6 @@
 export {
+  addBerlinCalendarDays,
+  berlinWallClock,
   dateKey,
   formatDayHeading,
   formatEventWhen,
@@ -18,8 +20,17 @@ export {
 } from "./lib/feed-day-markers";
 export {
   filterEventsByVenue,
+  toggleVenueFilter,
   type VenueFilter,
 } from "./lib/filter-by-venue";
+export {
+  berlinNextWeekendRange,
+  berlinWeekRange,
+  filterEventsByDate,
+  resolveDateFilterRange,
+  type DateFilter,
+} from "./lib/filter-by-date";
+export { filterOutPastEvents } from "./lib/filter-out-past";
 export {
   assignTags,
   eventKindLabel,
@@ -28,6 +39,7 @@ export {
   stampEventsTags,
   TAG_BY_ID,
   TAGS,
+  toggleTagFilter,
   type TagDefinition,
   type TagFilter,
   type TagId,

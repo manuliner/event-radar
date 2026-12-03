@@ -1,13 +1,31 @@
 import type { VenueId } from "@/packages/venues";
 import type { Event } from "./types";
 
-/** `"alle"` shows every Venue; a Venue id keeps only that Venue’s Events. */
-export type VenueFilter = VenueId | "alle";
+/** `"alle"` shows every Venue; an id list keeps Events at any of those Venues. */
+export type VenueFilter = "alle" | readonly VenueId[];
 
 export function filterEventsByVenue(
   events: readonly Event[],
   filter: VenueFilter,
 ): Event[] {
   if (filter === "alle") return [...events];
-  return events.filter((event) => event.venueId === filter);
+  if (filter.length === 0) return [...events];
+  const allowed = new Set(filter);
+  return events.filter((event) => allowed.has(event.venueId));
+}
+
+/** Toggle a Venue chip; empty selection collapses to `"alle"`. */
+export function toggleVenueFilter(
+  current: VenueFilter,
+  id: VenueId | "alle",
+): VenueFilter {
+  if (id === "alle") return "alle";
+  const selected = current === "alle" ? [] : [...current];
+  const index = selected.indexOf(id);
+  if (index >= 0) {
+    selected.splice(index, 1);
+  } else {
+    selected.push(id);
+  }
+  return selected.length === 0 ? "alle" : selected;
 }
