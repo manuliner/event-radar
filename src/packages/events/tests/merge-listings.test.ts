@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { mergeListings, type Listing } from "@/packages/events";
-
+import type { Listing } from "@/packages/events";
+import { mergeListings } from "@/packages/events/merge";
 function listing(partial: Partial<Listing> & Pick<Listing, "venueId" | "title" | "startsAt">): Listing {
   return {
     url: partial.url ?? `https://example.test/${partial.venueId}`,

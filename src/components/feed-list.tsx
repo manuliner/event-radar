@@ -8,22 +8,23 @@ import {
   type ReactNode,
 } from "react";
 import { DayScrollRail, feedDayElementId } from "@/components/day-scroll-rail";
+import type { Event } from "@/packages/events";
+import { formatDayHeading, formatEventWhen } from "@/packages/events/dates";
+import { eventKindLabel } from "@/packages/events/tags";
 import {
   calendarDayKey,
-  eventKindLabel,
   feedDayMarkers,
   resolveJumpDayKey,
-  formatDayHeading,
-  formatEventWhen,
+  teaserDescription,
+} from "@/packages/events/feed";
+import {
   getInterestDecision,
   saveCountLabel,
   saveCountMark,
-  teaserDescription,
-  type Event,
   type InterestDecision,
   type InterestMap,
   type SaveCountMap,
-} from "@/packages/events";
+} from "@/packages/events/finder";
 import { VENUE_BY_ID } from "@/packages/venues";
 import { cn } from "@/lib/utils";
 

@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { getFeed } from "@/lib/store";
-import { FEED_WINDOW_DAYS } from "@/packages/events";
-
+import { FEED_WINDOW_DAYS } from "@/packages/events/dates";
 const MAX_THROUGH_DAYS = 800;
 
 function parseThroughDays(raw: string | null): number {

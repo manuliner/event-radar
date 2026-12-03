@@ -6,12 +6,12 @@ import {
   formatHandle,
   parseHandle,
   type MerklisteHandle,
-} from "@/lib/merkliste-handle";
-import { merklisteInviteShareText } from "@/lib/merkliste-invite";
+} from "@/packages/merkliste/handle";
+import { merklisteInviteShareText } from "@/packages/merkliste/invite";
 import {
   formatShareCode,
   merklisteShareText,
-} from "@/lib/merkliste-share-code";
+} from "@/packages/merkliste/share-code";
 
 type MerklisteShareProps = {
   shareCode: string | null;

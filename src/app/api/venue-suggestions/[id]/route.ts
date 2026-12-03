@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { isValidListId } from "@/lib/merkliste-id";
-import { authorizeOperator } from "@/lib/operator-auth";
-import { deleteVenueSuggestion } from "@/lib/venue-suggestions";
+import { isValidListId } from "@/packages/merkliste/list-id";
+import { authorizeOperator } from "@/packages/merkliste/operator-auth";
+import { deleteVenueSuggestion } from "@/packages/merkliste/suggestions";
 
 type RouteContext = {
   params: Promise<{ id: string }>;

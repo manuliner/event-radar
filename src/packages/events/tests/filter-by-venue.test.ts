@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  filterEventsByVenue,
-  toggleVenueFilter,
-  type Event,
-} from "@/packages/events";
-
+import type { Event } from "@/packages/events";
+import { filterEventsByVenue, toggleVenueFilter } from "@/packages/events/feed";
 function event(partial: Pick<Event, "id" | "venueId" | "title">): Event {
   return {
     fingerprint: partial.id,

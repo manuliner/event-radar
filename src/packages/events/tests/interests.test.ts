@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { Event } from "@/packages/events";
 import {
   adjustSaveCount,
   clearInterestDecision,
@@ -19,10 +20,8 @@ import {
   swipeDeckEmptyMessage,
   tallySavedCounts,
   toggleSavedInterest,
-  type Event,
   type InterestMap,
-} from "@/packages/events";
-
+} from "@/packages/events/finder";
 function event(partial: Pick<Event, "id" | "venueId" | "title">): Event {
   return {
     fingerprint: partial.id,

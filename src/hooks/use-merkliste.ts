@@ -12,8 +12,8 @@ import {
   createEmptyMerkliste,
   parseMerklisteDocument,
   type MerklisteDocument,
-} from "@/lib/merkliste-document";
-import { isValidListId } from "@/lib/merkliste-id";
+} from "@/packages/merkliste/document";
+import { isValidListId } from "@/packages/merkliste/list-id";
 import {
   ensureCredentialsForListId,
   getOrCreateMerklisteCredentials,
@@ -23,29 +23,29 @@ import {
   withShareCode,
   writeMerklisteCredentials,
   type MerklisteCredentials,
-} from "@/lib/merkliste-credentials";
+} from "@/packages/merkliste/credentials";
 import {
   formatHandle,
   type MerklisteHandle,
-} from "@/lib/merkliste-handle";
-import { markOnboardingCompleted, parseDeviceRestoreParams } from "@/lib/onboarding";
-import { shareCodeFromPayload } from "@/lib/merkliste-share-code";
+} from "@/packages/merkliste/handle";
+import { markOnboardingCompleted, parseDeviceRestoreParams } from "@/packages/merkliste/onboarding";
+import { shareCodeFromPayload } from "@/packages/merkliste/share-code";
 import {
   listSharePath,
   listSharePathFromHandle,
   readMerklisteLocal,
   writeMerklisteLocal,
-} from "@/lib/interest-storage";
+} from "@/packages/merkliste/interest-storage";
 import {
   merklisteContentDiverged,
   resolveMerklisteSync,
   stampLiveMerklisteAfterPush,
-} from "@/lib/merkliste-sync";
+} from "@/packages/merkliste/sync";
 import {
   labelForIncomingMerkliste,
   parseListeQueryParam,
-} from "@/lib/merkliste-switch";
-import { WRITE_TOKEN_HEADER } from "@/lib/merkliste-write-token";
+} from "@/packages/merkliste/switch";
+import { WRITE_TOKEN_HEADER } from "@/packages/merkliste/write-token";
 import {
   clearInterestDecisions,
   decideInterest,
@@ -53,8 +53,7 @@ import {
   toggleSavedInterest,
   type InterestDecision,
   type InterestMap,
-} from "@/packages/events";
-
+} from "@/packages/events/finder";
 const PLACEHOLDER_ID = "00000000000000000000000000000000";
 const EMPTY_DOC: MerklisteDocument = Object.freeze(
   createEmptyMerkliste(PLACEHOLDER_ID),

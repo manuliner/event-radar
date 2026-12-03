@@ -1,4 +1,4 @@
-import { SCAN_FETCH_TIMEOUT_MS } from "@/packages/venues";
+import { SCAN_FETCH_TIMEOUT_MS } from "./timing";
 import { fetchText } from "./fetch-text";
 
 export async function fetchHtml(

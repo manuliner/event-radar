@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { formatHandle } from "@/lib/merkliste-handle";
-import { isValidInviteId } from "@/lib/merkliste-invite";
-import { readMerklisteInvite } from "@/lib/merkliste-invite-store";
+import { formatHandle } from "@/packages/merkliste/handle";
+import { isValidInviteId } from "@/packages/merkliste/invite";
+import { readMerklisteInvite } from "@/packages/merkliste/invite-store";
 
 type RouteContext = {
   params: Promise<{ id: string }>;

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { beginForceScan } from "@/lib/force-scan-guard";
+import { beginForceScan } from "@/packages/scan";
 import { getFeed } from "@/lib/store";
 
 /**

@@ -1,15 +1,14 @@
-import {
-  FEED_WINDOW_DAYS,
-  isBeyondFeedHorizon,
-  isPast,
-  mergeListings,
-  stampEventsTags,
-  type Event,
-  type Listing,
-  type ScanSnapshot,
-  type VenueScanStatus,
+import type {
+  Event,
+  Listing,
+  ScanSnapshot,
+  VenueScanStatus,
 } from "@/packages/events";
-import { SCAN_VENUE_BUDGET_MS, type VenueId } from "@/packages/venues";
+import { FEED_WINDOW_DAYS, isBeyondFeedHorizon, isPast } from "@/packages/events/dates";
+import { stampEventsTags } from "@/packages/events/tags";
+import { mergeListings } from "@/packages/events/merge";
+import type { VenueId } from "@/packages/venues";
+import { SCAN_VENUE_BUDGET_MS } from "./timing";
 
 function isUpcoming(item: Listing | Event, stamped: Date): boolean {
   return !isPast(item.startsAt, stamped);

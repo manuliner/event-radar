@@ -1,11 +1,16 @@
 "use client";
 
 import {
+
   TAGS,
+
   toggleTagFilter,
+
   type TagFilter,
+
   type TagId,
-} from "@/packages/events";
+
+} from "@/packages/events/tags";
 import { cn } from "@/lib/utils";
 
 type TagFilterProps = {

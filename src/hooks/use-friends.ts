@@ -10,18 +10,9 @@ import {
   removeFriend,
   upsertFriend,
   writeFriendBook,
-} from "@/lib/friend-storage";
-import {
-  parseMerklisteDocument,
-  type MerklisteDocument,
-} from "@/lib/merkliste-document";
-import { WRITE_TOKEN_HEADER } from "@/lib/merkliste-write-token";
-import {
-  savedFingerprintSet,
-  type FriendRef,
-  type InterestMap,
-} from "@/packages/events";
-
+} from "@/packages/merkliste/friend-book";
+import { WRITE_TOKEN_HEADER } from "@/packages/merkliste/write-token";
+import type { FriendRef } from "@/packages/events/matches";
 const EMPTY: FriendRef[] = [];
 
 let memoryFriends: FriendRef[] = EMPTY;
@@ -60,9 +51,9 @@ export type FriendLoadState =
   | { status: "ready"; savedIds: Set<string> }
   | { status: "error"; message: string };
 
-async function fetchFriendMerkliste(
+async function fetchFriendSavedIds(
   listId: string,
-): Promise<MerklisteDocument | null> {
+): Promise<Set<string> | null> {
   try {
     const response = await fetch(`/api/lists/${listId}`, {
       method: "GET",
@@ -70,7 +61,13 @@ async function fetchFriendMerkliste(
       cache: "no-store",
     });
     if (!response.ok) return null;
-    return parseMerklisteDocument(await response.json());
+    const payload = (await response.json()) as { savedIds?: unknown };
+    if (!Array.isArray(payload.savedIds)) return null;
+    return new Set(
+      payload.savedIds.filter(
+        (id): id is string => typeof id === "string" && id.length > 0,
+      ),
+    );
   } catch {
     return null;
   }
@@ -349,8 +346,8 @@ export function useFriends() {
     );
     const entries = await Promise.all(
       current.map(async (friend) => {
-        const doc = await fetchFriendMerkliste(friend.listId);
-        if (!doc) {
+        const savedIds = await fetchFriendSavedIds(friend.listId);
+        if (!savedIds) {
           return [
             friend.listId,
             {
@@ -359,12 +356,11 @@ export function useFriends() {
             },
           ] as const;
         }
-        const interests: InterestMap = doc.interests;
         return [
           friend.listId,
           {
             status: "ready" as const,
-            savedIds: savedFingerprintSet(interests),
+            savedIds,
           },
         ] as const;
       }),

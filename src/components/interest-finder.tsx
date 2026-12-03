@@ -16,16 +16,16 @@ import {
   Ticket,
   X,
 } from "lucide-react";
+import type { Event } from "@/packages/events";
+import { formatEventWhen } from "@/packages/events/dates";
+import { eventKindLabel } from "@/packages/events/tags";
 import {
-  eventKindLabel,
-  formatEventWhen,
   saveCountLabel,
   saveCountMark,
   swipeDeckEmptyMessage,
-  type Event,
   type InterestDecision,
   type SaveCountMap,
-} from "@/packages/events";
+} from "@/packages/events/finder";
 import { VENUE_BY_ID } from "@/packages/venues";
 import { cn } from "@/lib/utils";
 

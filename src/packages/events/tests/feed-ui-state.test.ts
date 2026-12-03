@@ -4,8 +4,7 @@ import {
   feedErrorMessage,
   feedLoadingMessage,
   resolveFeedUiState,
-} from "@/packages/events";
-
+} from "@/packages/events/feed";
 describe("resolveFeedUiState", () => {
   it("is loading while the first Feed fetch runs", () => {
     expect(

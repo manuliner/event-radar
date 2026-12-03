@@ -2,12 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import {
-  dayIndexAtFraction,
-  labelVisibleDayIndexes,
-  type FeedDayMarker,
-} from "@/packages/events";
-
+import { dayIndexAtFraction, labelVisibleDayIndexes, type FeedDayMarker } from "@/packages/events/feed";
 export function feedDayElementId(dayKey: string): string {
   return `feed-day-${dayKey}`;
 }

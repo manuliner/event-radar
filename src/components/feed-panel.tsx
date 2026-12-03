@@ -15,41 +15,39 @@ import { VenueFilterControl } from "@/components/venue-filter";
 import { VenueSuggestionPanel } from "@/components/venue-suggestion-panel";
 import { useFriends } from "@/hooks/use-friends";
 import { useMerkliste } from "@/hooks/use-merkliste";
-import { isValidInviteId } from "@/lib/merkliste-invite";
+import { isValidInviteId } from "@/packages/merkliste/invite";
 import {
   hasCompletedOnboarding,
   markOnboardingCompleted,
   shouldShowOnboarding,
   type OnboardingEntry,
-} from "@/lib/onboarding";
+} from "@/packages/merkliste/onboarding";
+import type { Event } from "@/packages/events";
+import { FEED_WINDOW_DAYS, FEED_WINDOW_STEP_DAYS, throughDaysToCover } from "@/packages/events/dates";
+import { filterEventsByTag, type TagFilter } from "@/packages/events/tags";
+import {
+  dateFilterNeedsFullHorizon,
+  feedEmptyMessage,
+  filterEventsByDate,
+  filterEventsByVenue,
+  filterOutPastEvents,
+  resolveDateFilterRange,
+  type DateFilter,
+  type VenueFilter,
+} from "@/packages/events/feed";
 import {
   adjustSaveCount,
   countInterestDecisions,
-  dateFilterNeedsFullHorizon,
-  FEED_WINDOW_DAYS,
-  FEED_WINDOW_STEP_DAYS,
-  feedEmptyMessage,
-  filterEventsByDate,
-  filterEventsByTag,
-  filterEventsByVenue,
   filterNewSwipeCandidates,
   filterOutDismissedEvents,
-  filterOutPastEvents,
   filterSavedEvents,
   filterSwipeCandidates,
-  findMatches,
   getInterestDecision,
-  resolveDateFilterRange,
   savedFeedEmptyMessage,
-  throughDaysToCover,
-  type DateFilter,
-  type Event,
   type InterestDecision,
   type SaveCountMap,
-  type TagFilter,
-  type VenueFilter,
-} from "@/packages/events";
-
+} from "@/packages/events/finder";
+import { findMatches } from "@/packages/events/matches";
 const EMPTY_SAVE_COUNTS: SaveCountMap = Object.freeze({});
 
 function LaterEventsControl({

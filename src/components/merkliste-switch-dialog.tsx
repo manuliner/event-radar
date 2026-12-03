@@ -10,7 +10,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { merklisteSwitchPrompt } from "@/lib/merkliste-switch";
+import { merklisteSwitchPrompt } from "@/packages/merkliste/switch";
 
 type MerklisteSwitchDialogProps = {
   open: boolean;

@@ -9,8 +9,7 @@ import {
   isPast,
   parseFlexibleDateTime,
   toBerlinWallClock,
-} from "@/packages/events";
-
+} from "@/packages/events/dates";
 describe("parseFlexibleDateTime", () => {
   it("parses German dotted dates with time", () => {
     expect(parseFlexibleDateTime("Di, 01.12.26, 20:00 Uhr")).toBe(

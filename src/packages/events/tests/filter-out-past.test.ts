@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { filterOutPastEvents, type Event } from "@/packages/events";
-
+import type { Event } from "@/packages/events";
+import { filterOutPastEvents } from "@/packages/events/feed";
 function event(partial: Pick<Event, "id" | "startsAt">): Event {
   return {
     fingerprint: partial.id,

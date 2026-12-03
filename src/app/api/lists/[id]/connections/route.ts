@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import { listFriendConnections } from "@/lib/merkliste-invite-store";
-import { isValidListId } from "@/lib/merkliste-id";
-import { readWriteTokenHeader } from "@/lib/merkliste-write-token";
+import { listFriendConnections } from "@/packages/merkliste/invite-store";
+import { isValidListId } from "@/packages/merkliste/list-id";
+import { readWriteTokenHeader } from "@/packages/merkliste/write-token";
 
 type RouteContext = {
   params: Promise<{ id: string }>;

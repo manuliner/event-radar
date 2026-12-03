@@ -59,9 +59,11 @@ npm run lint:boundaries
 
 Deep modules unter `src/packages/`:
 
-- **venues** — fester Katalog (Venues + Aggregatoren) + Ort-Aliase + Scan-TTL
-- **events** — Listings/Events, Berlin-Zeit, Merge/Dedupe/Enrichment, Feed-Filter
-- **scrape** — HTML/JSON-Fetch + Venue-/Aggregator-Parser (Fixture-Tests)
-- **scan** — periodischer Server-Scan, Feed-Snapshot in Postgres/PGlite
+- **venues** — fester Katalog (Venues + Aggregatoren) + Ort-Aliase
+- **events** — Listings/Events, Berlin-Zeit, Merge/Dedupe, Tags, Feed-Filter, Finder, Matches (eigene Entry-Points)
+- **scrape** — HTML/JSON-Fetch + Venue-/Aggregator-Parser; `scrapeVenue` ist der einzige Venue-Dispatch
+- **scan** — periodischer Server-Scan, TTL/Budget, Feed-Snapshot in Postgres/PGlite
+- **db** — SQL (Postgres oder PGlite)
+- **merkliste** — Merkliste, Write token, Friends, Einladungen, Venue-Inbox
 
 Instagram wird in v1 nicht gescannt. Spec und Tickets: `.scratch/event-radar/`.

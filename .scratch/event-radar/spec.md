@@ -1,8 +1,10 @@
 # Event Radar — Spec
 
-**Status:** ready-for-agent
+**Status:** historical (v1 Scan/Feed)
 
-Synthesized from grilling (Rounds 1–3) and ADRs `0001`–`0006`. Supersedes earlier draft tickets under `.scratch/event-radar/issues/` until `/to-tickets` rewrites them.
+Synthesized from grilling (Rounds 1–3) and ADRs `0001`–`0006`. The running product also includes Aggregators, Tags, Merkliste, Friends, Handles, and Einladungen — those live in ADRs `0008`–`0015` and `GLOSSARY.md`. Do not implement against this spec when it contradicts a later ADR.
+
+Supersedes earlier draft tickets under `.scratch/event-radar/issues/` until `/to-tickets` rewrites them.
 
 ## Problem Statement
 
@@ -42,7 +44,7 @@ Wer in Karlsruhe ausgehen will, muss viele Venue-Websites einzeln checken. Progr
 ## Implementation Decisions
 
 - Next.js App Router + TypeScript + Tailwind + shadcn/ui for the browser surface; German copy throughout the UI.
-- Domain split into deep modules: **venues** (fixed catalog + TTL constant), **events** (Listing/Event types, date helpers, merge/dedupe), **scrape** (fetch HTML + per-Venue parsers), **scan** (orchestrate Scan, cache, expose Feed snapshot). App routes import only package entry points.
+- Domain split into deep modules: **venues** (fixed catalog), **events** (Listing/Event types, date helpers, merge/dedupe), **scrape** (fetch HTML + per-Venue parsers), **scan** (orchestrate Scan, TTL, expose Feed snapshot). App routes import only package entry points.
 - Start catalog (ADR-0006): Kulturküche, P8, Electric Eel Cafe, ROTAG Garten, KOHI, Alte Hackerei, ZKM, TOLLHAUS, SUBSTAGE — each with one known Source page.
 - One parser adapter per Venue (ADR on per-venue parsers): shared interface roughly `(html) => Listing[]`, selected by Venue id. No user-supplied URLs.
 - Deduplication (ADR-0003): Fingerprint from Venue + calendar day + normalised title; secondary merge for strongly similar titles **same Venue + same day**. Never merge across Venues.
@@ -82,6 +84,6 @@ Prior art already in repo: Vitest under package `tests/`, fixture folder under s
 
 ## Further Notes
 
-- Glossary: root `GLOSSARY.md`. ADRs: `docs/adr/0001`–`0014` (note: earlier exploratory ADR filenames may overlap numerically — grilled decisions above are authoritative).
+- Glossary: root `GLOSSARY.md`. ADRs: `docs/adr/0001`–`0015` (note: earlier exploratory ADR filenames may overlap numerically — grilled decisions above are authoritative).
 - Existing exploratory code/packages may be kept or reshaped during implementation as long as behaviour matches this spec and deep-module boundaries hold.
 - Tickets published under `.scratch/event-radar/issues/01`–`06` (tracer bullets). Frontier to start: **01**; after that **02** and **05** in parallel; then **03**/**04**; finish with **06**.
