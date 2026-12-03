@@ -3,6 +3,7 @@ import {
   assignTags,
   eventKindLabel,
   filterEventsByTag,
+  toggleTagFilter,
   type Event,
   type TagId,
 } from "@/packages/events";
@@ -156,14 +157,41 @@ describe("filterEventsByTag", () => {
   });
 
   it("keeps Events that include the selected Tag", () => {
-    expect(filterEventsByTag(feed, "konzert").map((e) => e.id)).toEqual([
+    expect(filterEventsByTag(feed, ["konzert"]).map((e) => e.id)).toEqual([
       "a",
       "c",
     ]);
   });
 
+  it("keeps Events that include any of several Tags", () => {
+    expect(
+      filterEventsByTag(feed, ["konzert", "talk"]).map((e) => e.id),
+    ).toEqual(["a", "b", "c"]);
+  });
+
   it("returns an empty list when no Event has the Tag", () => {
-    expect(filterEventsByTag(feed, "party")).toEqual([]);
+    expect(filterEventsByTag(feed, ["party"])).toEqual([]);
+  });
+});
+
+describe("toggleTagFilter", () => {
+  it("selects a Tag from alle", () => {
+    expect(toggleTagFilter("alle", "party")).toEqual(["party"]);
+  });
+
+  it("adds a second Tag", () => {
+    expect(toggleTagFilter(["party"], "konzert")).toEqual([
+      "party",
+      "konzert",
+    ]);
+  });
+
+  it("removes a Tag and collapses to alle when empty", () => {
+    expect(toggleTagFilter(["party"], "party")).toBe("alle");
+  });
+
+  it("resets to alle when Alle is pressed", () => {
+    expect(toggleTagFilter(["party", "talk"], "alle")).toBe("alle");
   });
 });
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useRef, useState } from "react";
+import { DateFilterControl } from "@/components/date-filter";
 import { FeedList } from "@/components/feed-list";
 import { FeedModeSwitch, type FeedMode } from "@/components/feed-mode-switch";
 import { GemeinsamPanel } from "@/components/gemeinsam-panel";
@@ -15,13 +16,16 @@ import { useMerkliste } from "@/hooks/use-merkliste";
 import {
   countInterestDecisions,
   feedEmptyMessage,
+  filterEventsByDate,
   filterEventsByTag,
   filterEventsByVenue,
   filterNewSwipeCandidates,
+  filterOutPastEvents,
   filterSavedEvents,
   filterSwipeCandidates,
   findMatches,
   savedFeedEmptyMessage,
+  type DateFilter,
   type Event,
   type TagFilter,
   type VenueFilter,
@@ -35,6 +39,7 @@ function FeedPanelInner({ events }: FeedPanelProps) {
   const [mode, setMode] = useState<FeedMode>("raw");
   const [venueFilter, setVenueFilter] = useState<VenueFilter>("alle");
   const [tagFilter, setTagFilter] = useState<TagFilter>("alle");
+  const [dateFilter, setDateFilter] = useState<DateFilter>({ kind: "alle" });
   const {
     interests,
     knownEventIds,
@@ -59,16 +64,14 @@ function FeedPanelInner({ events }: FeedPanelProps) {
   const counts = countInterestDecisions(interests);
   const panelRef = useRef<HTMLDivElement>(null);
 
-  const venueFiltered = filterEventsByVenue(events, venueFilter);
-  const filtered = filterEventsByTag(venueFiltered, tagFilter);
+  const upcoming = filterOutPastEvents(events);
+  const venueFiltered = filterEventsByVenue(upcoming, venueFilter);
+  const tagFiltered = filterEventsByTag(venueFiltered, tagFilter);
+  const filtered = filterEventsByDate(tagFiltered, dateFilter);
   const savedEvents = filterSavedEvents(filtered, interests);
-  const swipePool = filterEventsByTag(
-    filterEventsByVenue(events, venueFilter),
-    tagFilter,
-  );
-  const swipeCandidates = filterSwipeCandidates(swipePool, interests);
+  const swipeCandidates = filterSwipeCandidates(filtered, interests);
   const newSwipeCandidates = filterNewSwipeCandidates(
-    swipePool,
+    filtered,
     interests,
     knownEventIds,
   );
@@ -146,6 +149,7 @@ function FeedPanelInner({ events }: FeedPanelProps) {
 
           <VenueFilterControl value={venueFilter} onChange={setVenueFilter} />
           <TagFilterControl value={tagFilter} onChange={setTagFilter} />
+          <DateFilterControl value={dateFilter} onChange={setDateFilter} />
 
           {mode === "finder" ? (
             <InterestFinder
@@ -158,7 +162,11 @@ function FeedPanelInner({ events }: FeedPanelProps) {
           ) : mode === "raw" ? (
             <FeedList
               events={filtered}
-              emptyMessage={feedEmptyMessage(venueFilter, tagFilter)}
+              emptyMessage={feedEmptyMessage(
+                venueFilter,
+                tagFilter,
+                dateFilter,
+              )}
               interests={interests}
               onToggleSaved={toggleSaved}
             />

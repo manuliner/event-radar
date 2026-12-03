@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { filterEventsByVenue, type Event } from "@/packages/events";
+import {
+  filterEventsByVenue,
+  toggleVenueFilter,
+  type Event,
+} from "@/packages/events";
 
 function event(partial: Pick<Event, "id" | "venueId" | "title">): Event {
   return {
@@ -30,13 +34,37 @@ describe("filterEventsByVenue", () => {
   });
 
   it("narrows the Feed to one Venue", () => {
-    expect(filterEventsByVenue(feed, "p8").map((e) => e.id)).toEqual([
+    expect(filterEventsByVenue(feed, ["p8"]).map((e) => e.id)).toEqual([
       "p8-a",
       "p8-c",
     ]);
   });
 
+  it("keeps Events at any of several Venues", () => {
+    expect(
+      filterEventsByVenue(feed, ["p8", "zkm"]).map((e) => e.id),
+    ).toEqual(["p8-a", "p8-c", "zkm-d"]);
+  });
+
   it("returns an empty list when the Venue has no Events", () => {
-    expect(filterEventsByVenue(feed, "rotag")).toEqual([]);
+    expect(filterEventsByVenue(feed, ["rotag"])).toEqual([]);
+  });
+});
+
+describe("toggleVenueFilter", () => {
+  it("selects a Venue from alle", () => {
+    expect(toggleVenueFilter("alle", "p8")).toEqual(["p8"]);
+  });
+
+  it("adds a second Venue", () => {
+    expect(toggleVenueFilter(["p8"], "kohi")).toEqual(["p8", "kohi"]);
+  });
+
+  it("removes a Venue and collapses to alle when empty", () => {
+    expect(toggleVenueFilter(["p8"], "p8")).toBe("alle");
+  });
+
+  it("resets to alle when Alle is pressed", () => {
+    expect(toggleVenueFilter(["p8", "kohi"], "alle")).toBe("alle");
   });
 });

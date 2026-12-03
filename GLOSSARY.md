@@ -25,7 +25,7 @@ Die stabile Identität eines **Events**, abgeleitet aus **Venue**, Kalendertag u
 _Avoid_: Hash, Id allein
 
 **Feed**:
-Die chronologische, nach Kalendertag gruppierbare Liste kommender **Events** (heute und Zukunft), filterbar nach **Venue** und **Tag** (Art). Zeigt pro Event mindestens Zeitpunkt, Titel, Venue und Link zur **Source page**.
+Die chronologische, nach Kalendertag gruppierbare Liste kommender **Events** (heute und Zukunft; bereits begonnene Termine mit bekannter Uhrzeit entfallen), filterbar nach **Venue**(s), **Tag**(s) (Art) und Datum (Presets / Von–Bis). Zeigt pro Event mindestens Zeitpunkt, Titel, Venue und Link zur **Source page**.
 _Avoid_: Timeline, Dashboard, Kalender (kein Monats-Kalender in v1)
 
 **Tag**:

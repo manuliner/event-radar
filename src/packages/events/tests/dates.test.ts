@@ -30,21 +30,34 @@ describe("toBerlinWallClock", () => {
   });
 });
 
-describe("isPast (Europe/Berlin start of today)", () => {
+describe("isPast (Europe/Berlin wall clock)", () => {
   // 10:00 Berlin on 2026-12-01
   const now = new Date("2026-12-01T09:00:00.000Z");
 
-  it("keeps a UTC instant that falls on today in Berlin", () => {
-    // 23:30 UTC Nov 30 → 00:30 Berlin Dec 1
-    expect(isPast("2026-11-30T23:30:00.000Z", now)).toBe(false);
+  it("keeps a UTC instant later today in Berlin", () => {
+    // 18:00 UTC → 19:00 CET on Dec 1
+    expect(isPast("2026-12-01T18:00:00.000Z", now)).toBe(false);
+  });
+
+  it("drops a UTC instant earlier today in Berlin", () => {
+    // 08:00 UTC → 09:00 CET on Dec 1, before 10:00 Berlin
+    expect(isPast("2026-12-01T08:00:00.000Z", now)).toBe(true);
   });
 
   it("drops a naive wall-clock time from yesterday in Berlin", () => {
     expect(isPast("2026-11-30T22:00:00", now)).toBe(true);
   });
 
-  it("keeps a naive wall-clock time from today in Berlin", () => {
-    expect(isPast("2026-12-01T00:30:00", now)).toBe(false);
+  it("keeps a midnight (unknown time) Event for the whole Berlin day", () => {
+    expect(isPast("2026-12-01T00:00:00", now)).toBe(false);
+  });
+
+  it("keeps a later wall-clock time from today in Berlin", () => {
+    expect(isPast("2026-12-01T20:00:00", now)).toBe(false);
+  });
+
+  it("drops an Event whose start time has already passed today", () => {
+    expect(isPast("2026-12-01T09:30:00", now)).toBe(true);
   });
 });
 

@@ -1,6 +1,11 @@
 "use client";
 
-import { TAGS, type TagFilter } from "@/packages/events";
+import {
+  TAGS,
+  toggleTagFilter,
+  type TagFilter,
+  type TagId,
+} from "@/packages/events";
 import { cn } from "@/lib/utils";
 
 type TagFilterProps = {
@@ -8,10 +13,15 @@ type TagFilterProps = {
   onChange: (next: TagFilter) => void;
 };
 
-const OPTIONS: Array<{ id: TagFilter; label: string }> = [
+const OPTIONS: Array<{ id: TagId | "alle"; label: string }> = [
   { id: "alle", label: "Alle" },
   ...TAGS.map((tag) => ({ id: tag.id, label: tag.label })),
 ];
+
+function isSelected(value: TagFilter, id: TagId | "alle"): boolean {
+  if (id === "alle") return value === "alle";
+  return value !== "alle" && value.includes(id);
+}
 
 export function TagFilterControl({ value, onChange }: TagFilterProps) {
   return (
@@ -21,13 +31,13 @@ export function TagFilterControl({ value, onChange }: TagFilterProps) {
       </p>
       <div className="flex flex-wrap gap-2">
         {OPTIONS.map((option) => {
-          const selected = value === option.id;
+          const selected = isSelected(value, option.id);
           return (
             <button
               key={option.id}
               type="button"
               aria-pressed={selected}
-              onClick={() => onChange(option.id)}
+              onClick={() => onChange(toggleTagFilter(value, option.id))}
               className={cn(
                 "inline-flex min-h-9 items-center border px-3 py-1.5 text-sm transition-colors",
                 selected
