@@ -37,7 +37,6 @@ import {
 import { resolveMerklisteSync } from "@/lib/merkliste-sync";
 import {
   labelForIncomingMerkliste,
-  merklisteSwitchPrompt,
   parseListeQueryParam,
 } from "@/lib/merkliste-switch";
 import { WRITE_TOKEN_HEADER } from "@/lib/merkliste-write-token";
@@ -170,8 +169,10 @@ async function fetchMerkliste(id: string): Promise<MerklisteDocument | null> {
   return loaded.document;
 }
 
-/** Survives React Strict Mode remount so the switch confirm fires once. */
+/** Survives React Strict Mode remount so the switch prompt resolves once. */
 let listeSwitchDecision: { key: string; adopt: boolean } | null = null;
+type SwitchPromptState = { key: string; label: string | null };
+type SwitchPromptResolver = (adopt: boolean) => void;
 
 async function pushMerkliste(
   document: MerklisteDocument,
@@ -233,15 +234,38 @@ export function useMerkliste() {
   const [syncState, setSyncState] = useState<
     "idle" | "syncing" | "ready" | "error"
   >("idle");
+  const [switchPrompt, setSwitchPrompt] = useState<SwitchPromptState | null>(
+    null,
+  );
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
   const pushTimer = useRef<number | null>(null);
   const seededBaseline = useRef(false);
   const hydratedRef = useRef(false);
+  const switchResolverRef = useRef<SwitchPromptResolver | null>(null);
+
+  const resolveSwitchPrompt = useCallback((adopt: boolean) => {
+    const resolver = switchResolverRef.current;
+    switchResolverRef.current = null;
+    setSwitchPrompt(null);
+    resolver?.(adopt);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
+
+    async function askSwitch(label: string | null, key: string) {
+      if (listeSwitchDecision?.key === key) {
+        return listeSwitchDecision.adopt;
+      }
+      const adopt = await new Promise<boolean>((resolve) => {
+        switchResolverRef.current = resolve;
+        setSwitchPrompt({ key, label });
+      });
+      listeSwitchDecision = { key, adopt };
+      return adopt;
+    }
 
     async function hydrate() {
       const stored = readMerklisteLocal();
@@ -268,13 +292,8 @@ export function useMerkliste() {
           shareCode: incoming?.shareCode ?? null,
         });
         const key = `${existing.listId}->${targetListId}`;
-        let adopt: boolean;
-        if (listeSwitchDecision?.key === key) {
-          adopt = listeSwitchDecision.adopt;
-        } else {
-          adopt = window.confirm(merklisteSwitchPrompt(label));
-          listeSwitchDecision = { key, adopt };
-        }
+        const adopt = await askSwitch(label, key);
+        if (cancelled) return;
         if (adopt) {
           memoryHandle = null;
           credentials = ensureCredentialsForListId(targetListId);
@@ -636,6 +655,8 @@ export function useMerkliste() {
     credentials,
     syncState,
     hydrated,
+    switchPrompt,
+    resolveSwitchPrompt,
     decide,
     toggleSaved,
     reset,

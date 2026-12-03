@@ -7,6 +7,7 @@ import { FeedList } from "@/components/feed-list";
 import { FeedModeSwitch, type FeedMode } from "@/components/feed-mode-switch";
 import { GemeinsamPanel } from "@/components/gemeinsam-panel";
 import { InterestFinder } from "@/components/interest-finder";
+import { MerklisteSwitchDialog } from "@/components/merkliste-switch-dialog";
 import { NewEventsHint } from "@/components/new-events-hint";
 import { TagFilterControl } from "@/components/tag-filter";
 import { VenueFilterControl } from "@/components/venue-filter";
@@ -63,6 +64,8 @@ function FeedPanelInner({
     credentials,
     syncState,
     hydrated: merklisteHydrated,
+    switchPrompt,
+    resolveSwitchPrompt,
     decide,
     toggleSaved,
     reset,
@@ -77,15 +80,18 @@ function FeedPanelInner({
   const {
     friends,
     loads,
+    hydrateForList,
     addFriendFromInput,
     deleteFriend,
     refreshFriends,
-    mergeConnections,
+    syncFriends,
+    persistFriends,
     acceptInvite,
   } = useFriends();
   const counts = countInterestDecisions(interests);
   const panelRef = useRef<HTMLDivElement>(null);
   const inviteHandled = useRef<string | null>(null);
+  const friendsSyncedFor = useRef<string | null>(null);
 
   const upcoming = filterOutPastEvents(events);
   const venueFiltered = filterEventsByVenue(upcoming, venueFilter);
@@ -146,6 +152,35 @@ function FeedPanelInner({
   }, [mode]);
 
   useEffect(() => {
+    if (!merklisteHydrated || !credentials) {
+      hydrateForList(null);
+      return;
+    }
+    hydrateForList(credentials.listId);
+  }, [merklisteHydrated, credentials, hydrateForList]);
+
+  useEffect(() => {
+    if (!merklisteHydrated || !credentials || syncState === "syncing") return;
+    if (friendsSyncedFor.current === credentials.listId) return;
+    friendsSyncedFor.current = credentials.listId;
+    let cancelled = false;
+    void (async () => {
+      await syncFriends(credentials.listId, credentials.writeToken);
+      if (cancelled) return;
+      await refreshFriends();
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    merklisteHydrated,
+    credentials,
+    syncState,
+    syncFriends,
+    refreshFriends,
+  ]);
+
+  useEffect(() => {
     if (!merklisteHydrated || !credentials || syncState === "syncing") return;
     const inviteId = searchParams.get("zusammen");
     if (!inviteId || !isValidInviteId(inviteId)) return;
@@ -170,7 +205,7 @@ function FeedPanelInner({
       });
       if (friend) {
         setMode("gemeinsam");
-        await mergeConnections(credentials.listId, credentials.writeToken);
+        await syncFriends(credentials.listId, credentials.writeToken);
         await refreshFriends();
       }
     })();
@@ -185,7 +220,7 @@ function FeedPanelInner({
     searchParams,
     ensureProfile,
     acceptInvite,
-    mergeConnections,
+    syncFriends,
     refreshFriends,
     router,
     pathname,
@@ -193,8 +228,29 @@ function FeedPanelInner({
 
   const onMergeConnections = useCallback(async () => {
     if (!credentials) return;
-    await mergeConnections(credentials.listId, credentials.writeToken);
-  }, [credentials, mergeConnections]);
+    await syncFriends(credentials.listId, credentials.writeToken);
+  }, [credentials, syncFriends]);
+
+  const onAddFriendFromInput = useCallback(
+    async (name: string, codeOrHandle: string) => {
+      const error = await addFriendFromInput(name, codeOrHandle);
+      if (!error && credentials) {
+        await persistFriends(credentials.listId, credentials.writeToken);
+      }
+      return error;
+    },
+    [addFriendFromInput, credentials, persistFriends],
+  );
+
+  const onRemoveFriend = useCallback(
+    (listId: string) => {
+      deleteFriend(listId);
+      if (credentials) {
+        void persistFriends(credentials.listId, credentials.writeToken);
+      }
+    },
+    [credentials, deleteFriend, persistFriends],
+  );
 
   function openFinderAndAck() {
     acknowledgeFeed(feedIds);
@@ -239,6 +295,12 @@ function FeedPanelInner({
 
   return (
     <div ref={panelRef}>
+      <MerklisteSwitchDialog
+        open={Boolean(switchPrompt)}
+        label={switchPrompt?.label ?? null}
+        onChoose={resolveSwitchPrompt}
+      />
+
       <FeedModeSwitch
         value={mode}
         onChange={(next) => {
@@ -263,8 +325,8 @@ function FeedPanelInner({
           friends={friends}
           loads={loads}
           saveCounts={saveCounts}
-          onAddFriendFromInput={addFriendFromInput}
-          onRemoveFriend={deleteFriend}
+          onAddFriendFromInput={onAddFriendFromInput}
+          onRemoveFriend={onRemoveFriend}
           onRefreshFriends={refreshFriends}
           onMergeConnections={onMergeConnections}
           onCreateInvite={createInvite}
