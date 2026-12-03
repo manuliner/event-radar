@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  clearInterestDecision,
   clearInterestDecisions,
   countInterestDecisions,
   decideInterest,
@@ -12,6 +13,7 @@ import {
   normalizeKnownEventIds,
   savedFeedEmptyMessage,
   swipeDeckEmptyMessage,
+  toggleSavedInterest,
   type Event,
   type InterestMap,
 } from "@/packages/events";
@@ -59,6 +61,23 @@ describe("interest decisions", () => {
     expect(before).toEqual({ a: "saved" });
   });
 
+  it("clears a single decision without touching others", () => {
+    const before: InterestMap = { a: "saved", b: "dismissed" };
+    expect(clearInterestDecision(before, "a")).toEqual({ b: "dismissed" });
+    expect(clearInterestDecision(before, "missing")).toBe(before);
+    expect(before).toEqual({ a: "saved", b: "dismissed" });
+  });
+
+  it("toggles Herz save from Alle: save, then clear (not dismiss)", () => {
+    const empty: InterestMap = {};
+    const saved = toggleSavedInterest(empty, "a");
+    expect(saved).toEqual({ a: "saved" });
+    expect(toggleSavedInterest(saved, "a")).toEqual({});
+    expect(toggleSavedInterest({ a: "dismissed" }, "a")).toEqual({
+      a: "saved",
+    });
+  });
+
   it("counts saved and dismissed decisions", () => {
     expect(
       countInterestDecisions({
@@ -74,7 +93,7 @@ describe("interest decisions", () => {
   });
 
   it("explains empty gemerkte Feed before and after decisions", () => {
-    expect(savedFeedEmptyMessage(false)).toMatch(/Finder/);
+    expect(savedFeedEmptyMessage(false)).toMatch(/Alle/);
     expect(savedFeedEmptyMessage(true)).toMatch(/gemerkt/);
   });
 

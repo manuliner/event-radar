@@ -1,7 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, ExternalLink, MapPin, Ticket } from "lucide-react";
+import {
+  ChevronDown,
+  ExternalLink,
+  Heart,
+  MapPin,
+  Ticket,
+} from "lucide-react";
 import { DayScrollRail, feedDayElementId } from "@/components/day-scroll-rail";
 import {
   calendarDayKey,
@@ -9,7 +15,9 @@ import {
   feedDayMarkers,
   formatDayHeading,
   formatEventWhen,
+  getInterestDecision,
   type Event,
+  type InterestMap,
 } from "@/packages/events";
 import { VENUE_BY_ID } from "@/packages/venues";
 
@@ -18,6 +26,9 @@ type FeedListProps = {
   emptyMessage: string;
   /** Optional line under venue meta (e.g. Match Friend names). */
   subtitleFor?: (event: Event) => string | null;
+  /** When set with onToggleSaved, show Herz for Merkliste. */
+  interests?: InterestMap;
+  onToggleSaved?: (eventId: string) => void;
 };
 
 function EventPreviewImage({
@@ -66,6 +77,8 @@ type EventRowProps = {
   expanded: boolean;
   onToggle: () => void;
   subtitle: string | null;
+  saved: boolean;
+  onToggleSaved?: (eventId: string) => void;
 };
 
 function EventRow({
@@ -78,11 +91,14 @@ function EventRow({
   expanded,
   onToggle,
   subtitle,
+  saved,
+  onToggleSaved,
 }: EventRowProps) {
   const description = event.description?.trim() ?? "";
   const hasDescription = description.length > 0;
   const descriptionId = `event-desc-${event.id}`;
   const kindLabel = eventKindLabel(event);
+  const showHeart = Boolean(onToggleSaved);
 
   return (
     <li>
@@ -126,17 +142,40 @@ function EventRow({
         </div>
 
         <div className="min-w-0">
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <time
-              dateTime={event.startsAt}
-              className="font-mono text-sm tabular-nums text-[var(--signal)]"
-            >
-              {when.time || "ganztägig"}
-            </time>
-            {kindLabel ? (
-              <span className="text-xs tracking-[0.12em] text-[var(--ink-muted)] uppercase">
-                {kindLabel}
-              </span>
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
+              <time
+                dateTime={event.startsAt}
+                className="font-mono text-sm tabular-nums text-[var(--signal)]"
+              >
+                {when.time || "ganztägig"}
+              </time>
+              {kindLabel ? (
+                <span className="text-xs tracking-[0.12em] text-[var(--ink-muted)] uppercase">
+                  {kindLabel}
+                </span>
+              ) : null}
+            </div>
+            {showHeart ? (
+              <button
+                type="button"
+                aria-label={saved ? "Von Merkliste nehmen" : "Auf Merkliste"}
+                aria-pressed={saved}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggleSaved?.(event.id);
+                }}
+                className={`inline-flex size-9 shrink-0 items-center justify-center transition-colors outline-none sm:hidden ${
+                  saved
+                    ? "text-[var(--signal)]"
+                    : "text-[var(--ink-muted)] hover:text-[var(--signal)]"
+                }`}
+              >
+                <Heart
+                  className={`size-5 ${saved ? "fill-current" : ""}`}
+                  aria-hidden
+                />
+              </button>
             ) : null}
           </div>
 
@@ -214,16 +253,39 @@ function EventRow({
           </a>
         </div>
 
-        <a
-          href={event.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={(e) => e.stopPropagation()}
-          className="hidden items-start self-start text-sm font-medium text-[var(--signal)] underline-offset-4 transition-colors hover:text-[var(--ink)] hover:underline sm:inline-flex sm:items-center sm:gap-1.5"
-        >
-          Quelle
-          <ExternalLink className="size-3.5" aria-hidden />
-        </a>
+        <div className="hidden flex-col items-end gap-3 self-start sm:flex">
+          {showHeart ? (
+            <button
+              type="button"
+              aria-label={saved ? "Von Merkliste nehmen" : "Auf Merkliste"}
+              aria-pressed={saved}
+              onClick={(e) => {
+                e.stopPropagation();
+                onToggleSaved?.(event.id);
+              }}
+              className={`inline-flex size-10 items-center justify-center transition-colors outline-none ${
+                saved
+                  ? "text-[var(--signal)]"
+                  : "text-[var(--ink-muted)] hover:text-[var(--signal)]"
+              }`}
+            >
+              <Heart
+                className={`size-5 ${saved ? "fill-current" : ""}`}
+                aria-hidden
+              />
+            </button>
+          ) : null}
+          <a
+            href={event.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(e) => e.stopPropagation()}
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--signal)] underline-offset-4 transition-colors hover:text-[var(--ink)] hover:underline"
+          >
+            Quelle
+            <ExternalLink className="size-3.5" aria-hidden />
+          </a>
+        </div>
       </article>
     </li>
   );
@@ -233,6 +295,8 @@ export function FeedList({
   events,
   emptyMessage,
   subtitleFor,
+  interests,
+  onToggleSaved,
 }: FeedListProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [activeDayKey, setActiveDayKey] = useState<string | null>(null);
@@ -364,6 +428,12 @@ export function FeedList({
             venue={venue}
             expanded={expandedId === event.id}
             subtitle={subtitleFor?.(event) ?? null}
+            saved={
+              interests
+                ? getInterestDecision(interests, event.id) === "saved"
+                : false
+            }
+            onToggleSaved={onToggleSaved}
             onToggle={() =>
               setExpandedId((current) =>
                 current === event.id ? null : event.id,
