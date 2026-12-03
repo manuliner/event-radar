@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { formatHandle, parseHandle } from "@/lib/merkliste-handle";
-import { readMerklisteByHandle } from "@/lib/merkliste-store";
+import { formatHandle, parseHandle } from "@/packages/merkliste/handle";
+import { readMerklisteByHandle } from "@/packages/merkliste/store";
 
 /**
  * Lookup a Merkliste by Handle (`?q=Name%231234`).

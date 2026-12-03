@@ -7,25 +7,23 @@ import { MerklisteShare } from "@/components/merkliste-share";
 import {
   formatCredentialExport,
   type MerklisteCredentials,
-} from "@/lib/merkliste-credentials";
+} from "@/packages/merkliste/credentials";
 import {
   formatHandle,
   type MerklisteHandle,
-} from "@/lib/merkliste-handle";
+} from "@/packages/merkliste/handle";
 import type { FriendLoadState } from "@/hooks/use-friends";
+import type { Event } from "@/packages/events";
+import { filterOutPastEvents } from "@/packages/events/feed";
+import type { InterestMap, SaveCountMap } from "@/packages/events/finder";
 import {
   filterEventsBySavedIds,
-  filterOutPastEvents,
   findMatches,
   friendSavedEmptyMessage,
   matchesEmptyMessage,
-  type Event,
   type FriendRef,
-  type InterestMap,
   type MatchEvent,
-  type SaveCountMap,
-} from "@/packages/events";
-
+} from "@/packages/events/matches";
 type GemeinsamPanelProps = {
   events: Event[];
   interests: InterestMap;

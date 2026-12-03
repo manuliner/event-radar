@@ -1,12 +1,12 @@
 import * as cheerio from "cheerio";
+import type { Listing } from "@/packages/events";
 import {
   parseFlexibleDateTime,
   parseGermanDayMonthYear,
   parseTime,
   toBerlinWallClock,
   toIsoLocal,
-  type Listing,
-} from "@/packages/events";
+} from "@/packages/events/dates";
 import type { VenueId } from "@/packages/venues";
 
 function cleanText(value: string | undefined | null): string {

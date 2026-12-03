@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { teaserDescription } from "@/packages/events";
-
+import { teaserDescription } from "@/packages/events/feed";
 describe("teaserDescription", () => {
   it("returns short copy unchanged", () => {
     expect(teaserDescription("Kurz und knackig.")).toBe("Kurz und knackig.");

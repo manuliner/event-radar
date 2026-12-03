@@ -52,6 +52,14 @@ module.exports = {
       from: {},
       to: { circular: true },
     },
+    {
+      name: "packages-must-not-import-app",
+      comment:
+        "Packages may not import app, lib, components, or hooks — composition stays in src/lib and src/app.",
+      severity: "error",
+      from: { path: `^${R}/` },
+      to: { path: "^src/(app|lib|components|hooks)/" },
+    },
   ],
   options: {
     doNotFollow: { path: "node_modules" },

@@ -1,12 +1,11 @@
 import { describe, expect, it } from "vitest";
+import type { Event } from "@/packages/events";
 import {
   berlinNextWeekendRange,
   berlinWeekRange,
   dateFilterNeedsFullHorizon,
   filterEventsByDate,
-  type Event,
-} from "@/packages/events";
-
+} from "@/packages/events/feed";
 function event(
   partial: Pick<Event, "id" | "startsAt"> & { venueId?: Event["venueId"] },
 ): Event {

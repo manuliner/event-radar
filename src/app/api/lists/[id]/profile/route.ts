@@ -1,16 +1,16 @@
 import { NextResponse } from "next/server";
-import { formatHandle } from "@/lib/merkliste-handle";
-import { isValidListId } from "@/lib/merkliste-id";
+import { formatHandle } from "@/packages/merkliste/handle";
+import { isValidListId } from "@/packages/merkliste/list-id";
 import {
   ensureMerklisteProfile,
   markMerklisteOnboardingCompleted,
   updateMerklisteDisplayName,
-} from "@/lib/merkliste-store";
+} from "@/packages/merkliste/store";
 import {
   MERKLISTE_MAX_BODY_BYTES,
   readJsonBodyCapped,
-} from "@/lib/request-limits";
-import { readWriteTokenHeader } from "@/lib/merkliste-write-token";
+} from "@/packages/merkliste/request-limits";
+import { readWriteTokenHeader } from "@/packages/merkliste/write-token";
 
 type RouteContext = {
   params: Promise<{ id: string }>;

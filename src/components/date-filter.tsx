@@ -1,6 +1,6 @@
 "use client";
 
-import type { DateFilter } from "@/packages/events";
+import type { DateFilter } from "@/packages/events/feed";
 import { cn } from "@/lib/utils";
 
 type DateFilterProps = {

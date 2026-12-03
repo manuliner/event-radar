@@ -1,13 +1,12 @@
 import { describe, expect, it } from "vitest";
+import type { Event } from "@/packages/events";
 import {
   filterEventsBySavedIds,
   findMatches,
   friendSavedEmptyMessage,
   matchesEmptyMessage,
   savedFingerprintSet,
-  type Event,
-} from "@/packages/events";
-
+} from "@/packages/events/matches";
 function event(id: string, title = id): Event {
   return {
     id,

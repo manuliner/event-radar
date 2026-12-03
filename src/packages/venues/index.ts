@@ -1,7 +1,4 @@
 export {
-  SCAN_FETCH_TIMEOUT_MS,
-  SCAN_TTL_MS,
-  SCAN_VENUE_BUDGET_MS,
   VENUE_BY_ID,
   VENUES,
   isAggregatorVenue,

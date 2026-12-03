@@ -1,13 +1,12 @@
 import { describe, expect, it } from "vitest";
+import type { Event } from "@/packages/events";
 import {
   assignTags,
   eventKindLabel,
   filterEventsByTag,
   toggleTagFilter,
-  type Event,
   type TagId,
-} from "@/packages/events";
-
+} from "@/packages/events/tags";
 function event(
   partial: Pick<Event, "id" | "venueId" | "title"> & {
     category?: string | null;

@@ -1,4 +1,4 @@
-import { SCAN_FETCH_TIMEOUT_MS } from "@/packages/venues";
+import { SCAN_FETCH_TIMEOUT_MS } from "./timing";
 
 const USER_AGENT =
   "EventRadar/1.0 (+Karlsruhe venue aggregator; respectful scan)";

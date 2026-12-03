@@ -11,12 +11,12 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import type { MerklisteCredentials } from "@/lib/merkliste-credentials";
+import type { MerklisteCredentials } from "@/packages/merkliste/credentials";
 import {
   formatHandle,
   MAX_DISPLAY_NAME_LENGTH,
   normalizeDisplayName,
-} from "@/lib/merkliste-handle";
+} from "@/packages/merkliste/handle";
 import {
   deviceRestoreAbsoluteUrl,
   deviceRestoreMailto,
@@ -24,7 +24,7 @@ import {
   onboardingGreeting,
   onboardingIntroCopy,
   type OnboardingEntry,
-} from "@/lib/onboarding";
+} from "@/packages/merkliste/onboarding";
 
 type OnboardingDialogProps = {
   open: boolean;

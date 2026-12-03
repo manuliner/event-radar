@@ -1,3 +1,4 @@
+export { SCAN_FETCH_TIMEOUT_MS } from "./lib/timing";
 export { fetchHtml } from "./lib/fetch-html";
 export { fetchText } from "./lib/fetch-text";
 export {

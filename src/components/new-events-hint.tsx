@@ -1,7 +1,6 @@
 "use client";
 
-import { newSwipeHintMessage } from "@/packages/events";
-
+import { newSwipeHintMessage } from "@/packages/events/finder";
 type NewEventsHintProps = {
   count: number;
   onOpenFinder: () => void;

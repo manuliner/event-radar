@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { isPast } from "@/packages/events";
+import { isPast } from "@/packages/events/dates";
 import {
   applyKulturkuecheDetail,
   parseKulturkuecheDetail,

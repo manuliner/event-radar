@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Trash2 } from "lucide-react";
-import { OPERATOR_SECRET_HEADER } from "@/lib/operator-auth";
-import type { VenueSuggestion } from "@/lib/venue-suggestions";
+import { OPERATOR_SECRET_HEADER } from "@/packages/merkliste/operator-auth";
+import type { VenueSuggestion } from "@/packages/merkliste/suggestions";
 
 const OPERATOR_SECRET_KEY = "event-radar:operator-secret:v1";
 

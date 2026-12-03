@@ -1,9 +1,6 @@
 "use client";
 
-import {
-  toggleVenueFilter,
-  type VenueFilter,
-} from "@/packages/events";
+import { toggleVenueFilter, type VenueFilter } from "@/packages/events/feed";
 import { VENUES, type VenueId } from "@/packages/venues";
 import { cn } from "@/lib/utils";
 

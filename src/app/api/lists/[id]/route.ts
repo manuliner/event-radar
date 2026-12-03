@@ -2,31 +2,28 @@ import { NextResponse } from "next/server";
 import {
   createEmptyMerkliste,
   parseMerklisteDocument,
-} from "@/lib/merkliste-document";
-import { isValidListId } from "@/lib/merkliste-id";
-import { normalizeShareCode } from "@/lib/merkliste-share-code";
+  publicMerklisteView,
+} from "@/packages/merkliste/document";
+import { isValidListId } from "@/packages/merkliste/list-id";
+import { normalizeShareCode } from "@/packages/merkliste/share-code";
 import {
   parseHandle,
   type MerklisteHandle,
-} from "@/lib/merkliste-handle";
+} from "@/packages/merkliste/handle";
 import {
   deleteMerklisteAuthorized,
   readMerklisteRecord,
   writeMerklisteAuthorized,
-} from "@/lib/merkliste-store";
+} from "@/packages/merkliste/store";
 import {
   MERKLISTE_MAX_BODY_BYTES,
   MERKLISTE_MAX_INTEREST_ENTRIES,
   MERKLISTE_MAX_KNOWN_IDS,
   readJsonBodyCapped,
   takeMerklistePutSlot,
-} from "@/lib/request-limits";
-import { readWriteTokenHeader } from "@/lib/merkliste-write-token";
-import {
-  normalizeInterestMap,
-  normalizeKnownEventIds,
-} from "@/packages/events";
-
+} from "@/packages/merkliste/request-limits";
+import { readWriteTokenHeader } from "@/packages/merkliste/write-token";
+import { normalizeInterestMap, normalizeKnownEventIds } from "@/packages/events/finder";
 type RouteContext = {
   params: Promise<{ id: string }>;
 };
@@ -49,6 +46,7 @@ function merklistePayload(
 
 /**
  * Load a Merkliste by Share code, Handle (`Name#1234`), or 32-hex id.
+ * Share code / Handle returns saved Fingerprints only (Friend read).
  * Unknown Share codes / Handles 404 (Friends must not mint empty shells).
  * Missing 32-hex ids still return an empty document so a freshly minted
  * deep link works before the first write. Never returns the Write token.
@@ -64,11 +62,11 @@ export async function GET(_request: Request, context: RouteContext) {
       );
     }
     return NextResponse.json(
-      merklistePayload(
-        existing.document,
-        existing.shareCode,
-        existing.handle,
-      ),
+      publicMerklisteView({
+        interests: existing.document.interests,
+        shareCode: existing.shareCode,
+        handle: existing.handle,
+      }),
     );
   }
   if (!isValidListId(id)) {

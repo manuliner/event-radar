@@ -1,5 +1,5 @@
 import type { Listing } from "@/packages/events";
-import { FEED_WINDOW_DAYS, toBerlinWallClock } from "@/packages/events";
+import { FEED_WINDOW_DAYS, toBerlinWallClock } from "@/packages/events/dates";
 import type { Venue } from "@/packages/venues";
 import { fetchHtml } from "./fetch-html";
 import { fetchText } from "./fetch-text";
@@ -8,6 +8,8 @@ import {
   parseKeepBoring,
   parseVenueHtml,
 } from "./parsers";
+import { scrapeKulturkueche } from "./scrape-kulturkueche";
+import { scrapeP8 } from "./scrape-p8";
 
 const SUBSTAGE_PROGRAMME_LOAD_URL =
   "https://substage.de/includes/programm_uebersicht_load.php";
@@ -68,6 +70,12 @@ async function scrapeKarlsruherKind(baseUrl: string): Promise<Listing[]> {
 /** Fetch + parse one catalog Venue / Aggregator Source page. */
 export async function scrapeVenue(venue: Venue): Promise<Listing[]> {
   switch (venue.id) {
+    case "p8":
+      // Homepage __NEXT_DATA__ omits flyer URLs; GraphQL includes image.url.
+      return scrapeP8();
+    case "kulturkueche":
+      // Calendar cards have no copy; detail pages hold description + time.
+      return scrapeKulturkueche();
     case "keepboring": {
       const body = await fetchText(venue.sourcePageUrl, {
         accept: "application/json",

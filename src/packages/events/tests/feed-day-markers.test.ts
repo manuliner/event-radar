@@ -1,14 +1,13 @@
 import { describe, expect, it } from "vitest";
+import type { Event } from "@/packages/events";
 import {
   calendarDayKey,
   dayIndexAtFraction,
   feedDayMarkers,
   labelVisibleDayIndexes,
   resolveJumpDayKey,
-  type Event,
   type FeedDayMarker,
-} from "@/packages/events";
-
+} from "@/packages/events/feed";
 function event(partial: Partial<Event> & Pick<Event, "id" | "startsAt">): Event {
   return {
     venueId: "p8",

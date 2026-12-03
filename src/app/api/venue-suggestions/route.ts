@@ -3,12 +3,13 @@ import {
   createVenueSuggestion,
   listVenueSuggestions,
   normalizeVenueSuggestionInput,
-} from "@/lib/venue-suggestions";
+} from "@/packages/merkliste/suggestions";
 import {
   MERKLISTE_MAX_BODY_BYTES,
   readJsonBodyCapped,
-} from "@/lib/request-limits";
-import { authorizeOperator } from "@/lib/operator-auth";
+  takeSuggestionPostSlot,
+} from "@/packages/merkliste/request-limits";
+import { authorizeOperator } from "@/packages/merkliste/operator-auth";
 
 export async function GET(request: Request) {
   if (!authorizeOperator(request)) {
@@ -19,6 +20,20 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const slot = takeSuggestionPostSlot();
+  if (!slot.ok) {
+    return NextResponse.json(
+      {
+        error: "Zu viele Vorschläge. Bitte kurz warten.",
+        retryAfterSec: slot.retryAfterSec,
+      },
+      {
+        status: 429,
+        headers: { "Retry-After": String(slot.retryAfterSec) },
+      },
+    );
+  }
+
   const body = await readJsonBodyCapped(request, MERKLISTE_MAX_BODY_BYTES);
   if (!body.ok) {
     return NextResponse.json(

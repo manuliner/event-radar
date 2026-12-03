@@ -1,5 +1,4 @@
-import { feedErrorMessage, feedLoadingMessage } from "@/packages/events";
-
+import { feedErrorMessage, feedLoadingMessage } from "@/packages/events/feed";
 export function FeedLoadingState() {
   return (
     <div

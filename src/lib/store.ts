@@ -1,42 +1,21 @@
 import type { ScanSnapshot } from "@/packages/events";
-import { createScanService, type VenueRunner } from "@/packages/scan";
-import {
-  scrapeKulturkueche,
-  scrapeP8,
-  scrapeVenue,
-} from "@/packages/scrape";
 import {
   SCAN_TTL_MS,
   SCAN_VENUE_BUDGET_MS,
-  VENUES,
-  type VenueId,
-} from "@/packages/venues";
-import { scanFeedStorage } from "@/lib/scan-feed-store";
+  createScanService,
+  scanFeedStorage,
+} from "@/packages/scan";
+import { scrapeVenue } from "@/packages/scrape";
+import { VENUES } from "@/packages/venues";
 
 /** How often the server re-checks whether a Scan is due. */
 const SCAN_TICK_MS = 60_000;
 
-function catalogVenueRunner(venueId: VenueId): VenueRunner {
-  return {
-    venueId,
-    async run() {
-      if (venueId === "p8") {
-        // Homepage __NEXT_DATA__ omits flyer URLs; GraphQL includes image.url.
-        return scrapeP8();
-      }
-      if (venueId === "kulturkueche") {
-        // Calendar cards have no copy; detail pages hold description + time.
-        return scrapeKulturkueche();
-      }
-      const venue = VENUES.find((v) => v.id === venueId);
-      if (!venue) throw new Error(`Unknown Venue: ${venueId}`);
-      return scrapeVenue(venue);
-    },
-  };
-}
-
 const scan = createScanService({
-  runners: VENUES.map((venue) => catalogVenueRunner(venue.id)),
+  runners: VENUES.map((venue) => ({
+    venueId: venue.id,
+    run: () => scrapeVenue(venue),
+  })),
   ttlMs: SCAN_TTL_MS,
   venueBudgetMs: SCAN_VENUE_BUDGET_MS,
   storage: scanFeedStorage,

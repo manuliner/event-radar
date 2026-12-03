@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
-import { formatHandle } from "@/lib/merkliste-handle";
-import { createMerklisteInvite } from "@/lib/merkliste-invite-store";
-import { zusammenPath } from "@/lib/merkliste-invite";
-import { isValidListId } from "@/lib/merkliste-id";
+import { formatHandle } from "@/packages/merkliste/handle";
+import { createMerklisteInvite } from "@/packages/merkliste/invite-store";
+import { zusammenPath } from "@/packages/merkliste/invite";
+import { isValidListId } from "@/packages/merkliste/list-id";
 import {
   MERKLISTE_MAX_BODY_BYTES,
   readJsonBodyCapped,
-} from "@/lib/request-limits";
-import { readWriteTokenHeader } from "@/lib/merkliste-write-token";
+} from "@/packages/merkliste/request-limits";
+import { readWriteTokenHeader } from "@/packages/merkliste/write-token";
 
 /** Create an Einladung for the caller's Merkliste (Write token required). */
 export async function POST(request: Request) {

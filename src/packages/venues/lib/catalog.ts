@@ -131,15 +131,6 @@ export const VENUE_BY_ID: Record<VenueId, Venue> = Object.fromEntries(
   VENUES.map((v) => [v.id, v]),
 ) as Record<VenueId, Venue>;
 
-/** How long a Scan snapshot stays current before the server runs another Scan. */
-export const SCAN_TTL_MS = 6 * 60 * 60 * 1000;
-
-/** Per Source-page fetch abort. A hung Venue must not hold the Scan for 20s. */
-export const SCAN_FETCH_TIMEOUT_MS = 5_000;
-
-/** Wall-clock budget for one Venue runner (list + detail fetches). */
-export const SCAN_VENUE_BUDGET_MS = 8_000;
-
 export function isAggregatorVenue(venueId: VenueId): boolean {
   return VENUE_BY_ID[venueId]?.role === "aggregator";
 }

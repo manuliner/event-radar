@@ -9,7 +9,7 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:watch": "vitest",
-    "lint:boundaries": "depcruise src/packages src/app",
+    "lint:boundaries": "depcruise src",
     "check": "tsc --noEmit && npm run lint:boundaries && npm run test",
     "release:prod:patch": "bash .agents/skills/release/scripts/release-prod.sh patch",
     "release:prod:minor": "bash .agents/skills/release/scripts/release-prod.sh minor",

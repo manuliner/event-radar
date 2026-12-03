@@ -7,7 +7,6 @@ import { ScanDetails, ScanFailures } from "@/components/scan-status";
 import { SiteFooter } from "@/components/site-footer";
 import { getFeed } from "@/lib/store";
 import type { Event, VenueScanStatus } from "@/packages/events";
-
 export default function Home() {
   return (
     <div className="relative flex flex-1 flex-col overflow-hidden">
