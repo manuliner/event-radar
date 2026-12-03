@@ -5,7 +5,7 @@
 
 ## 🎉 What's New
 
-<!-- Add new features here -->
+- Impressum unter `/impressum` mit Haftungsausschluss für Inhalte fremder Websites (Venue-/Aggregator-Quellen), Footer-Link vom Feed
 
 ## 🐛 Bug Fixes
 
