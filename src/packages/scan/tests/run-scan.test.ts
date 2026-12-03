@@ -191,7 +191,124 @@ describe("createScanService", () => {
     expect(cached.events).toHaveLength(1);
   });
 
-  it("coalesces concurrent stale rebuilds into one Venue run", async () => {
+  it("does not scrape when the Feed is read and no snapshot exists", async () => {
+    let runs = 0;
+    const scan = createScanService({
+      runners: [
+        {
+          venueId: "p8",
+          run: async () => {
+            runs += 1;
+            return [
+              {
+                venueId: "p8",
+                title: "Band A",
+                startsAt: "2026-12-10T20:00:00",
+                url: "https://p-acht.org/events/a",
+              },
+            ];
+          },
+        },
+      ],
+      ttlMs: 60_000,
+      now: () => new Date("2026-12-01T12:00:00+01:00"),
+      storage: {
+        async read() {
+          return null;
+        },
+        async write() {},
+      },
+    });
+
+    const result = await scan.getFeed();
+    expect(runs).toBe(0);
+    expect(result.events).toEqual([]);
+    expect(result.scannedAt).toBe("");
+    expect(result.fromCache).toBe(true);
+  });
+
+  it("waits for an in-flight Scan when no snapshot exists yet", async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let runs = 0;
+    const scan = createScanService({
+      runners: [
+        {
+          venueId: "p8",
+          run: async () => {
+            runs += 1;
+            await gate;
+            return [
+              {
+                venueId: "p8",
+                title: "Band A",
+                startsAt: "2026-12-10T20:00:00",
+                url: "https://p-acht.org/events/a",
+              },
+            ];
+          },
+        },
+      ],
+      ttlMs: 60_000,
+      now: () => new Date("2026-12-01T12:00:00+01:00"),
+      storage: {
+        async read() {
+          return null;
+        },
+        async write() {},
+      },
+    });
+
+    const pending = scan.getFeed({ force: true });
+    const served = scan.getFeed();
+    release();
+    const [scanned, feed] = await Promise.all([pending, served]);
+
+    expect(runs).toBe(1);
+    expect(feed.events).toHaveLength(1);
+    expect(scanned.events).toHaveLength(1);
+    expect(feed.events[0]?.title).toBe("Band A");
+  });
+
+  it("maybeScan leaves a fresh snapshot untouched", async () => {
+    let runs = 0;
+    const scan = createScanService({
+      runners: [
+        {
+          venueId: "p8",
+          run: async () => {
+            runs += 1;
+            return [
+              {
+                venueId: "p8",
+                title: "Band A",
+                startsAt: "2026-12-10T20:00:00",
+                url: "https://p-acht.org/events/a",
+              },
+            ];
+          },
+        },
+      ],
+      ttlMs: 60_000,
+      now: () => new Date("2026-12-01T12:00:00+01:00"),
+      storage: {
+        async read() {
+          return null;
+        },
+        async write() {},
+      },
+    });
+
+    await scan.getFeed({ force: true });
+    const again = await scan.maybeScan();
+    expect(runs).toBe(1);
+    expect(again.fromCache).toBe(true);
+    expect(again.events).toHaveLength(1);
+  });
+
+  it("coalesces concurrent maybeScan rebuilds into one Venue run", async () => {
     let runs = 0;
     let release!: () => void;
     const gate = new Promise<void>((resolve) => {
@@ -227,8 +344,8 @@ describe("createScanService", () => {
       },
     });
 
-    const first = scan.getFeed();
-    const second = scan.getFeed();
+    const first = scan.maybeScan();
+    const second = scan.maybeScan();
     release();
     const [a, b] = await Promise.all([first, second]);
 
@@ -281,7 +398,7 @@ describe("createScanService", () => {
     expect(again.scannedAt).toBe("2026-12-01T10:05:00.000Z");
   });
 
-  it("serves a stale cache when the TTL expires and rebuilds in the background", async () => {
+  it("serves a stale snapshot on Feed read; maybeScan rebuilds when the TTL expires", async () => {
     let runs = 0;
     let nowMs = Date.parse("2026-12-01T10:00:00.000Z");
     const ttlMs = 6 * 60 * 60 * 1000;
@@ -326,23 +443,13 @@ describe("createScanService", () => {
     expect(stillFresh.scannedAt).toBe("2026-12-01T10:00:00.000Z");
 
     nowMs = Date.parse("2026-12-01T16:00:00.000Z");
-    const staleRescan = await scan.getFeed();
-    expect(staleRescan.fromCache).toBe(true);
-    expect(staleRescan.scannedAt).toBe("2026-12-01T10:00:00.000Z");
-    expect(staleRescan.events[0]?.title).toBe("Band 1");
+    const staleRead = await scan.getFeed();
+    expect(staleRead.fromCache).toBe(true);
+    expect(staleRead.scannedAt).toBe("2026-12-01T10:00:00.000Z");
+    expect(staleRead.events[0]?.title).toBe("Band 1");
+    expect(runs).toBe(1);
 
-    const rebuilt = await Promise.race([
-      (async () => {
-        for (;;) {
-          const next = await scan.getFeed();
-          if (next.events[0]?.title === "Band 2") return next;
-          await new Promise((resolve) => setTimeout(resolve, 5));
-        }
-      })(),
-      new Promise<never>((_, reject) => {
-        setTimeout(() => reject(new Error("background rebuild did not finish")), 1000);
-      }),
-    ]);
+    const rebuilt = await scan.maybeScan();
     expect(rebuilt.events[0]?.title).toBe("Band 2");
     expect(rebuilt.scannedAt).toBe("2026-12-01T16:00:00.000Z");
     expect(runs).toBe(2);
@@ -388,6 +495,7 @@ describe("createScanService", () => {
     await scan.getFeed({ force: true });
     nowMs = Date.parse("2026-12-01T16:00:00.000Z");
 
+    const pending = scan.maybeScan();
     const stale = await scan.getFeed();
     const concurrent = await scan.getFeed();
     expect(stale.fromCache).toBe(true);
@@ -397,6 +505,7 @@ describe("createScanService", () => {
     expect(runs).toBe(2);
 
     release();
+    await pending;
   });
 
   it("serves a stale on-disk snapshot without blocking the Feed read", async () => {
@@ -452,19 +561,9 @@ describe("createScanService", () => {
     expect(served.fromCache).toBe(true);
     expect(served.events[0]?.title).toBe("Band 1");
     expect(served.scannedAt).toBe("2026-12-01T10:00:00.000Z");
+    expect(runs).toBe(0);
 
-    const rebuilt = await Promise.race([
-      (async () => {
-        for (;;) {
-          const next = await scan.getFeed();
-          if (next.events[0]?.title === "Band 2") return next;
-          await new Promise((resolve) => setTimeout(resolve, 5));
-        }
-      })(),
-      new Promise<never>((_, reject) => {
-        setTimeout(() => reject(new Error("background rebuild did not finish")), 1000);
-      }),
-    ]);
+    const rebuilt = await scan.maybeScan();
     expect(rebuilt.events[0]?.title).toBe("Band 2");
     expect(runs).toBe(1);
   });
@@ -549,7 +648,12 @@ describe("createScanService", () => {
       },
     });
 
-    const result = await scan.getFeed();
+    const unread = await scan.getFeed();
+    expect(runs).toEqual([]);
+    expect(unread.events).toEqual([]);
+    expect(unread.scannedAt).toBe("");
+
+    const result = await scan.maybeScan();
 
     expect(runs.sort()).toEqual(["p8", "substage", "tollhaus"]);
     expect(result.fromCache).toBe(false);

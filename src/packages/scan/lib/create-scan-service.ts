@@ -58,10 +58,16 @@ export type CreateScanServiceOptions = {
 };
 
 export type ScanService = {
+  /** Read the last Feed. Without `force`, never hits Venue Source pages. */
   getFeed: (options?: {
     force?: boolean;
     horizon?: FeedHorizon;
   }) => Promise<ScanSnapshot>;
+  /**
+   * Run a Scan when the snapshot is missing, stale, or missing catalog Venues.
+   * The server scheduler calls this. Feed reads do not.
+   */
+  maybeScan: (options?: { horizon?: FeedHorizon }) => Promise<ScanSnapshot>;
 };
 
 function isFresh(snapshot: ScanSnapshot, ttlMs: number, now: Date): boolean {
@@ -144,8 +150,8 @@ export function createScanService(
   const now = options.now ?? (() => new Date());
   const venueBudgetMs = options.venueBudgetMs ?? SCAN_VENUE_BUDGET_MS;
   let memory: ScanSnapshot | null = null;
-  /** One in-flight rebuild shared by concurrent callers (stale or force). */
-  let inflight: Promise<ScanSnapshot> | null = null;
+  /** One in-flight Venue Scan shared by maybeScan and force refresh. */
+  let inflightRebuild: Promise<ScanSnapshot> | null = null;
 
   async function rebuild(): Promise<ScanSnapshot> {
     const stamped = now();
@@ -176,25 +182,14 @@ export function createScanService(
   }
 
   function startRebuild(): Promise<ScanSnapshot> {
-    if (inflight) return inflight;
-    inflight = rebuild().finally(() => {
-      inflight = null;
+    if (inflightRebuild) return inflightRebuild;
+    inflightRebuild = rebuild().finally(() => {
+      inflightRebuild = null;
     });
-    return inflight;
+    return inflightRebuild;
   }
 
-  async function getFeed(opts?: {
-    force?: boolean;
-    horizon?: FeedHorizon;
-  }): Promise<ScanSnapshot> {
-    const stamped = now();
-    const force = opts?.force === true;
-    const horizon: FeedHorizon = opts?.horizon === "all" ? "all" : "window";
-
-    if (force) {
-      return present(await startRebuild(), now(), false, horizon);
-    }
-
+  async function loadSnapshot(): Promise<ScanSnapshot | null> {
     if (!memory) {
       try {
         const persisted = await storage.read();
@@ -205,20 +200,53 @@ export function createScanService(
         // ignore corrupt / missing storage
       }
     }
+    if (memory && snapshotCoversCatalog(memory, runners)) return memory;
+    return null;
+  }
 
-    if (memory && snapshotCoversCatalog(memory, runners)) {
-      if (!isFresh(memory, ttlMs, stamped)) {
-        // Serve the last Feed immediately; one coalesced Scan fills in later.
-        void startRebuild().catch(() => {
-          // Keep the stale snapshot; the next read retries the Scan.
-        });
-      }
-      return present(memory, stamped, true, horizon);
+  function emptySnapshot(stamped: Date): ScanSnapshot {
+    return {
+      scannedAt: "",
+      events: [],
+      statuses: [],
+      fromCache: true,
+      nextScanAfter: stamped.toISOString(),
+      beyondWindowCount: 0,
+    };
+  }
+
+  async function getFeed(opts?: {
+    force?: boolean;
+    horizon?: FeedHorizon;
+  }): Promise<ScanSnapshot> {
+    const force = opts?.force === true;
+    const horizon: FeedHorizon = opts?.horizon === "all" ? "all" : "window";
+
+    if (force) {
+      return present(await startRebuild(), now(), false, horizon);
     }
 
-    // Cold start (no usable snapshot) still has to wait for a Scan.
+    const snapshot = await loadSnapshot();
+    if (snapshot) {
+      return present(snapshot, now(), true, horizon);
+    }
+    // First visitor after boot may wait on the server Scan already in flight.
+    if (inflightRebuild) {
+      return present(await inflightRebuild, now(), false, horizon);
+    }
+    return present(emptySnapshot(now()), now(), true, horizon);
+  }
+
+  async function maybeScan(opts?: {
+    horizon?: FeedHorizon;
+  }): Promise<ScanSnapshot> {
+    const horizon: FeedHorizon = opts?.horizon === "all" ? "all" : "window";
+    const snapshot = await loadSnapshot();
+    if (snapshot && isFresh(snapshot, ttlMs, now())) {
+      return present(snapshot, now(), true, horizon);
+    }
     return present(await startRebuild(), now(), false, horizon);
   }
 
-  return { getFeed };
+  return { getFeed, maybeScan };
 }

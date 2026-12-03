@@ -3,9 +3,9 @@ import { beginForceScan } from "@/lib/force-scan-guard";
 import { getFeed } from "@/lib/store";
 
 /**
- * Manual / cron-friendly scan trigger.
- * Only scans the configured venue list (no user-controlled URLs).
- * Cooldown limits resource exhaustion from repeated force scans.
+ * Manual / cron-friendly Scan trigger. The server also Scans on a ~6h tick.
+ * Only scans the configured Venue list (no user-controlled URLs).
+ * Cooldown limits resource exhaustion from repeated visitor force Scans.
  */
 export async function POST() {
   const gate = beginForceScan();

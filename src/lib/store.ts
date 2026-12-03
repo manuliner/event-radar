@@ -1,5 +1,3 @@
-import { promises as fs } from "node:fs";
-import path from "node:path";
 import type { ScanSnapshot } from "@/packages/events";
 import {
   createScanService,
@@ -17,9 +15,10 @@ import {
   VENUES,
   type VenueId,
 } from "@/packages/venues";
-import { dataDir } from "@/lib/data-dir";
+import { scanFeedStorage } from "@/lib/scan-feed-store";
 
-const CACHE_PATH = path.join(dataDir(), "scan-cache.json");
+/** How often the server re-checks whether a Scan is due. */
+const SCAN_TICK_MS = 60_000;
 
 function catalogVenueRunner(venueId: VenueId): VenueRunner {
   return {
@@ -40,32 +39,43 @@ function catalogVenueRunner(venueId: VenueId): VenueRunner {
   };
 }
 
-const diskStorage = {
-  async read(): Promise<ScanSnapshot | null> {
-    try {
-      const raw = await fs.readFile(CACHE_PATH, "utf8");
-      return JSON.parse(raw) as ScanSnapshot;
-    } catch {
-      return null;
-    }
-  },
-  async write(snapshot: ScanSnapshot): Promise<void> {
-    await fs.mkdir(path.dirname(CACHE_PATH), { recursive: true });
-    await fs.writeFile(CACHE_PATH, JSON.stringify(snapshot), "utf8");
-  },
-};
-
 const scan = createScanService({
   runners: VENUES.map((venue) => catalogVenueRunner(venue.id)),
   ttlMs: SCAN_TTL_MS,
   venueBudgetMs: SCAN_VENUE_BUDGET_MS,
-  storage: diskStorage,
+  storage: scanFeedStorage,
 });
 
-/** Run or return the cached Scan snapshot (TTL handled inside scan). */
+const periodic = globalThis as typeof globalThis & {
+  __eventRadarPeriodicScan?: ReturnType<typeof setInterval>;
+};
+
+/** Read the last Scan snapshot. Never hits Venue Source pages. */
 export async function getFeed(options?: {
   force?: boolean;
   horizon?: FeedHorizon;
 }): Promise<ScanSnapshot> {
   return scan.getFeed(options);
+}
+
+/** Run a Scan when the snapshot is missing, stale, or missing catalog Venues. */
+export async function maybeScan(): Promise<ScanSnapshot> {
+  return scan.maybeScan();
+}
+
+/**
+ * Boot + tick: keep the Feed snapshot current without client-triggered scrapes.
+ * Idempotent across Next.js HMR.
+ */
+export function startPeriodicScan(): void {
+  if (periodic.__eventRadarPeriodicScan) return;
+  void scan.maybeScan().catch((err: unknown) => {
+    console.error("[event-radar] Scan failed", err);
+  });
+  periodic.__eventRadarPeriodicScan = setInterval(() => {
+    void scan.maybeScan().catch((err: unknown) => {
+      console.error("[event-radar] Scan failed", err);
+    });
+  }, SCAN_TICK_MS);
+  periodic.__eventRadarPeriodicScan.unref?.();
 }

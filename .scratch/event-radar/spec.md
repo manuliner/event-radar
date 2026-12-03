@@ -24,7 +24,7 @@ Wer in Karlsruhe ausgehen will, muss viele Venue-Websites einzeln checken. Progr
 8. As a user, I want each Event to show date/time, title, Venue name, and a link to the Source page, so that I can open details or tickets on the original site.
 9. As a user, I want optional category text when a Venue provides it cleanly, so that I get extra context without long descriptions in the list.
 10. As a user, I want to trigger a Scan manually, so that I can refresh after a Venue updates its programme.
-11. As a user, I want a stale cache (~6 hours) to refresh when I open the app, so that the Feed stays reasonably fresh without babysitting.
+11. As a user, I want the server to refresh the Feed about every 6 hours, so that opening the app (or any other client) only reads stored Events and does not scrape Venue sites.
 12. As a user, I want to see when the last Scan ran, so that I know how old the Feed is.
 13. As a user, I want a failed Venue Scan to leave other Venues’ Events visible, so that one broken site does not empty the whole Feed.
 14. As a user, I want failed Venues called out in Scan status, so that a hole in the Feed is explainable.
@@ -47,8 +47,8 @@ Wer in Karlsruhe ausgehen will, muss viele Venue-Websites einzeln checken. Progr
 - One parser adapter per Venue (ADR on per-venue parsers): shared interface roughly `(html) => Listing[]`, selected by Venue id. No user-supplied URLs.
 - Deduplication (ADR-0003): Fingerprint from Venue + calendar day + normalised title; secondary merge for strongly similar titles **same Venue + same day**. Never merge across Venues.
 - Time: display and compare in Europe/Berlin wall clock; filter out Events before start of today.
-- Scan cache (ADR-0002): ~6h TTL, in-memory plus best-effort on-disk snapshot; `force` refresh rebuilds. No database in v1.
-- HTTP API: read Feed (cached) and force Scan. No query parameter that changes fetch targets.
+- Scan (ADR-0014): server-side period (~6h) plus boot; last Feed snapshot in Postgres / local PGlite. Feed reads never scrape. `POST /api/scan` force-rebuilds (visitor cooldown).
+- HTTP API: read Feed from the stored snapshot and force Scan. No query parameter that changes fetch targets.
 - UI: chronological Feed, day grouping allowed, Venue filter chips/select, refresh control, last-scan time, per-Venue Scan status. Event row: when, title, Venue, outbound link. No month calendar.
 - Empty Venue after a successful Scan: zero Events, no synthetic “geschlossen” Event in the Feed (status may still show zero count).
 - Instagram: out of Scan path in v1 (ADR-0005); optional later as link-only or conscious add-on, not silent scrape.
@@ -62,7 +62,7 @@ Good tests assert **external behaviour** at package entry points with known fixt
 
 Prefer as few seams as possible. Recommended set:
 
-1. **`scan` Feed API (primary)** — Inject Venue runners; assert: successful Listings become Feed Events; one failing Venue does not wipe others; Scan status records failures; fresh TTL cache avoids re-run; force refresh rebuilds; past-dated Listings do not appear.
+1. **`scan` Feed API (primary)** — Inject Venue runners; assert: successful Listings become Feed Events; one failing Venue does not wipe others; Scan status records failures; `getFeed` never scrapes; `maybeScan` no-ops while fresh and rebuilds when stale; force refresh rebuilds; past-dated Listings do not appear.
 2. **`scrape.parseVenueHtml` (supporting)** — Committed HTML/JSON fixtures per Venue → Listings with title, startsAt, url (and category when present). This is the fragile external boundary; it cannot be replaced by fakes at the scan seam alone.
 
 Dedupe and date parsing are exercised **through** these seams (duplicate Listings via runners / fixture titles; German dates inside fixtures). No separate third seam unless a bug forces one.
@@ -78,11 +78,10 @@ Prior art already in repo: Vitest under package `tests/`, fixture folder under s
 - Ticket purchase / checkout
 - Month-calendar view / ICS export
 - Headless browser rendering beyond static HTML / embedded `__NEXT_DATA__`
-- Durable multi-user database
 - Open-web discovery of new Venues
 
 ## Further Notes
 
-- Glossary: root `GLOSSARY.md`. ADRs: `docs/adr/0001`–`0006` (note: earlier exploratory ADR filenames may overlap numerically — grilled decisions above are authoritative).
+- Glossary: root `GLOSSARY.md`. ADRs: `docs/adr/0001`–`0014` (note: earlier exploratory ADR filenames may overlap numerically — grilled decisions above are authoritative).
 - Existing exploratory code/packages may be kept or reshaped during implementation as long as behaviour matches this spec and deep-module boundaries hold.
 - Tickets published under `.scratch/event-radar/issues/01`–`06` (tracer bullets). Frontier to start: **01**; after that **02** and **05** in parallel; then **03**/**04**; finish with **06**.

@@ -131,7 +131,7 @@ export const VENUE_BY_ID: Record<VenueId, Venue> = Object.fromEntries(
   VENUES.map((v) => [v.id, v]),
 ) as Record<VenueId, Venue>;
 
-/** Cache lifetime before a background re-scan is triggered */
+/** How long a Scan snapshot stays current before the server runs another Scan. */
 export const SCAN_TTL_MS = 6 * 60 * 60 * 1000;
 
 /** Per Source-page fetch abort. A hung Venue must not hold the Scan for 20s. */

@@ -15,7 +15,7 @@ npm run dev
 
 Dev-Server: [http://127.0.0.1:3847](http://127.0.0.1:3847)
 
-Ohne `DATABASE_URL` läuft die Merkliste auf **PGlite** unter `.data/pglite` (persistiert lokal). Mit `DATABASE_URL` (Postgres) gilt `scripts/migrate.mjs` beim Build.
+Ohne `DATABASE_URL` laufen Merkliste und Feed-Snapshot auf **PGlite** unter `.data/pglite` (persistiert lokal). Mit `DATABASE_URL` (Postgres) gilt `scripts/migrate.mjs` beim Build. Der **Scan** läuft serverseitig (Boot + ca. alle 6h); Clients lesen nur `/api/events` bzw. die Startseite.
 
 ## Docker
 
@@ -59,9 +59,9 @@ npm run lint:boundaries
 
 Deep modules unter `src/packages/`:
 
-- **venues** — fester Katalog (Venues + Aggregatoren) + Ort-Aliase + Cache-TTL
+- **venues** — fester Katalog (Venues + Aggregatoren) + Ort-Aliase + Scan-TTL
 - **events** — Listings/Events, Berlin-Zeit, Merge/Dedupe/Enrichment, Feed-Filter
 - **scrape** — HTML/JSON-Fetch + Venue-/Aggregator-Parser (Fixture-Tests)
-- **scan** — Scan-Orchestrierung, Cache, Feed-Snapshot
+- **scan** — periodischer Server-Scan, Feed-Snapshot in Postgres/PGlite
 
 Instagram wird in v1 nicht gescannt. Spec und Tickets: `.scratch/event-radar/`.

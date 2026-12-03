@@ -5,7 +5,7 @@
 
 ## 🎉 What's New
 
-<!-- Add new features here -->
+- Scan läuft periodisch serverseitig (Boot + ca. 6h); Feed-Snapshot liegt in Postgres/PGlite. Clients lesen nur, sie scrapen nicht.
 
 ## 🐛 Bug Fixes
 
