@@ -17,6 +17,13 @@ describe("parseListeQueryParam", () => {
     expect(parseListeQueryParam("AB3K7N2Q")).toBe("AB3K7N2Q");
   });
 
+  it("accepts a Handle (URLSearchParams already decodes %23)", () => {
+    expect(parseListeQueryParam("Ada#4821")).toBe("Ada#4821");
+    expect(parseListeQueryParam("  Rote Laterne #0007 ")).toBe(
+      "Rote Laterne#0007",
+    );
+  });
+
   it("rejects empty, credentials, and junk", () => {
     expect(parseListeQueryParam(null)).toBeNull();
     expect(parseListeQueryParam("")).toBeNull();
@@ -24,6 +31,8 @@ describe("parseListeQueryParam", () => {
     expect(parseListeQueryParam("write: deadbeef")).toBeNull();
     expect(parseListeQueryParam("kurz")).toBeNull();
     expect(parseListeQueryParam("definitely-not-valid")).toBeNull();
+    expect(parseListeQueryParam("NurName")).toBeNull();
+    expect(parseListeQueryParam("Ada#12")).toBeNull();
   });
 });
 

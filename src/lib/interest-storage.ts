@@ -95,7 +95,15 @@ export function writeMerklisteLocal(document: MerklisteDocument): void {
 }
 
 export function listSharePath(listId: string): string {
-  return `/?liste=${listId}`;
+  return `/?liste=${encodeURIComponent(listId)}`;
+}
+
+/** Deep link that opens a Merkliste via Handle (`Name%231234`). */
+export function listSharePathFromHandle(handle: {
+  displayName: string;
+  nameTag: string;
+}): string {
+  return `/?liste=${encodeURIComponent(`${handle.displayName}#${handle.nameTag}`)}`;
 }
 
 export function listShareUrl(listId: string, origin = ""): string {

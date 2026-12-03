@@ -8,6 +8,7 @@ import {
   createMerklisteHandle,
   isValidNameTag,
   normalizeDisplayName,
+  parseHandle,
   type MerklisteHandle,
 } from "@/lib/merkliste-handle";
 import { isValidListId } from "@/lib/merkliste-id";
@@ -133,6 +134,18 @@ export async function readMerklisteRecord(
     const rows = await sql<MerklisteRow>(
       `select ${MERKLISTE_SELECT} from merklisten where share_code = $1`,
       [share],
+    );
+    const row = rows[0];
+    return row ? rowToRead(row) : null;
+  }
+  const handle = parseHandle(ref);
+  if (handle) {
+    const displayName = normalizeDisplayName(handle.displayName);
+    if (!displayName || !isValidNameTag(handle.nameTag)) return null;
+    const rows = await sql<MerklisteRow>(
+      `select ${MERKLISTE_SELECT} from merklisten
+       where lower(display_name) = lower($1) and name_tag = $2`,
+      [displayName, handle.nameTag],
     );
     const row = rows[0];
     return row ? rowToRead(row) : null;
