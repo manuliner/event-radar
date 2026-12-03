@@ -117,6 +117,9 @@ export function DayScrollRail({
         <p className="mt-1 text-xs tracking-[0.08em] text-[var(--ink-muted)] uppercase">
           {highlightDay.secondary}
         </p>
+        {!highlightDay.hasEvents ? (
+          <p className="mt-1 text-xs text-[var(--ink-muted)]">Keine Events</p>
+        ) : null}
       </div>
 
       <div
@@ -126,7 +129,11 @@ export function DayScrollRail({
         aria-valuemin={0}
         aria-valuemax={days.length - 1}
         aria-valuenow={highlightIndex}
-        aria-valuetext={`${highlightDay.label}, ${highlightDay.secondary}`}
+        aria-valuetext={
+          highlightDay.hasEvents
+            ? `${highlightDay.label}, ${highlightDay.secondary}`
+            : `${highlightDay.label}, ${highlightDay.secondary}, keine Events`
+        }
         aria-label="Tag wählen"
         tabIndex={0}
         className="pointer-events-auto relative h-[min(70vh,28rem)] w-8 touch-none overflow-visible rounded-sm border border-[var(--ink-line)] bg-[color-mix(in_oklab,var(--canvas)_88%,#fff)]/95 py-2 backdrop-blur-md select-none outline-none focus-visible:ring-2 focus-visible:ring-[var(--signal)]"
@@ -197,15 +204,21 @@ export function DayScrollRail({
                       ? day.isToday || day.isTomorrow
                         ? "bg-[var(--signal)] font-medium text-white"
                         : "bg-[var(--ink)] font-medium text-[var(--canvas)]"
-                      : "text-[var(--ink-muted)]"
+                      : day.hasEvents
+                        ? "text-[var(--ink-muted)]"
+                        : "text-[var(--ink-muted)]/45"
                   }`}
                 >
                   {day.shortLabel}
                 </span>
               ) : (
                 <span
-                  className={`h-1 w-1 rounded-full ${
-                    active ? "bg-[var(--signal)]" : "bg-[var(--ink-line)]"
+                  className={`rounded-full ${
+                    active
+                      ? "h-1.5 w-1.5 bg-[var(--signal)]"
+                      : day.hasEvents
+                        ? "h-1 w-1 bg-[var(--ink-line)]"
+                        : "h-0.5 w-0.5 bg-[var(--ink-line)]/70"
                   }`}
                 />
               )}

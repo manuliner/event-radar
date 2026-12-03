@@ -4,6 +4,7 @@ import {
   dayIndexAtFraction,
   feedDayMarkers,
   labelVisibleDayIndexes,
+  resolveJumpDayKey,
   type Event,
   type FeedDayMarker,
 } from "@/packages/events";
@@ -30,7 +31,7 @@ describe("calendarDayKey", () => {
 describe("feedDayMarkers", () => {
   const now = new Date("2026-12-01T09:00:00.000Z"); // 10:00 Berlin
 
-  it("returns one marker per calendar day in Feed order", () => {
+  it("fills calendar gaps between first and last Event day", () => {
     const markers = feedDayMarkers(
       [
         event({ id: "a", startsAt: "2026-12-01T20:00:00" }),
@@ -49,6 +50,7 @@ describe("feedDayMarkers", () => {
         secondary: "01.12.2026",
         isToday: true,
         isTomorrow: false,
+        hasEvents: true,
       },
       {
         dayKey: "2026-12-02",
@@ -57,6 +59,16 @@ describe("feedDayMarkers", () => {
         secondary: "02.12.2026",
         isToday: false,
         isTomorrow: true,
+        hasEvents: true,
+      },
+      {
+        dayKey: "2026-12-03",
+        label: "Do",
+        shortLabel: "3",
+        secondary: "03.12.2026",
+        isToday: false,
+        isTomorrow: false,
+        hasEvents: false,
       },
       {
         dayKey: "2026-12-04",
@@ -65,6 +77,7 @@ describe("feedDayMarkers", () => {
         secondary: "04.12.2026",
         isToday: false,
         isTomorrow: false,
+        hasEvents: true,
       },
     ]);
   });
@@ -77,11 +90,76 @@ describe("feedDayMarkers", () => {
     expect(markers[0]).toMatchObject({
       dayKey: "2027-01-01",
       shortLabel: "1.1",
+      hasEvents: true,
     });
   });
 
   it("returns an empty list when the Feed has no Events", () => {
     expect(feedDayMarkers([], now)).toEqual([]);
+  });
+});
+
+describe("resolveJumpDayKey", () => {
+  const days: FeedDayMarker[] = [
+    {
+      dayKey: "2026-12-01",
+      label: "Heute",
+      shortLabel: "H",
+      secondary: "01.12.2026",
+      isToday: true,
+      isTomorrow: false,
+      hasEvents: true,
+    },
+    {
+      dayKey: "2026-12-02",
+      label: "Morgen",
+      shortLabel: "M",
+      secondary: "02.12.2026",
+      isToday: false,
+      isTomorrow: true,
+      hasEvents: false,
+    },
+    {
+      dayKey: "2026-12-03",
+      label: "Do",
+      shortLabel: "3",
+      secondary: "03.12.2026",
+      isToday: false,
+      isTomorrow: false,
+      hasEvents: false,
+    },
+    {
+      dayKey: "2026-12-04",
+      label: "Fr",
+      shortLabel: "4",
+      secondary: "04.12.2026",
+      isToday: false,
+      isTomorrow: false,
+      hasEvents: true,
+    },
+  ];
+
+  it("keeps Event days as-is", () => {
+    expect(resolveJumpDayKey(days, "2026-12-01")).toBe("2026-12-01");
+    expect(resolveJumpDayKey(days, "2026-12-04")).toBe("2026-12-04");
+  });
+
+  it("snaps empty days to the nearest Event day (earlier on ties)", () => {
+    expect(resolveJumpDayKey(days, "2026-12-02")).toBe("2026-12-01");
+    expect(resolveJumpDayKey(days, "2026-12-03")).toBe("2026-12-04");
+  });
+
+  it("snaps backward when nothing follows", () => {
+    const trailingEmpty: FeedDayMarker[] = [
+      ...days.slice(0, 3),
+      { ...days[3]!, hasEvents: false },
+    ];
+    expect(resolveJumpDayKey(trailingEmpty, "2026-12-04")).toBe("2026-12-01");
+  });
+
+  it("returns the requested key when the rail is empty or unknown", () => {
+    expect(resolveJumpDayKey([], "2026-12-01")).toBe("2026-12-01");
+    expect(resolveJumpDayKey(days, "2099-01-01")).toBe("2099-01-01");
   });
 });
 
@@ -110,6 +188,7 @@ describe("labelVisibleDayIndexes", () => {
         secondary: "01.12.2026",
         isToday: true,
         isTomorrow: false,
+        hasEvents: true,
       },
       {
         dayKey: "2026-12-02",
@@ -118,6 +197,7 @@ describe("labelVisibleDayIndexes", () => {
         secondary: "02.12.2026",
         isToday: false,
         isTomorrow: true,
+        hasEvents: true,
       },
       {
         dayKey: "2026-12-04",
@@ -126,6 +206,7 @@ describe("labelVisibleDayIndexes", () => {
         secondary: "04.12.2026",
         isToday: false,
         isTomorrow: false,
+        hasEvents: true,
       },
     ];
     expect([...labelVisibleDayIndexes(days)].sort((a, b) => a - b)).toEqual([
@@ -145,6 +226,7 @@ describe("labelVisibleDayIndexes", () => {
         secondary: dayKey,
         isToday: i === 0,
         isTomorrow: i === 1,
+        hasEvents: true,
       };
     });
 

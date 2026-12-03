@@ -16,6 +16,7 @@ export {
   dayIndexAtFraction,
   feedDayMarkers,
   labelVisibleDayIndexes,
+  resolveJumpDayKey,
   type FeedDayMarker,
 } from "./lib/feed-day-markers";
 export {
