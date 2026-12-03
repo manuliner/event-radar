@@ -418,6 +418,7 @@ describe("createScanService", () => {
         },
       ],
       statuses: [{ venueId: "p8", ok: true, count: 1, durationMs: 12 }],
+      beyondWindowCount: 0,
     };
 
     const scan = createScanService({
@@ -490,6 +491,7 @@ describe("createScanService", () => {
       statuses: [
         { venueId: "p8", ok: true, count: 1, durationMs: 12 },
       ],
+      beyondWindowCount: 0,
     };
 
     const scan = createScanService({
@@ -682,7 +684,16 @@ describe("createScanService", () => {
       "This month",
       "Last included day",
     ]);
+    expect(result.beyondWindowCount).toBe(1);
     expect(result.statuses.find((s) => s.venueId === "p8")?.count).toBe(3);
+
+    const later = await scan.getFeed({ horizon: "all" });
+    expect(later.events.map((e) => e.title)).toEqual([
+      "This month",
+      "Last included day",
+      "Too far",
+    ]);
+    expect(later.beyondWindowCount).toBe(0);
   });
 
   it("trims a cached snapshot to the Feed window on serve", async () => {
@@ -715,6 +726,7 @@ describe("createScanService", () => {
         },
       ],
       statuses: [{ venueId: "p8", ok: true, count: 2, durationMs: 12 }],
+      beyondWindowCount: 1,
     };
 
     const scan = createScanService({
@@ -739,6 +751,14 @@ describe("createScanService", () => {
     const result = await scan.getFeed();
     expect(result.fromCache).toBe(true);
     expect(result.events.map((e) => e.title)).toEqual(["This month"]);
+    expect(result.beyondWindowCount).toBe(1);
+
+    const later = await scan.getFeed({ horizon: "all" });
+    expect(later.events.map((e) => e.title)).toEqual([
+      "This month",
+      "Too far",
+    ]);
+    expect(later.beyondWindowCount).toBe(0);
   });
 
   it("omits past-dated P8 Listings from the Feed", async () => {

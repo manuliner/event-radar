@@ -47,6 +47,7 @@ async function FeedSection() {
   await connection();
 
   let events: Event[] = [];
+  let beyondWindowCount = 0;
   let scannedAt: string | null = null;
   let statuses: VenueScanStatus[] = [];
   let error: string | null = null;
@@ -54,6 +55,7 @@ async function FeedSection() {
   try {
     const feed = await getFeed();
     events = feed.events;
+    beyondWindowCount = feed.beyondWindowCount;
     scannedAt = feed.scannedAt;
     statuses = feed.statuses;
   } catch (err) {
@@ -79,7 +81,7 @@ async function FeedSection() {
         {error ? (
           <FeedErrorState detail={error} />
         ) : (
-          <FeedPanel events={events} />
+          <FeedPanel events={events} beyondWindowCount={beyondWindowCount} />
         )}
       </section>
 

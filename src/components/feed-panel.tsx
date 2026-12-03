@@ -25,6 +25,7 @@ import {
 import {
   adjustSaveCount,
   countInterestDecisions,
+  dateFilterNeedsFullHorizon,
   feedEmptyMessage,
   filterEventsByDate,
   filterEventsByTag,
@@ -47,14 +48,46 @@ import {
 
 const EMPTY_SAVE_COUNTS: SaveCountMap = Object.freeze({});
 
+function LaterEventsControl({
+  count,
+  status,
+  onLoad,
+}: {
+  count: number;
+  status: "idle" | "loading" | "error";
+  onLoad: () => void;
+}) {
+  return (
+    <div className="mt-4">
+      <button
+        type="button"
+        disabled={status === "loading"}
+        onClick={onLoad}
+        className="inline-flex min-h-9 items-center border border-[var(--ink-line)] bg-transparent px-3 py-1.5 text-sm text-[var(--ink)] hover:border-[var(--ink)]/40 disabled:opacity-50"
+      >
+        {status === "loading"
+          ? "Lade spätere Termine…"
+          : `Spätere Termine laden (${count})`}
+      </button>
+      <p className="mt-2 text-sm text-[var(--ink-muted)]">
+        {status === "error"
+          ? "Spätere Termine konnten nicht geladen werden."
+          : "Der Feed zeigt die nächsten 21 Tage. Weitere Termine laden, wenn du weiter vorausschauen willst."}
+      </p>
+    </div>
+  );
+}
+
 type FeedPanelProps = {
   events: Event[];
   saveCounts?: SaveCountMap;
+  beyondWindowCount?: number;
 };
 
 function FeedPanelInner({
-  events,
+  events: windowEvents,
   saveCounts: initialSaveCounts = EMPTY_SAVE_COUNTS,
+  beyondWindowCount = 0,
 }: FeedPanelProps) {
   const [mode, setMode] = useState<FeedMode>("raw");
   const [venueFilter, setVenueFilter] = useState<VenueFilter>("alle");
@@ -113,6 +146,14 @@ function FeedPanelInner({
   );
   const [onboardingInviteLoading, setOnboardingInviteLoading] = useState(false);
   const [onboardingDisplayName, setOnboardingDisplayName] = useState("du");
+  const [laterEvents, setLaterEvents] = useState<Event[] | null>(null);
+  const [horizonStatus, setHorizonStatus] = useState<
+    "idle" | "loading" | "error"
+  >("idle");
+  const laterLoadInFlight = useRef(false);
+
+  const events = laterEvents ?? windowEvents;
+  const canLoadLater = beyondWindowCount > 0 && laterEvents === null;
 
   const upcoming = filterOutPastEvents(events);
   const venueFiltered = filterEventsByVenue(upcoming, venueFilter);
@@ -325,6 +366,32 @@ function FeedPanelInner({
     await syncFriends(credentials.listId, credentials.writeToken);
   }, [credentials, syncFriends]);
 
+  const loadLaterEvents = useCallback(async () => {
+    if (laterEvents || laterLoadInFlight.current) return;
+    laterLoadInFlight.current = true;
+    setHorizonStatus("loading");
+    try {
+      const response = await fetch("/api/events?horizon=all", {
+        cache: "no-store",
+        headers: { Accept: "application/json" },
+      });
+      if (!response.ok) throw new Error("horizon fetch failed");
+      const body = (await response.json()) as { events?: Event[] };
+      if (!Array.isArray(body.events)) throw new Error("horizon fetch failed");
+      setLaterEvents(body.events);
+      setHorizonStatus("idle");
+    } catch {
+      laterLoadInFlight.current = false;
+      setHorizonStatus("error");
+    }
+  }, [laterEvents]);
+
+  useEffect(() => {
+    if (!canLoadLater) return;
+    if (!dateFilterNeedsFullHorizon(dateFilter)) return;
+    void loadLaterEvents();
+  }, [canLoadLater, dateFilter, loadLaterEvents]);
+
   const onAddFriendFromInput = useCallback(
     async (name: string, codeOrHandle: string) => {
       const error = await addFriendFromInput(name, codeOrHandle);
@@ -467,6 +534,14 @@ function FeedPanelInner({
           <TagFilterControl value={tagFilter} onChange={setTagFilter} />
           <DateFilterControl value={dateFilter} onChange={setDateFilter} />
 
+          {canLoadLater ? (
+            <LaterEventsControl
+              count={beyondWindowCount}
+              status={horizonStatus}
+              onLoad={() => void loadLaterEvents()}
+            />
+          ) : null}
+
           {mode === "finder" ? (
             <InterestFinder
               candidates={swipeCandidates}
@@ -494,15 +569,31 @@ function FeedPanelInner({
                 onDecide={handleDecide}
                 saveCounts={saveCounts}
               />
+              {canLoadLater ? (
+                <LaterEventsControl
+                  count={beyondWindowCount}
+                  status={horizonStatus}
+                  onLoad={() => void loadLaterEvents()}
+                />
+              ) : null}
             </>
           ) : (
-            <FeedList
-              events={savedEvents}
-              emptyMessage={savedFeedEmptyMessage(hasAnyDecisions)}
-              interests={interests}
-              onToggleSaved={handleToggleSaved}
-              saveCounts={saveCounts}
-            />
+            <>
+              <FeedList
+                events={savedEvents}
+                emptyMessage={savedFeedEmptyMessage(hasAnyDecisions)}
+                interests={interests}
+                onToggleSaved={handleToggleSaved}
+                saveCounts={saveCounts}
+              />
+              {canLoadLater ? (
+                <LaterEventsControl
+                  count={beyondWindowCount}
+                  status={horizonStatus}
+                  onLoad={() => void loadLaterEvents()}
+                />
+              ) : null}
+            </>
           )}
         </>
       )}
@@ -512,10 +603,18 @@ function FeedPanelInner({
   );
 }
 
-export function FeedPanel({ events, saveCounts }: FeedPanelProps) {
+export function FeedPanel({
+  events,
+  saveCounts,
+  beyondWindowCount,
+}: FeedPanelProps) {
   return (
     <Suspense fallback={null}>
-      <FeedPanelInner events={events} saveCounts={saveCounts} />
+      <FeedPanelInner
+        events={events}
+        saveCounts={saveCounts}
+        beyondWindowCount={beyondWindowCount}
+      />
     </Suspense>
   );
 }
