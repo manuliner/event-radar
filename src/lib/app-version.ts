@@ -42,3 +42,10 @@ export function getAppVersion(): VersionInfo {
     buildTime: process.env.BUILD_TIME?.trim() || null,
   };
 }
+
+/** Footer label; omitted when the build has no real version. */
+export function formatAppVersionLabel(version: string): string | null {
+  const trimmed = version.trim();
+  if (!trimmed || trimmed === "unknown") return null;
+  return trimmed.startsWith("v") ? trimmed : `v${trimmed}`;
+}
