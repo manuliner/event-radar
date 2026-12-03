@@ -90,6 +90,11 @@ export function onboardingGreeting(displayName: string): string {
   return `Hallo ${name}`;
 }
 
+/** Primary dismiss CTA — show progress while the Handle PATCH runs. */
+export function onboardingPrimaryLabel(saving: boolean): string {
+  return saving ? "Speichert…" : "Los geht’s";
+}
+
 /**
  * Display name to PATCH on dismiss. Null = keep the generated Handle name
  * (empty, whitespace, or same as current ignoring case).

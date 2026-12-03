@@ -150,10 +150,6 @@ function FeedPanelInner({
   const [connectedFriendName, setConnectedFriendName] = useState<string | null>(
     null,
   );
-  const [onboardingInviteUrl, setOnboardingInviteUrl] = useState<string | null>(
-    null,
-  );
-  const [onboardingInviteLoading, setOnboardingInviteLoading] = useState(false);
   const [onboardingDisplayName, setOnboardingDisplayName] = useState("du");
   const [loadedEvents, setLoadedEvents] = useState<Event[] | null>(null);
   const [throughDays, setThroughDays] = useState(FEED_WINDOW_DAYS);
@@ -385,16 +381,6 @@ function FeedPanelInner({
     completeOnboarding,
   ]);
 
-  const requestOnboardingInvite = useCallback(() => {
-    if (onboardingInviteLoading || onboardingInviteUrl) return;
-    setOnboardingInviteLoading(true);
-    void (async () => {
-      const invite = await createInvite();
-      setOnboardingInviteUrl(invite?.url ?? null);
-      setOnboardingInviteLoading(false);
-    })();
-  }, [createInvite, onboardingInviteLoading, onboardingInviteUrl]);
-
   async function confirmPendingInvite() {
     if (!pendingInviteId || !credentials) return;
     setInviteAccepting(true);
@@ -584,15 +570,10 @@ function FeedPanelInner({
         displayName={handle?.displayName ?? onboardingDisplayName}
         nameTag={handle?.nameTag ?? null}
         friendName={connectedFriendName}
-        inviteUrl={onboardingInviteUrl}
-        credentials={credentials}
-        inviteLoading={onboardingInviteLoading}
-        onRequestInvite={requestOnboardingInvite}
         onRenameHandle={async (nextName) => {
           const formatted = await renameHandle(nextName);
           if (formatted) {
             setOnboardingDisplayName(nextName);
-            setOnboardingInviteUrl(null);
           }
           return formatted;
         }}

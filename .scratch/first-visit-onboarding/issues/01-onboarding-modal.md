@@ -4,6 +4,8 @@
 
 **Status:** ready-for-human
 
+Follow-up (2026-12-03): Invite/Geräteschlüssel left the modal (Gemeinsam). Remaining polish — Speichert… CTA, invite error/retry, masked key preview — tracked in this branch.
+
 ## Acceptance criteria
 
 - [x] First visit (no onboarding-done flag) shows the modal after Merkliste + Handle exist

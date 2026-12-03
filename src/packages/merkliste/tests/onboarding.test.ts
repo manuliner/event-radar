@@ -6,6 +6,7 @@ import {
   onboardingDisplayNameToPersist,
   onboardingGreeting,
   onboardingIntroCopy,
+  onboardingPrimaryLabel,
   parseDeviceRestoreParams,
   shouldShowOnboarding,
 } from "@/packages/merkliste/onboarding";
@@ -83,6 +84,11 @@ describe("onboarding copy + mailto", () => {
   it("uses connect-aware intro copy", () => {
     expect(onboardingIntroCopy("main")).toContain("Radar für Karlsruhe");
     expect(onboardingIntroCopy("connect")).toContain("Einladung");
+  });
+
+  it("labels the primary CTA while saving", () => {
+    expect(onboardingPrimaryLabel(false)).toBe("Los geht’s");
+    expect(onboardingPrimaryLabel(true)).toBe("Speichert…");
   });
 
   it("builds a mailto for a valid email and rejects empty", () => {

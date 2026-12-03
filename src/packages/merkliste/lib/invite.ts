@@ -46,6 +46,31 @@ export function zusammenAbsoluteUrl(
 export const MERKLISTE_INVITE_SHARE_INTRO =
   "Hey, hier ist meine Event Radar Einladung. Öffne den Link — dann sind wir verbunden und sehen unter Gemeinsam, wohin wir beide wollen.";
 
+/** UI phase for the Gemeinsam „Einladung teilen“ control. */
+export type InviteSharePhase = "idle" | "creating" | "copied" | "error";
+
+export function inviteShareButtonLabel(phase: InviteSharePhase): string {
+  switch (phase) {
+    case "creating":
+      return "Einladung wird erstellt…";
+    case "copied":
+      return "Einladung kopiert";
+    case "error":
+      return "Erneut versuchen";
+    default:
+      return "Einladung teilen";
+  }
+}
+
+export function inviteShareStatusMessage(
+  phase: InviteSharePhase,
+): string | null {
+  if (phase === "error") {
+    return "Einladung konnte nicht erstellt werden.";
+  }
+  return null;
+}
+
 /** OS share / clipboard text: explanation, link, then Handle. */
 export function merklisteInviteShareText(options: {
   url: string;

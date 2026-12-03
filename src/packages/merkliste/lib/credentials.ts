@@ -56,6 +56,30 @@ export function formatCredentialExport(
   return lines.join("\n");
 }
 
+/** Mask a secret for on-screen preview (clipboard still uses the full value). */
+export function maskSecretForDisplay(secret: string, visible = 4): string {
+  const trimmed = secret.trim();
+  if (trimmed.length <= visible * 2) {
+    return "•".repeat(Math.min(Math.max(trimmed.length, 4), 12));
+  }
+  return `${trimmed.slice(0, visible)}…${trimmed.slice(-visible)}`;
+}
+
+/** On-screen Geräteschlüssel preview with write token masked. */
+export function formatCredentialExportPreview(
+  credentials: MerklisteCredentials,
+): string {
+  const lines = [
+    "event-radar-merkliste",
+    `id: ${credentials.listId}`,
+    `write: ${maskSecretForDisplay(credentials.writeToken)}`,
+  ];
+  if (credentials.shareCode) {
+    lines.push(`code: ${credentials.shareCode}`);
+  }
+  return lines.join("\n");
+}
+
 export function parseCredentialExport(
   raw: string,
 ): MerklisteCredentials | null {

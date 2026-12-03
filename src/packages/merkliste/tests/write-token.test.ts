@@ -6,6 +6,8 @@ import {
 } from "@/packages/merkliste/write-token";
 import {
   formatCredentialExport,
+  formatCredentialExportPreview,
+  maskSecretForDisplay,
   parseCredentialExport,
   parseMerklisteCredentials,
 } from "@/packages/merkliste/credentials";
@@ -75,5 +77,19 @@ describe("Merkliste credential export", () => {
         writeToken: "e".repeat(32),
       }),
     ).toBeNull();
+  });
+
+  it("masks write secrets in the on-screen export preview", () => {
+    const credentials = {
+      listId: "d".repeat(32),
+      writeToken: "e".repeat(32),
+      shareCode: "AB3K7N2Q",
+    };
+    expect(maskSecretForDisplay(credentials.writeToken)).toBe("eeee…eeee");
+    const preview = formatCredentialExportPreview(credentials);
+    expect(preview).toContain(`id: ${credentials.listId}`);
+    expect(preview).toContain("write: eeee…eeee");
+    expect(preview).not.toContain(credentials.writeToken);
+    expect(parseCredentialExport(preview)).toBeNull();
   });
 });
