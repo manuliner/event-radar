@@ -1,5 +1,5 @@
 import type { Listing } from "@/packages/events";
-import { toBerlinWallClock } from "@/packages/events";
+import { FEED_WINDOW_DAYS, toBerlinWallClock } from "@/packages/events";
 import type { Venue } from "@/packages/venues";
 import { fetchHtml } from "./fetch-html";
 import { fetchText } from "./fetch-text";
@@ -16,7 +16,6 @@ const SUBSTAGE_PROGRAMME_BODY =
 
 const KIND_PAGE_SIZE = 50;
 const KIND_MAX_PAGES = 3;
-const KIND_WINDOW_DAYS = 21;
 
 function berlinYmd(date: Date): string {
   return toBerlinWallClock(date.toISOString()).slice(0, 10);
@@ -30,7 +29,7 @@ function addDaysYmd(ymd: string, days: number): string {
 
 async function scrapeKarlsruherKind(baseUrl: string): Promise<Listing[]> {
   const start = berlinYmd(new Date());
-  const end = addDaysYmd(start, KIND_WINDOW_DAYS);
+  const end = addDaysYmd(start, FEED_WINDOW_DAYS);
   const out: Listing[] = [];
   const seen = new Set<string>();
 

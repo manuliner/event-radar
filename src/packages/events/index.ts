@@ -4,6 +4,8 @@ export {
   dateKey,
   formatDayHeading,
   formatEventWhen,
+  FEED_WINDOW_DAYS,
+  isBeyondFeedHorizon,
   isPast,
   parseFlexibleDateTime,
   parseGermanDayMonthYear,

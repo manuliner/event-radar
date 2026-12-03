@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  FEED_WINDOW_DAYS,
   formatDayHeading,
   formatEventWhen,
+  isBeyondFeedHorizon,
   isPast,
   parseFlexibleDateTime,
   toBerlinWallClock,
@@ -58,6 +60,25 @@ describe("isPast (Europe/Berlin wall clock)", () => {
 
   it("drops an Event whose start time has already passed today", () => {
     expect(isPast("2026-12-01T09:30:00", now)).toBe(true);
+  });
+});
+
+describe("isBeyondFeedHorizon (Europe/Berlin calendar day)", () => {
+  // 10:00 Berlin on 2026-12-01 → last included day is 2026-12-22
+  const now = new Date("2026-12-01T09:00:00.000Z");
+
+  it("keeps an Event on the last included calendar day", () => {
+    expect(FEED_WINDOW_DAYS).toBe(21);
+    expect(isBeyondFeedHorizon("2026-12-22T20:00:00", now)).toBe(false);
+  });
+
+  it("drops an Event on the day after the window", () => {
+    expect(isBeyondFeedHorizon("2026-12-23T00:00:00", now)).toBe(true);
+  });
+
+  it("keeps a UTC instant that is still inside the Berlin window", () => {
+    // 16:00 UTC Dec 22 → 17:00 CET Dec 22
+    expect(isBeyondFeedHorizon("2026-12-22T16:00:00.000Z", now)).toBe(false);
   });
 });
 
