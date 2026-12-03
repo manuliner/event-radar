@@ -9,7 +9,7 @@
 
 ## 🐛 Bug Fixes
 
-- Scan-Cache nach Katalog-Änderung: ein noch frischer Snapshot ohne neue Venues (z.B. TOLLHAUS/SUBSTAGE nach v0.3.0) wird nicht mehr als Feed ausgeliefert — Filter-Chips zeigten sonst „keine Termine“, bis die 6h-TTL ablief
+<!-- Add bug fixes here -->
 
 ## 🔧 Improvements
 
