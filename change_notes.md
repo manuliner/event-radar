@@ -5,8 +5,7 @@
 
 ## 🎉 What's New
 
-- Finder-Filter: Venue- und Art-Chips mit Mehrfachauswahl; Datums-Presets (Diese Woche / Nächstes Wochenende / Von–Bis)
-- Merkliste-Credentials im Cookie: Rückkehr auf `/` ohne `?liste=` öffnet dieselbe Liste wieder
+<!-- Add new features here -->
 
 ## 🐛 Bug Fixes
 
@@ -14,8 +13,7 @@
 
 ## 🔧 Improvements
 
-- Past-Filter nach Uhrzeit: bereits begonnene Events mit bekannter Startzeit fallen aus Feed und Swipe-Deck
-- Teilen und Share-Code sitzen unter Gemeinsam → Freunde statt über Alle/Gemerkt/Finder
+<!-- Add improvements here -->
 
 ## 📚 Documentation
 
