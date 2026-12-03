@@ -112,6 +112,25 @@ export function berlinWallClock(iso: string): string {
   return `${match[1]}T${match[2]}:${match[3]}:${match[4] ?? "00"}`;
 }
 
+/** Upcoming Feed window: today through today + this many Berlin calendar days. */
+export const FEED_WINDOW_DAYS = 21;
+
+/**
+ * Whether an Event start sits after the Feed window (Europe/Berlin calendar day).
+ * The last included day is today + `windowDays` (21 → three weeks from today).
+ */
+export function isBeyondFeedHorizon(
+  iso: string,
+  now = new Date(),
+  windowDays = FEED_WINDOW_DAYS,
+): boolean {
+  const eventDay = berlinWallClock(iso).slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(eventDay)) return false;
+  const todayDay = toBerlinWallClock(now.toISOString()).slice(0, 10);
+  const lastDay = addBerlinCalendarDays(todayDay, windowDays);
+  return eventDay > lastDay;
+}
+
 /**
  * Whether an Event start is already over in Europe/Berlin.
  * Midnight (`00:00`) means unknown / all-day — kept until the calendar day ends.

@@ -1,17 +1,33 @@
 import {
+  isBeyondFeedHorizon,
   isPast,
   mergeListings,
   stampEventsTags,
+  type Event,
   type Listing,
   type ScanSnapshot,
   type VenueScanStatus,
 } from "@/packages/events";
 import type { VenueId } from "@/packages/venues";
 
-function withFreshTags(snapshot: ScanSnapshot): ScanSnapshot {
+function inFeedWindow(item: Listing | Event, stamped: Date): boolean {
+  return (
+    !isPast(item.startsAt, stamped) &&
+    !isBeyondFeedHorizon(item.startsAt, stamped)
+  );
+}
+
+function present(
+  snapshot: ScanSnapshot,
+  stamped: Date,
+  fromCache: boolean,
+): ScanSnapshot {
   return {
     ...snapshot,
-    events: stampEventsTags(snapshot.events),
+    fromCache,
+    events: stampEventsTags(
+      snapshot.events.filter((event) => inFeedWindow(event, stamped)),
+    ),
   };
 }
 
@@ -95,7 +111,9 @@ export function createScanService(
     const stamped = now();
     const results = await Promise.all(runners.map(runVenue));
     const listings = results.flatMap((r) => r.listings);
-    const upcoming = listings.filter((listing) => !isPast(listing.startsAt, stamped));
+    const upcoming = listings.filter((listing) =>
+      inFeedWindow(listing, stamped),
+    );
     const events = mergeListings(upcoming);
     const scannedAt = stamped.toISOString();
     const snapshot: ScanSnapshot = {
@@ -126,33 +144,33 @@ export function createScanService(
     const stamped = now();
     const force = opts?.force === true;
 
-    if (
-      !force &&
-      memory &&
-      isFresh(memory, ttlMs, stamped) &&
-      snapshotCoversCatalog(memory, runners)
-    ) {
-      return withFreshTags({ ...memory, fromCache: true });
+    if (force) {
+      return startRebuild();
     }
 
-    if (!force && !memory) {
+    if (!memory) {
       try {
         const persisted = await storage.read();
-        if (
-          persisted &&
-          isFresh(persisted, ttlMs, stamped) &&
-          snapshotCoversCatalog(persisted, runners)
-        ) {
-          memory = withFreshTags({ ...persisted, fromCache: true });
-          return memory;
+        if (persisted && snapshotCoversCatalog(persisted, runners)) {
+          memory = persisted;
         }
       } catch {
         // ignore corrupt / missing storage
       }
     }
 
-    // Coalesce concurrent rebuilds so a stale-cache stampede runs once.
-    return startRebuild();
+    if (memory && snapshotCoversCatalog(memory, runners)) {
+      if (!isFresh(memory, ttlMs, stamped)) {
+        // Serve the last Feed immediately; one coalesced Scan fills in later.
+        void startRebuild().catch(() => {
+          // Keep the stale snapshot; the next read retries the Scan.
+        });
+      }
+      return present(memory, stamped, true);
+    }
+
+    // Cold start (no usable snapshot) still has to wait for a Scan.
+    return present(await startRebuild(), now(), false);
   }
 
   return { getFeed };

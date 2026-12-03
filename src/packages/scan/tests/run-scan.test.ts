@@ -235,7 +235,7 @@ describe("createScanService", () => {
     expect(again.scannedAt).toBe("2026-12-01T10:05:00.000Z");
   });
 
-  it("rescans when the cache is older than the TTL", async () => {
+  it("serves a stale cache when the TTL expires and rebuilds in the background", async () => {
     let runs = 0;
     let nowMs = Date.parse("2026-12-01T10:00:00.000Z");
     const ttlMs = 6 * 60 * 60 * 1000;
@@ -281,10 +281,145 @@ describe("createScanService", () => {
 
     nowMs = Date.parse("2026-12-01T16:00:00.000Z");
     const staleRescan = await scan.getFeed();
+    expect(staleRescan.fromCache).toBe(true);
+    expect(staleRescan.scannedAt).toBe("2026-12-01T10:00:00.000Z");
+    expect(staleRescan.events[0]?.title).toBe("Band 1");
+
+    const rebuilt = await Promise.race([
+      (async () => {
+        for (;;) {
+          const next = await scan.getFeed();
+          if (next.events[0]?.title === "Band 2") return next;
+          await new Promise((resolve) => setTimeout(resolve, 5));
+        }
+      })(),
+      new Promise<never>((_, reject) => {
+        setTimeout(() => reject(new Error("background rebuild did not finish")), 1000);
+      }),
+    ]);
+    expect(rebuilt.events[0]?.title).toBe("Band 2");
+    expect(rebuilt.scannedAt).toBe("2026-12-01T16:00:00.000Z");
     expect(runs).toBe(2);
-    expect(staleRescan.fromCache).toBe(false);
-    expect(staleRescan.scannedAt).toBe("2026-12-01T16:00:00.000Z");
-    expect(staleRescan.events[0]?.title).toBe("Band 2");
+  });
+
+  it("does not wait on an in-flight stale rebuild", async () => {
+    let nowMs = Date.parse("2026-12-01T10:00:00.000Z");
+    const ttlMs = 6 * 60 * 60 * 1000;
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let runs = 0;
+
+    const scan = createScanService({
+      runners: [
+        {
+          venueId: "p8",
+          run: async () => {
+            runs += 1;
+            if (runs > 1) await gate;
+            return [
+              {
+                venueId: "p8",
+                title: `Band ${runs}`,
+                startsAt: "2026-12-10T20:00:00",
+                url: `https://p-acht.org/events/${runs}`,
+              },
+            ];
+          },
+        },
+      ],
+      ttlMs,
+      now: () => new Date(nowMs),
+      storage: {
+        async read() {
+          return null;
+        },
+        async write() {},
+      },
+    });
+
+    await scan.getFeed({ force: true });
+    nowMs = Date.parse("2026-12-01T16:00:00.000Z");
+
+    const stale = await scan.getFeed();
+    const concurrent = await scan.getFeed();
+    expect(stale.fromCache).toBe(true);
+    expect(concurrent.fromCache).toBe(true);
+    expect(stale.events[0]?.title).toBe("Band 1");
+    expect(concurrent.events[0]?.title).toBe("Band 1");
+    expect(runs).toBe(2);
+
+    release();
+  });
+
+  it("serves a stale on-disk snapshot without blocking the Feed read", async () => {
+    let runs = 0;
+    const staleCatalog: ScanSnapshot = {
+      scannedAt: "2026-12-01T10:00:00.000Z",
+      fromCache: false,
+      nextScanAfter: "2026-12-01T16:00:00.000Z",
+      events: [
+        {
+          id: "p8-stale",
+          fingerprint: "p8stalefingerprint",
+          venueId: "p8",
+          title: "Band 1",
+          startsAt: "2026-12-10T20:00:00",
+          url: "https://p-acht.org/events/1",
+          sources: [{ venueId: "p8", url: "https://p-acht.org/events/1" }],
+          tags: [],
+        },
+      ],
+      statuses: [{ venueId: "p8", ok: true, count: 1, durationMs: 12 }],
+    };
+
+    const scan = createScanService({
+      runners: [
+        {
+          venueId: "p8",
+          run: async () => {
+            runs += 1;
+            return [
+              {
+                venueId: "p8",
+                title: "Band 2",
+                startsAt: "2026-12-10T20:00:00",
+                url: "https://p-acht.org/events/2",
+              },
+            ];
+          },
+        },
+      ],
+      ttlMs: 6 * 60 * 60 * 1000,
+      now: () => new Date("2026-12-01T16:00:00.000Z"),
+      storage: {
+        async read() {
+          return staleCatalog;
+        },
+        async write() {},
+      },
+    });
+
+    const served = await scan.getFeed();
+    expect(served.fromCache).toBe(true);
+    expect(served.events[0]?.title).toBe("Band 1");
+    expect(served.scannedAt).toBe("2026-12-01T10:00:00.000Z");
+
+    const rebuilt = await Promise.race([
+      (async () => {
+        for (;;) {
+          const next = await scan.getFeed();
+          if (next.events[0]?.title === "Band 2") return next;
+          await new Promise((resolve) => setTimeout(resolve, 5));
+        }
+      })(),
+      new Promise<never>((_, reject) => {
+        setTimeout(() => reject(new Error("background rebuild did not finish")), 1000);
+      }),
+    ]);
+    expect(rebuilt.events[0]?.title).toBe("Band 2");
+    expect(runs).toBe(1);
   });
 
   it("rescans a still-fresh snapshot that lacks current catalog Venues", async () => {
@@ -456,6 +591,108 @@ describe("createScanService", () => {
     expect(result.statuses).toEqual([
       expect.objectContaining({ venueId: "p8", ok: true, count: 1 }),
     ]);
+  });
+
+  it("omits Listings beyond the 21-day Feed window", async () => {
+    const scan = createScanService({
+      runners: [
+        {
+          venueId: "p8",
+          run: async () => [
+            {
+              venueId: "p8",
+              title: "This month",
+              startsAt: "2026-12-10T20:00:00",
+              url: "https://p-acht.org/events/this-month",
+            },
+            {
+              venueId: "p8",
+              title: "Last included day",
+              startsAt: "2026-12-22T20:00:00",
+              url: "https://p-acht.org/events/last-day",
+            },
+            {
+              venueId: "p8",
+              title: "Too far",
+              startsAt: "2026-12-23T20:00:00",
+              url: "https://p-acht.org/events/too-far",
+            },
+          ],
+        },
+      ],
+      ttlMs: 60_000,
+      storage: {
+        async read() {
+          return null;
+        },
+        async write() {},
+      },
+      now: () => new Date("2026-12-01T12:00:00+01:00"),
+    });
+
+    const result = await scan.getFeed({ force: true });
+
+    expect(result.events.map((e) => e.title)).toEqual([
+      "This month",
+      "Last included day",
+    ]);
+    expect(result.statuses.find((s) => s.venueId === "p8")?.count).toBe(3);
+  });
+
+  it("trims a cached snapshot to the Feed window on serve", async () => {
+    const cached: ScanSnapshot = {
+      scannedAt: "2026-12-01T10:00:00.000Z",
+      fromCache: false,
+      nextScanAfter: "2026-12-01T16:00:00.000Z",
+      events: [
+        {
+          id: "near",
+          fingerprint: "nearfingerprintxx",
+          venueId: "p8",
+          title: "This month",
+          startsAt: "2026-12-10T20:00:00",
+          url: "https://p-acht.org/events/this-month",
+          sources: [
+            { venueId: "p8", url: "https://p-acht.org/events/this-month" },
+          ],
+          tags: [],
+        },
+        {
+          id: "far",
+          fingerprint: "farfingerprintxxx",
+          venueId: "p8",
+          title: "Too far",
+          startsAt: "2027-06-19T20:00:00",
+          url: "https://p-acht.org/events/too-far",
+          sources: [{ venueId: "p8", url: "https://p-acht.org/events/too-far" }],
+          tags: [],
+        },
+      ],
+      statuses: [{ venueId: "p8", ok: true, count: 2, durationMs: 12 }],
+    };
+
+    const scan = createScanService({
+      runners: [
+        {
+          venueId: "p8",
+          run: async () => {
+            throw new Error("must not rescan a fresh cache");
+          },
+        },
+      ],
+      ttlMs: 6 * 60 * 60 * 1000,
+      now: () => new Date("2026-12-01T12:00:00.000Z"),
+      storage: {
+        async read() {
+          return cached;
+        },
+        async write() {},
+      },
+    });
+
+    const result = await scan.getFeed();
+    expect(result.fromCache).toBe(true);
+    expect(result.events.map((e) => e.title)).toEqual(["This month"]);
   });
 
   it("omits past-dated P8 Listings from the Feed", async () => {
