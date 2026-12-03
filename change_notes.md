@@ -5,11 +5,11 @@
 
 ## 🎉 What's New
 
-- Merkliste-Deep-Link `?liste=` akzeptiert jetzt auch das **Handle** (`Name%231234`), zusätzlich zu Share code und Hex-Id
+<!-- Add new features here -->
 
 ## 🐛 Bug Fixes
 
-- Alle List-Swipe: freigelegte Fläche färbt sich ein und zeigt Icon (Herz merken / X ausblenden) auf der richtigen Seite
+<!-- Add bug fixes here -->
 
 ## 🔧 Improvements
 
