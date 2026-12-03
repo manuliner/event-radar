@@ -5,7 +5,7 @@
 
 ## 🎉 What's New
 
-- Scan läuft periodisch serverseitig (Boot + ca. 6h); Feed-Snapshot liegt in Postgres/PGlite. Clients lesen nur, sie scrapen nicht.
+<!-- Add new features here -->
 
 ## 🐛 Bug Fixes
 
@@ -13,7 +13,7 @@
 
 ## 🔧 Improvements
 
-- Feed: „Nächste 7 Tage laden“ holt jeweils eine Woche, nicht mehr alle späteren Termine auf einmal
+<!-- Add improvements here -->
 
 ## 📚 Documentation
 
