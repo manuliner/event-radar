@@ -54,7 +54,7 @@ export type InviteSharePhase =
   | "creating"
   | "copied"
   | "error"
-  /** Invite exists; OS share/clipboard lacked user activation — need a fresh tap. */
+  /** Invite exists; mobile share/clipboard lacked user activation — need a fresh tap. */
   | "manual";
 
 export function inviteShareButtonLabel(phase: InviteSharePhase): string {

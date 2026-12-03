@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, Share2 } from "lucide-react";
 import {
   formatHandle,
@@ -28,13 +28,15 @@ type MerklisteShareProps = {
   } | null>;
 };
 
+type PendingInvite = { text: string; url: string };
+
 /** Returns true only when the value is known to have been placed for the user. */
 async function writeClipboard(value: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(value);
     return true;
   } catch {
-    // Android Firefox often swallows prompt() (returns null with no UI).
+    // Mobile Chrome/Firefox often swallow prompt() (null, no UI).
     const result = window.prompt("Kopieren:", value);
     return typeof result === "string";
   }
@@ -44,12 +46,27 @@ function canUseOsShare(): boolean {
   return typeof navigator.share === "function";
 }
 
+/** Transient user activation — required for share/clipboard on mobile browsers. */
+function hasTransientUserActivation(): boolean {
+  const activation = (
+    navigator as Navigator & {
+      userActivation?: { isActive: boolean };
+    }
+  ).userActivation;
+  if (!activation) return true;
+  return activation.isActive;
+}
+
 type DeliverResult = "shared" | "copied" | "aborted" | "manual";
 
 async function deliverInviteShare(
   text: string,
   url: string,
 ): Promise<DeliverResult> {
+  // After await createInvite, Chrome/Firefox Android usually have no activation.
+  // Skip dead share/clipboard attempts and surface the link for a fresh tap.
+  if (!hasTransientUserActivation()) return "manual";
+
   const payload = { text, url };
   const osShareReady =
     canUseOsShare() &&
@@ -69,11 +86,28 @@ async function deliverInviteShare(
       if (error instanceof Error && error.name === "AbortError") {
         return "aborted";
       }
-      // NotAllowedError after await createInvite (Firefox loses user activation).
     }
   }
   if (await writeClipboard(text)) return "copied";
   return "manual";
+}
+
+function buildPending(
+  invite: { url: string; handle: string },
+  handle: MerklisteHandle | null,
+): PendingInvite {
+  const inviteHandle =
+    handle ?? parseHandle(invite.handle) ?? {
+      displayName: "Ich",
+      nameTag: "0000",
+    };
+  return {
+    url: invite.url,
+    text: merklisteInviteShareText({
+      url: invite.url,
+      handle: inviteHandle,
+    }),
+  };
 }
 
 export function MerklisteShare({
@@ -84,8 +118,14 @@ export function MerklisteShare({
 }: MerklisteShareProps) {
   const [copied, setCopied] = useState<"code" | null>(null);
   const [phase, setPhase] = useState<InviteSharePhase>("idle");
-  const [pendingText, setPendingText] = useState<string | null>(null);
-  const [pendingUrl, setPendingUrl] = useState<string | null>(null);
+  const [pending, setPending] = useState<PendingInvite | null>(null);
+  const warmPromiseRef = useRef<Promise<PendingInvite | null> | null>(null);
+  const onCreateInviteRef = useRef(onCreateInvite);
+  const handleRef = useRef(handle);
+  onCreateInviteRef.current = onCreateInvite;
+  handleRef.current = handle;
+
+  const shareReady = Boolean(shareCode || handle);
   const formatted = shareCode ? formatShareCode(shareCode) : null;
   const handleLabel = handle ? formatHandle(handle) : null;
 
@@ -94,47 +134,65 @@ export function MerklisteShare({
     window.setTimeout(() => setCopied(null), 1800);
   }
 
-  function clearPending() {
-    setPendingText(null);
-    setPendingUrl(null);
+  function ensureWarmPromise(): Promise<PendingInvite | null> {
+    if (warmPromiseRef.current) return warmPromiseRef.current;
+    warmPromiseRef.current = (async () => {
+      try {
+        const invite = await onCreateInviteRef.current();
+        if (!invite) {
+          warmPromiseRef.current = null;
+          return null;
+        }
+        return buildPending(invite, handleRef.current);
+      } catch {
+        warmPromiseRef.current = null;
+        return null;
+      }
+    })();
+    return warmPromiseRef.current;
+  }
+
+  // Prefetch so the share tap can call navigator.share with user activation
+  // still intact (mobile Chrome + Firefox drop activation across await).
+  useEffect(() => {
+    if (!shareReady) return;
+    let cancelled = false;
+    void (async () => {
+      const ready = await ensureWarmPromise();
+      if (cancelled || !ready) return;
+      setPending((prev) => prev ?? ready);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [shareReady]);
+
+  async function resolvePending(): Promise<PendingInvite | null> {
+    if (pending) return pending;
+    const ready = await ensureWarmPromise();
+    if (ready) setPending(ready);
+    else warmPromiseRef.current = null;
+    return ready;
   }
 
   async function share() {
     if (phase === "creating") return;
 
-    let text = pendingText;
-    let url = pendingUrl;
-
-    if (!text || !url) {
+    let ready = pending;
+    if (!ready) {
       setPhase("creating");
-      try {
-        const invite = await onCreateInvite();
-        if (!invite) {
-          setPhase("error");
-          return;
-        }
-        const inviteHandle =
-          handle ?? parseHandle(invite.handle) ?? {
-            displayName: "Ich",
-            nameTag: "0000",
-          };
-        text = merklisteInviteShareText({
-          url: invite.url,
-          handle: inviteHandle,
-        });
-        url = invite.url;
-        setPendingText(text);
-        setPendingUrl(url);
-      } catch {
+      ready = await resolvePending();
+      if (!ready) {
         setPhase("error");
         return;
       }
     }
 
     try {
-      const result = await deliverInviteShare(text, url);
+      const result = await deliverInviteShare(ready.text, ready.url);
       if (result === "shared") {
-        clearPending();
+        setPending(null);
+        warmPromiseRef.current = null;
         setPhase("idle");
         return;
       }
@@ -143,13 +201,16 @@ export function MerklisteShare({
         return;
       }
       if (result === "copied") {
-        clearPending();
+        setPending(null);
+        warmPromiseRef.current = null;
         setPhase("copied");
         window.setTimeout(() => setPhase("idle"), 1800);
         return;
       }
+      setPending(ready);
       setPhase("manual");
     } catch {
+      setPending(ready);
       setPhase("manual");
     }
   }
@@ -172,7 +233,6 @@ export function MerklisteShare({
         ? "Nur auf diesem Gerät gespeichert"
         : null;
   const inviteError = inviteShareStatusMessage(phase);
-  const shareReady = Boolean(shareCode || handle);
 
   return (
     <div className="space-y-3">
@@ -206,14 +266,14 @@ export function MerklisteShare({
           {inviteError}
         </p>
       ) : null}
-      {phase === "manual" && pendingUrl ? (
+      {phase === "manual" && pending ? (
         <button
           type="button"
           onClick={() => void share()}
           className="block w-full max-w-md select-all rounded-sm border border-[var(--ink-line)] bg-[color-mix(in_oklab,var(--canvas)_92%,#fff)] px-4 py-3 text-left font-mono text-sm break-all text-[var(--ink)] transition-colors hover:border-[var(--ink)]/40"
           aria-label="Einladungslink kopieren"
         >
-          {pendingUrl}
+          {pending.url}
         </button>
       ) : null}
 
