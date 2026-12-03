@@ -5,21 +5,23 @@
 
 ## 🎉 What's New
 
-- Merk-Zähler: Feed, Finder und Gemeinsam zeigen, wie oft ein Event über alle Merklisten hinweg gemerkt wurde
+<!-- Add new features here -->
 
 ## 🐛 Bug Fixes
 
+<!-- Add bug fixes here -->
 
 ## 🔧 Improvements
 
-- Aggregator-Deduplizierung: nah doppelte Titel (z.B. BÄMlab, Spiele, Art Action) fallen zu einem Event zusammen
+<!-- Add improvements here -->
 
 ## 📚 Documentation
 
-- Glossary: Merk-Zähler
+<!-- Add documentation changes here -->
 
 ## ⚠️ Breaking Changes
 
+<!-- Add breaking changes here (if any) -->
 
 ---
 *This file is automatically converted to release notes during production release.*
