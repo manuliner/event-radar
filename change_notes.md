@@ -5,8 +5,7 @@
 
 ## 🎉 What's New
 
-- Freunde über Einladung sind serverseitig und immer beidseitig (Connections als Quelle der Wahrheit)
-- Unfriend beendet die Verbindung für beide Seiten (`revoked_at` auf der Einladung)
+<!-- Add new features here -->
 
 ## 🐛 Bug Fixes
 
@@ -14,17 +13,15 @@
 
 ## 🔧 Improvements
 
-- Manuelles einseitiges Freunde-Add (Handle/Code) entfernt — Teilen/Einladung ist der Weg
-- Gemeinsam-Sync lädt Freunde nur noch aus Server-Connections
+<!-- Add improvements here -->
 
 ## 📚 Documentation
 
-- ADR-0016: server-mutual Friends; Glossar Friend/Einladung angepasst
+<!-- Add documentation changes here -->
 
 ## ⚠️ Breaking Changes
 
-- Einseitige lokal hinzugefügte Freunde verschwinden beim nächsten Connections-Sync
-- Migration `009_invite_revoke.sql` (nullable `revoked_at`)
+<!-- Add breaking changes here (if any) -->
 
 ---
 *This file is automatically converted to release notes during production release.*
