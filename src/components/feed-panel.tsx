@@ -26,6 +26,8 @@ import {
   adjustSaveCount,
   countInterestDecisions,
   dateFilterNeedsFullHorizon,
+  FEED_WINDOW_DAYS,
+  FEED_WINDOW_STEP_DAYS,
   feedEmptyMessage,
   filterEventsByDate,
   filterEventsByTag,
@@ -37,7 +39,9 @@ import {
   filterSwipeCandidates,
   findMatches,
   getInterestDecision,
+  resolveDateFilterRange,
   savedFeedEmptyMessage,
+  throughDaysToCover,
   type DateFilter,
   type Event,
   type InterestDecision,
@@ -49,11 +53,13 @@ import {
 const EMPTY_SAVE_COUNTS: SaveCountMap = Object.freeze({});
 
 function LaterEventsControl({
-  count,
+  remaining,
+  throughDays,
   status,
   onLoad,
 }: {
-  count: number;
+  remaining: number;
+  throughDays: number;
   status: "idle" | "loading" | "error";
   onLoad: () => void;
 }) {
@@ -66,13 +72,13 @@ function LaterEventsControl({
         className="inline-flex min-h-9 items-center border border-[var(--ink-line)] bg-transparent px-3 py-1.5 text-sm text-[var(--ink)] hover:border-[var(--ink)]/40 disabled:opacity-50"
       >
         {status === "loading"
-          ? "Lade spätere Termine…"
-          : `Spätere Termine laden (${count})`}
+          ? "Lade nächste 7 Tage…"
+          : "Nächste 7 Tage laden"}
       </button>
       <p className="mt-2 text-sm text-[var(--ink-muted)]">
         {status === "error"
           ? "Spätere Termine konnten nicht geladen werden."
-          : "Der Feed zeigt die nächsten 21 Tage. Weitere Termine laden, wenn du weiter vorausschauen willst."}
+          : `Der Feed zeigt die nächsten ${throughDays} Tage. Noch ${remaining} ${remaining === 1 ? "Termin" : "Termine"} danach — jeweils 7 Tage nachladen.`}
       </p>
     </div>
   );
@@ -146,14 +152,16 @@ function FeedPanelInner({
   );
   const [onboardingInviteLoading, setOnboardingInviteLoading] = useState(false);
   const [onboardingDisplayName, setOnboardingDisplayName] = useState("du");
-  const [laterEvents, setLaterEvents] = useState<Event[] | null>(null);
+  const [loadedEvents, setLoadedEvents] = useState<Event[] | null>(null);
+  const [throughDays, setThroughDays] = useState(FEED_WINDOW_DAYS);
+  const [remainingBeyond, setRemainingBeyond] = useState(beyondWindowCount);
   const [horizonStatus, setHorizonStatus] = useState<
     "idle" | "loading" | "error"
   >("idle");
   const laterLoadInFlight = useRef(false);
 
-  const events = laterEvents ?? windowEvents;
-  const canLoadLater = beyondWindowCount > 0 && laterEvents === null;
+  const events = loadedEvents ?? windowEvents;
+  const canLoadLater = remainingBeyond > 0;
 
   const upcoming = filterOutPastEvents(events);
   const venueFiltered = filterEventsByVenue(upcoming, venueFilter);
@@ -366,31 +374,55 @@ function FeedPanelInner({
     await syncFriends(credentials.listId, credentials.writeToken);
   }, [credentials, syncFriends]);
 
-  const loadLaterEvents = useCallback(async () => {
-    if (laterEvents || laterLoadInFlight.current) return;
+  const loadThroughDays = useCallback(async (nextThroughDays: number) => {
+    if (laterLoadInFlight.current) return;
+    if (nextThroughDays <= throughDays && loadedEvents) return;
     laterLoadInFlight.current = true;
     setHorizonStatus("loading");
     try {
-      const response = await fetch("/api/events?horizon=all", {
-        cache: "no-store",
-        headers: { Accept: "application/json" },
-      });
+      const response = await fetch(
+        `/api/events?throughDays=${nextThroughDays}`,
+        {
+          cache: "no-store",
+          headers: { Accept: "application/json" },
+        },
+      );
       if (!response.ok) throw new Error("horizon fetch failed");
-      const body = (await response.json()) as { events?: Event[] };
+      const body = (await response.json()) as {
+        events?: Event[];
+        beyondWindowCount?: number;
+      };
       if (!Array.isArray(body.events)) throw new Error("horizon fetch failed");
-      setLaterEvents(body.events);
+      setLoadedEvents(body.events);
+      setThroughDays(nextThroughDays);
+      setRemainingBeyond(
+        typeof body.beyondWindowCount === "number"
+          ? body.beyondWindowCount
+          : 0,
+      );
       setHorizonStatus("idle");
     } catch {
-      laterLoadInFlight.current = false;
       setHorizonStatus("error");
+    } finally {
+      laterLoadInFlight.current = false;
     }
-  }, [laterEvents]);
+  }, [loadedEvents, throughDays]);
 
   useEffect(() => {
-    if (!canLoadLater) return;
-    if (!dateFilterNeedsFullHorizon(dateFilter)) return;
-    void loadLaterEvents();
-  }, [canLoadLater, dateFilter, loadLaterEvents]);
+    setLoadedEvents(null);
+    setThroughDays(FEED_WINDOW_DAYS);
+    setRemainingBeyond(beyondWindowCount);
+  }, [windowEvents, beyondWindowCount]);
+
+  useEffect(() => {
+    if (!dateFilterNeedsFullHorizon(dateFilter, new Date(), throughDays)) {
+      return;
+    }
+    const range = resolveDateFilterRange(dateFilter);
+    if (!range) return;
+    const needed = throughDaysToCover(range.to);
+    if (needed > throughDays) void loadThroughDays(needed);
+  }, [dateFilter, throughDays, loadThroughDays]);
 
   const onAddFriendFromInput = useCallback(
     async (name: string, codeOrHandle: string) => {
@@ -536,9 +568,12 @@ function FeedPanelInner({
 
           {canLoadLater ? (
             <LaterEventsControl
-              count={beyondWindowCount}
+              remaining={remainingBeyond}
+              throughDays={throughDays}
               status={horizonStatus}
-              onLoad={() => void loadLaterEvents()}
+              onLoad={() =>
+                void loadThroughDays(throughDays + FEED_WINDOW_STEP_DAYS)
+              }
             />
           ) : null}
 
@@ -571,9 +606,12 @@ function FeedPanelInner({
               />
               {canLoadLater ? (
                 <LaterEventsControl
-                  count={beyondWindowCount}
+                  remaining={remainingBeyond}
+                  throughDays={throughDays}
                   status={horizonStatus}
-                  onLoad={() => void loadLaterEvents()}
+                  onLoad={() =>
+                    void loadThroughDays(throughDays + FEED_WINDOW_STEP_DAYS)
+                  }
                 />
               ) : null}
             </>
@@ -588,9 +626,12 @@ function FeedPanelInner({
               />
               {canLoadLater ? (
                 <LaterEventsControl
-                  count={beyondWindowCount}
+                  remaining={remainingBeyond}
+                  throughDays={throughDays}
                   status={horizonStatus}
-                  onLoad={() => void loadLaterEvents()}
+                  onLoad={() =>
+                    void loadThroughDays(throughDays + FEED_WINDOW_STEP_DAYS)
+                  }
                 />
               ) : null}
             </>

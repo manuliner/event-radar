@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   FEED_WINDOW_DAYS,
+  FEED_WINDOW_STEP_DAYS,
+  throughDaysToCover,
   formatDayHeading,
   formatEventWhen,
   isBeyondFeedHorizon,
@@ -79,6 +81,21 @@ describe("isBeyondFeedHorizon (Europe/Berlin calendar day)", () => {
   it("keeps a UTC instant that is still inside the Berlin window", () => {
     // 16:00 UTC Dec 22 → 17:00 CET Dec 22
     expect(isBeyondFeedHorizon("2026-12-22T16:00:00.000Z", now)).toBe(false);
+  });
+});
+
+describe("throughDaysToCover", () => {
+  // 10:00 Berlin on 2026-12-01 → 21-day window ends 2026-12-22
+  const now = new Date("2026-12-01T09:00:00.000Z");
+
+  it("stays on the default window for a day already inside it", () => {
+    expect(FEED_WINDOW_STEP_DAYS).toBe(7);
+    expect(throughDaysToCover("2026-12-22", now)).toBe(21);
+  });
+
+  it("steps 7 days to cover the day after the default window", () => {
+    expect(throughDaysToCover("2026-12-23", now)).toBe(28);
+    expect(throughDaysToCover("2026-12-29", now)).toBe(28);
   });
 });
 

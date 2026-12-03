@@ -38,6 +38,6 @@ export type ScanSnapshot = {
   statuses: VenueScanStatus[];
   fromCache: boolean;
   nextScanAfter: string;
-  /** Upcoming Events past the 21-day window, omitted from `events`. */
+  /** Upcoming Events past the presented window, omitted from `events`. */
   beyondWindowCount: number;
 };

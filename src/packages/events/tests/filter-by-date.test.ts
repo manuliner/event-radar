@@ -120,4 +120,14 @@ describe("dateFilterNeedsFullHorizon", () => {
       ),
     ).toBe(true);
   });
+
+  it("is false once the loaded window already covers Von–Bis", () => {
+    expect(
+      dateFilterNeedsFullHorizon(
+        { kind: "von-bis", from: "2026-12-20", to: "2026-12-24" },
+        now,
+        28,
+      ),
+    ).toBe(false);
+  });
 });

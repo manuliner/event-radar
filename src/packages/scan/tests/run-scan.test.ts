@@ -769,6 +769,12 @@ describe("createScanService", () => {
               startsAt: "2026-12-23T20:00:00",
               url: "https://p-acht.org/events/too-far",
             },
+            {
+              venueId: "p8",
+              title: "Next summer",
+              startsAt: "2027-06-19T20:00:00",
+              url: "https://p-acht.org/events/next-summer",
+            },
           ],
         },
       ],
@@ -788,16 +794,16 @@ describe("createScanService", () => {
       "This month",
       "Last included day",
     ]);
-    expect(result.beyondWindowCount).toBe(1);
-    expect(result.statuses.find((s) => s.venueId === "p8")?.count).toBe(3);
+    expect(result.beyondWindowCount).toBe(2);
+    expect(result.statuses.find((s) => s.venueId === "p8")?.count).toBe(4);
 
-    const later = await scan.getFeed({ horizon: "all" });
-    expect(later.events.map((e) => e.title)).toEqual([
+    const week = await scan.getFeed({ throughDays: 28 });
+    expect(week.events.map((e) => e.title)).toEqual([
       "This month",
       "Last included day",
       "Too far",
     ]);
-    expect(later.beyondWindowCount).toBe(0);
+    expect(week.beyondWindowCount).toBe(1);
   });
 
   it("trims a cached snapshot to the Feed window on serve", async () => {
@@ -857,12 +863,9 @@ describe("createScanService", () => {
     expect(result.events.map((e) => e.title)).toEqual(["This month"]);
     expect(result.beyondWindowCount).toBe(1);
 
-    const later = await scan.getFeed({ horizon: "all" });
-    expect(later.events.map((e) => e.title)).toEqual([
-      "This month",
-      "Too far",
-    ]);
-    expect(later.beyondWindowCount).toBe(0);
+    const week = await scan.getFeed({ throughDays: 28 });
+    expect(week.events.map((e) => e.title)).toEqual(["This month"]);
+    expect(week.beyondWindowCount).toBe(1);
   });
 
   it("omits past-dated P8 Listings from the Feed", async () => {

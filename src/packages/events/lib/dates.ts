@@ -115,6 +115,29 @@ export function berlinWallClock(iso: string): string {
 /** Upcoming Feed window: today through today + this many Berlin calendar days. */
 export const FEED_WINDOW_DAYS = 21;
 
+/** How far a lazy Feed load extends the window (Berlin calendar days). */
+export const FEED_WINDOW_STEP_DAYS = 7;
+
+/**
+ * Smallest window of `minDays`, then +`stepDays`, that includes `day`.
+ * `2026-12-01` + 21 → `2026-12-22`; the next day needs 28.
+ */
+export function throughDaysToCover(
+  day: string,
+  now = new Date(),
+  minDays = FEED_WINDOW_DAYS,
+  stepDays = FEED_WINDOW_STEP_DAYS,
+): number {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return minDays;
+  const today = toBerlinWallClock(now.toISOString()).slice(0, 10);
+  let through = minDays;
+  while (addBerlinCalendarDays(today, through) < day) {
+    through += stepDays;
+    if (through > 800) return through;
+  }
+  return through;
+}
+
 /**
  * Whether an Event start sits after the Feed window (Europe/Berlin calendar day).
  * The last included day is today + `windowDays` (21 → three weeks from today).
