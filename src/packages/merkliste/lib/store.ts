@@ -21,7 +21,7 @@ import {
   evaluateWriteToken,
   isValidWriteToken,
 } from "./write-token";
-import { parseFriendBook, upsertFriend } from "./friend-book";
+import { parseFriendBook, removeFriend, upsertFriend } from "./friend-book";
 import { MAX_INTEREST_KEY_LENGTH, type SaveCountMap } from "@/packages/events/finder";
 import type { FriendRef } from "@/packages/events/matches";
 
@@ -256,6 +256,24 @@ export async function addFriendToMerklisteBook(
   );
   if (!rows[0]) return;
   const next = upsertFriend(parseFriendBook(rows[0].friends), friend);
+  await sql(
+    `update merklisten set friends = $2::jsonb where id = $1`,
+    [listId, JSON.stringify(next)],
+  );
+}
+
+/** Server-side Friend book removal (invite revoke). No Write token. */
+export async function removeFriendFromMerklisteBook(
+  listId: string,
+  friendListId: string,
+): Promise<void> {
+  if (!isValidListId(listId)) return;
+  const rows = await sql<{ friends: unknown }>(
+    `select friends from merklisten where id = $1`,
+    [listId],
+  );
+  if (!rows[0]) return;
+  const next = removeFriend(parseFriendBook(rows[0].friends), friendListId);
   await sql(
     `update merklisten set friends = $2::jsonb where id = $1`,
     [listId, JSON.stringify(next)],

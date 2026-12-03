@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { parseFriendBook } from "@/packages/merkliste/friend-book";
+import { revokeFriendConnection } from "@/packages/merkliste/invite-store";
 import { isValidListId } from "@/packages/merkliste/list-id";
 import {
   readMerklisteFriends,
@@ -89,4 +90,46 @@ export async function PUT(request: Request, context: RouteContext) {
   }
 
   return NextResponse.json({ friends: result.friends });
+}
+
+/**
+ * Revoke a mutual Friend (accepted Einladung) for both sides.
+ * Query: ?shareCode=XXXXXXXX
+ */
+export async function DELETE(request: Request, context: RouteContext) {
+  const { id } = await context.params;
+  if (!isValidListId(id)) {
+    return NextResponse.json(
+      { error: "Ungültige Merkliste-Adresse" },
+      { status: 400 },
+    );
+  }
+
+  const writeToken = readWriteTokenHeader(request);
+  if (!writeToken) {
+    return NextResponse.json(
+      { error: "Write-Token fehlt oder ist ungültig" },
+      { status: 401 },
+    );
+  }
+
+  const shareCode = new URL(request.url).searchParams.get("shareCode") ?? "";
+  const result = await revokeFriendConnection({
+    listId: id,
+    writeToken,
+    friendShareCode: shareCode,
+  });
+  if (!result.ok) {
+    return NextResponse.json(
+      { error: result.message },
+      { status: result.status },
+    );
+  }
+
+  return NextResponse.json({
+    connections: result.connections.map((connection) => ({
+      name: connection.displayName,
+      listId: connection.shareCode,
+    })),
+  });
 }

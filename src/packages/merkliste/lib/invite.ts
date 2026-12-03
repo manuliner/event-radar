@@ -16,6 +16,8 @@ export type MerklisteInvite = {
   to: InviteProfile | null;
   createdAt: string;
   acceptedAt: string | null;
+  /** Set when either side unfriends; Connections ignore revoked invites. */
+  revokedAt: string | null;
 };
 
 export type FriendConnection = {
@@ -97,7 +99,7 @@ export function connectionFromCounterpart(
   meListId: string,
   invite: MerklisteInvite,
 ): FriendConnection | null {
-  if (!invite.to || !invite.acceptedAt) return null;
+  if (!invite.to || !invite.acceptedAt || invite.revokedAt) return null;
   if (invite.from.listId === meListId) {
     return {
       shareCode: invite.to.shareCode,
