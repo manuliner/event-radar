@@ -1,4 +1,8 @@
 import {
+  parseHandle,
+  type MerklisteHandle,
+} from "@/lib/merkliste-handle";
+import {
   isValidListRef,
   parseMerklisteShareInput,
 } from "@/lib/merkliste-share-code";
@@ -8,6 +12,19 @@ export const FRIEND_STORAGE_KEY = "event-radar:friends:v1";
 
 const MAX_FRIENDS = 40;
 const MAX_NAME_LENGTH = 40;
+
+export type FriendAddInput =
+  | { kind: "code"; listId: string }
+  | { kind: "handle"; handle: MerklisteHandle };
+
+/** Prefer Handle (`Name#1234`), else Share code / `?liste=`. */
+export function parseFriendAddInput(raw: string): FriendAddInput | null {
+  const handle = parseHandle(raw);
+  if (handle) return { kind: "handle", handle };
+  const listId = parseMerklisteShareInput(raw);
+  if (listId) return { kind: "code", listId };
+  return null;
+}
 
 export function normalizeFriendName(name: string): string {
   return name.trim().slice(0, MAX_NAME_LENGTH);

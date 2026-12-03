@@ -53,7 +53,7 @@ export function findMatches(
 
 export function matchesEmptyMessage(friendCount: number): string {
   if (friendCount === 0) {
-    return "Noch keine Freunde. Schick deinen Code oder trag den Code einer anderen Person ein.";
+    return "Noch keine Freunde. Teile deinen Link oder trag Handle bzw. Code einer anderen Person ein.";
   }
   return "Gerade keine gemeinsamen Termine. Merk dir was im Finder — sobald jemand dasselbe merkt, steht es hier.";
 }

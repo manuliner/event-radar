@@ -224,7 +224,7 @@ export function InterestFinder({
       </div>
       <p className="mt-2 max-w-md text-sm leading-relaxed text-[var(--ink-muted)]">
         Rechts merken · Links ausblenden. Unter Gemeinsam siehst du, wohin
-        Freunde auch wollen — wenn ihr eure Codes tauscht.
+        Freunde auch wollen — wenn ihr einen Link teilt.
       </p>
 
       <div className="relative mx-auto mt-6 aspect-[10/14] w-full max-w-md touch-none select-none">

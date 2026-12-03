@@ -29,7 +29,7 @@ export default function Home() {
             Event Radar
           </h1>
           <p className="mt-4 max-w-md text-base leading-relaxed text-[var(--ink-muted)] sm:text-lg">
-            Programme aus Karlsruhe. Merk dir Termine, teile deinen Code, und
+            Programme aus Karlsruhe. Merk dir Termine, teile einen Link, und
             sieh unter Gemeinsam, wohin ihr beide wollt.
           </p>
         </header>

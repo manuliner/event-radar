@@ -57,8 +57,16 @@ Aggregierte Anzahl, wie oft ein **Event** (per **Fingerprint**) über alle **Mer
 _Avoid_: Likes, Popularitätsscore, Vote
 
 **Share code**:
-Acht Crockford-Zeichen, angezeigt als `XXXX-XXXX`. Damit trägt ein **Friend** die fremde **Merkliste** in sein lokales Buch ein (nur lesen). Nicht der **Write token**, nicht die interne 32-hex-Id.
+Acht Crockford-Zeichen, angezeigt als `XXXX-XXXX`. Fallback, um eine fremde **Merkliste** lokal als **Friend** einzutragen (nur lesen). Nicht der **Write token**, nicht die interne 32-hex-Id; primärer Tausch ist die **Einladung**.
 _Avoid_: PIN, invite code, hex id, deep link (als primärer Tausch)
+
+**Handle**:
+Öffentliche Anzeige-Identität einer **Merkliste** im Discord-Stil `Name#Tag` (änderbarer Anzeigename, zufälliger vierstelliger Tag). Primär sichtbar für Menschen; Lookup für manuelles Friend-Add.
+_Avoid_: Username, Nickname, Discord-Tag allein
+
+**Einladung**:
+Einmaliger, unguessbarer Share-Link (`?zusammen=`), der Absender-**Handle** und **Share code** trägt. Beim Öffnen verbindet er beide Seiten als **Friends** für **Matches**.
+_Avoid_: Invite code, Friend request (kein Account-Graph), Deep link `?liste=`
 
 **Finder**:
 Der Swipe-Deck-Modus zum Entscheiden über noch offene **Events** (merken / ausblenden). Neue, noch nicht anerkannte Events lösen einen Hinweis aus.
@@ -69,7 +77,7 @@ Privates Secret zum Aktualisieren einer **Merkliste**. Bleibt auf dem Gerät (od
 _Avoid_: Password, API key (zu generisch), owner secret
 
 **Friend**:
-Lokal gespeicherter Eintrag aus Anzeigename plus fremdem **Share code**, um deren gemerkte **Fingerprints** für **Matches** zu laden.
+Lokal gespeicherter Eintrag aus Anzeigename plus fremdem **Share code**, um deren gemerkte **Fingerprints** für **Matches** zu laden. Entsteht per **Einladung** (beidseitig) oder manuell per **Handle** / **Share code** (einseitig).
 _Avoid_: Follower, contact, buddy
 
 **Match**:
