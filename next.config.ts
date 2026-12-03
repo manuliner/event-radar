@@ -9,6 +9,18 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["@electric-sql/pglite"],
   // PGlite ships WASM + FS helpers that NFT can miss for /api/lists.
   outputFileTracingIncludes: {
+    "/": [
+      "./node_modules/@electric-sql/pglite/**/*",
+      "./migrations/**/*",
+    ],
+    "/api/events": [
+      "./node_modules/@electric-sql/pglite/**/*",
+      "./migrations/**/*",
+    ],
+    "/api/scan": [
+      "./node_modules/@electric-sql/pglite/**/*",
+      "./migrations/**/*",
+    ],
     "/api/lists/**": [
       "./node_modules/@electric-sql/pglite/**/*",
       "./migrations/**/*",

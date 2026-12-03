@@ -37,7 +37,7 @@ Pro-**Venue**-Ergebnis eines **Scans** (ok / fehlgeschlagen, Anzahl Listings). F
 _Avoid_: Health check, monitor
 
 **Scan**:
-Ein Durchlauf, der alle konfigurierten **Venue**-Seiten holt, **Listings** extrahiert und den **Feed** neu aufbaut. Nutzt einen Cache (~6h) und kann manuell erzwungen werden.
+Ein periodischer serverseitiger Durchlauf (~6h), der alle konfigurierten **Venue**-Seiten holt, **Listings** extrahiert und den **Feed** neu aufbaut. Kann manuell erzwungen werden. Clients lesen nur den gespeicherten Feed — sie scrapen nicht.
 _Avoid_: Crawl (impliziert offene Websuche), Sync, Import
 
 **Source page**:

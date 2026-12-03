@@ -56,10 +56,10 @@ async function FeedSection() {
     const feed = await getFeed();
     events = feed.events;
     beyondWindowCount = feed.beyondWindowCount;
-    scannedAt = feed.scannedAt;
+    scannedAt = feed.scannedAt || null;
     statuses = feed.statuses;
   } catch (err) {
-    error = err instanceof Error ? err.message : "Scan fehlgeschlagen";
+    error = err instanceof Error ? err.message : "Feed konnte nicht geladen werden";
   }
 
   const scannedLabel = scannedAt
@@ -80,6 +80,8 @@ async function FeedSection() {
         <ScanFailures statuses={statuses} />
         {error ? (
           <FeedErrorState detail={error} />
+        ) : !scannedAt ? (
+          <FeedLoadingState />
         ) : (
           <FeedPanel events={events} beyondWindowCount={beyondWindowCount} />
         )}
