@@ -1,7 +1,10 @@
 name: Release CD
 
-# Build → Docker Hub → mockingbird restart → health check.
+# Build → Docker Hub + GHCR (dual-publish) → mockingbird restart → health check.
+# Host still pulls Hub until infrastructure Phase B (imageRepo → ghcr.io).
 # Secrets (repo): DOCKER_USERNAME, DOCKER_TOKEN, EVENT_RADAR_DEPLOY_SSH_KEY
+# GHCR uses job GITHUB_TOKEN (packages: write) — no long-lived GHCR secret.
+# Plan: manuliner/infrastructure docs/runbooks/short-lived-cd-pilot.md Phase A
 #
 # Triggers:
 # - push tag v*.*.*
@@ -21,6 +24,8 @@ on:
 env:
   REGISTRY: docker.io
   IMAGE_NAME: manulinger/event-radar
+  GHCR_REGISTRY: ghcr.io
+  GHCR_IMAGE_NAME: manuliner/event-radar
   SERVER_HOST: 185.228.137.40
   SERVER_ALIAS: mockingbird
   PROD_HEALTH_URL: https://radar.loco.vision/api/health
@@ -31,6 +36,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      packages: write
 
     steps:
       - name: Checkout
@@ -69,6 +75,13 @@ jobs:
           username: ${{ secrets.DOCKER_USERNAME }}
           password: ${{ secrets.DOCKER_TOKEN }}
 
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.GHCR_REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Build and push
         uses: docker/build-push-action@v6
         with:
@@ -79,6 +92,9 @@ jobs:
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.ver.outputs.version }}
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:prod-latest
+            ${{ env.GHCR_REGISTRY }}/${{ env.GHCR_IMAGE_NAME }}:${{ steps.ver.outputs.version }}
+            ${{ env.GHCR_REGISTRY }}/${{ env.GHCR_IMAGE_NAME }}:latest
+            ${{ env.GHCR_REGISTRY }}/${{ env.GHCR_IMAGE_NAME }}:prod-latest
           build-args: |
             APP_VERSION=${{ steps.ver.outputs.version }}
             BUILD_TIME=${{ steps.build-time.outputs.build_time }}
@@ -143,7 +159,8 @@ jobs:
           {
             echo "## Event Radar deploy"
             echo "- **Version:** ${{ steps.ver.outputs.version }}"
-            echo "- **Image:** \`${{ env.IMAGE_NAME }}:${{ steps.ver.outputs.version }}\`"
+            echo "- **Hub image:** \`${{ env.IMAGE_NAME }}:${{ steps.ver.outputs.version }}\` (host pull)"
+            echo "- **GHCR image:** \`${{ env.GHCR_REGISTRY }}/${{ env.GHCR_IMAGE_NAME }}:${{ steps.ver.outputs.version }}\` (dual-publish; Phase A)"
             echo "- **Host:** ${{ env.SERVER_ALIAS }} (${{ env.SERVER_HOST }})"
             echo "- **Health:** ${{ env.PROD_HEALTH_URL }}"
           } >> "$GITHUB_STEP_SUMMARY"
