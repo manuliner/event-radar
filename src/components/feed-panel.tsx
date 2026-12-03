@@ -5,7 +5,6 @@ import { FeedList } from "@/components/feed-list";
 import { FeedModeSwitch, type FeedMode } from "@/components/feed-mode-switch";
 import { GemeinsamPanel } from "@/components/gemeinsam-panel";
 import { InterestFinder } from "@/components/interest-finder";
-import { MerklisteShare } from "@/components/merkliste-share";
 import { NewEventsHint } from "@/components/new-events-hint";
 import { TagFilterControl } from "@/components/tag-filter";
 import { VenueFilterControl } from "@/components/venue-filter";
@@ -106,8 +105,6 @@ function FeedPanelInner({ events }: FeedPanelProps) {
 
   return (
     <div ref={panelRef}>
-      <MerklisteShare shareCode={shareCode} syncState={syncState} />
-
       <FeedModeSwitch
         value={mode}
         onChange={(next) => {
@@ -126,6 +123,8 @@ function FeedPanelInner({ events }: FeedPanelProps) {
           events={events}
           interests={interests}
           credentials={credentials}
+          shareCode={shareCode}
+          syncState={syncState}
           friends={friends}
           loads={loads}
           onAddFriend={addFriend}
