@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { FeedErrorState, FeedLoadingState } from "@/components/feed-states";
 import { FeedPanel } from "@/components/feed-panel";
 import { RefreshControl } from "@/components/refresh-control";
-import { ScanStatus } from "@/components/scan-status";
+import { ScanDetails, ScanFailures } from "@/components/scan-status";
 import { getFeed } from "@/lib/store";
 import type { Event, VenueScanStatus } from "@/packages/events";
 
@@ -32,14 +32,9 @@ export default function Home() {
           </p>
         </header>
 
-        <section
-          className="animate-[fade-rise_0.8s_ease-out_0.12s_both]"
-          aria-label="Event-Feed"
-        >
-          <Suspense fallback={<FeedLoadingState />}>
-            <FeedSection />
-          </Suspense>
-        </section>
+        <Suspense fallback={<FeedLoadingState />}>
+          <FeedSection />
+        </Suspense>
       </main>
     </div>
   );
@@ -71,10 +66,23 @@ async function FeedSection() {
     : null;
 
   return (
-    <>
-      <RefreshControl scannedLabel={scannedLabel} />
-      <ScanStatus statuses={statuses} />
-      {error ? <FeedErrorState detail={error} /> : <FeedPanel events={events} />}
-    </>
+    <div className="flex flex-1 flex-col">
+      <section
+        className="animate-[fade-rise_0.8s_ease-out_0.12s_both]"
+        aria-label="Event-Feed"
+      >
+        <RefreshControl scannedLabel={scannedLabel} />
+        <ScanFailures statuses={statuses} />
+        {error ? (
+          <FeedErrorState detail={error} />
+        ) : (
+          <FeedPanel events={events} />
+        )}
+      </section>
+
+      <footer className="mt-auto border-t border-[var(--ink-line)] pt-6 pb-2">
+        <ScanDetails statuses={statuses} />
+      </footer>
+    </div>
   );
 }
