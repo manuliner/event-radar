@@ -5,7 +5,8 @@
 
 ## 🎉 What's New
 
-<!-- Add new features here -->
+- Freunde synchronisieren sich mit dem Geräteschlüssel über Geräte hinweg (Friend-Book + Einladungs-Connections)
+- Listen-Wechsel bei abweichendem `?liste=`-Link als In-App-Modal statt Browser-Dialog
 
 ## 🐛 Bug Fixes
 
