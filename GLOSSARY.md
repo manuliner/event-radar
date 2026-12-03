@@ -52,6 +52,10 @@ _Avoid_: Collision, Clash
 Die persönliche, sharebare Sammlung gemerkter **Events** eines Besuchers (**Finder**: rechts swipen). Intern eine unguessbare 32-hex-Id plus **Write token**; für **Friends** ein kurzer **Share code**. Lokal und serverseitig gespeichert — kein Login (ADR-0010 / 0012).
 _Avoid_: Wishlist, Favorites-Account, Bookmark-Sync; Interest list
 
+**Merk-Zähler**:
+Aggregierte Anzahl, wie oft ein **Event** (per **Fingerprint**) über alle **Merklisten** hinweg gemerkt wurde. Nur die Summe — keine Identitäten.
+_Avoid_: Likes, Popularitätsscore, Vote
+
 **Share code**:
 Acht Crockford-Zeichen, angezeigt als `XXXX-XXXX`. Damit trägt ein **Friend** die fremde **Merkliste** in sein lokales Buch ein (nur lesen). Nicht der **Write token**, nicht die interne 32-hex-Id.
 _Avoid_: PIN, invite code, hex id, deep link (als primärer Tausch)

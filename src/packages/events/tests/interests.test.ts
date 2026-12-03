@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  adjustSaveCount,
   clearInterestDecision,
   clearInterestDecisions,
   countInterestDecisions,
@@ -11,8 +12,11 @@ import {
   newSwipeHintMessage,
   normalizeInterestMap,
   normalizeKnownEventIds,
+  saveCountLabel,
+  saveCountMark,
   savedFeedEmptyMessage,
   swipeDeckEmptyMessage,
+  tallySavedCounts,
   toggleSavedInterest,
   type Event,
   type InterestMap,
@@ -145,5 +149,30 @@ describe("interest decisions", () => {
     expect(newSwipeHintMessage(0)).toBe("");
     expect(newSwipeHintMessage(1)).toMatch(/Ein neues Event/);
     expect(newSwipeHintMessage(4)).toMatch(/4 neue Events/);
+  });
+
+  it("tallies how often each Event is gemerkt across Merklisten", () => {
+    expect(
+      tallySavedCounts([
+        { a: "saved", b: "dismissed" },
+        { a: "saved", c: "saved" },
+        { a: "dismissed", b: "saved" },
+      ]),
+    ).toEqual({ a: 2, b: 1, c: 1 });
+  });
+
+  it("adjusts a Merk-Zähler optimistically without going negative", () => {
+    expect(adjustSaveCount({}, "a", 1)).toEqual({ a: 1 });
+    expect(adjustSaveCount({ a: 2 }, "a", -1)).toEqual({ a: 1 });
+    expect(adjustSaveCount({ a: 1 }, "a", -1)).toEqual({});
+    expect(adjustSaveCount({}, "a", -1)).toEqual({});
+  });
+
+  it("formats Merk-Zähler marks and labels in German", () => {
+    expect(saveCountMark(0)).toBe("");
+    expect(saveCountMark(3)).toBe("3×");
+    expect(saveCountLabel(0)).toBe("");
+    expect(saveCountLabel(1)).toBe("1-mal gemerkt");
+    expect(saveCountLabel(4)).toBe("4-mal gemerkt");
   });
 });

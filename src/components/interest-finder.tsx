@@ -11,9 +11,12 @@ import { Heart, RotateCcw, X } from "lucide-react";
 import {
   eventKindLabel,
   formatEventWhen,
+  saveCountLabel,
+  saveCountMark,
   swipeDeckEmptyMessage,
   type Event,
   type InterestDecision,
+  type SaveCountMap,
 } from "@/packages/events";
 import { VENUE_BY_ID } from "@/packages/venues";
 import { cn } from "@/lib/utils";
@@ -21,6 +24,7 @@ import { cn } from "@/lib/utils";
 type InterestFinderProps = {
   candidates: Event[];
   savedCount: number;
+  saveCounts?: SaveCountMap;
   onDecide: (eventId: string, decision: InterestDecision) => void;
   onReset: () => void;
   onOpenSaved: () => void;
@@ -68,12 +72,16 @@ function CardMedia({
 export function InterestFinder({
   candidates,
   savedCount,
+  saveCounts,
   onDecide,
   onReset,
   onOpenSaved,
 }: InterestFinderProps) {
   const top = candidates[0] ?? null;
   const next = candidates[1] ?? null;
+  const topSaveCount = top ? (saveCounts?.[top.id] ?? 0) : 0;
+  const topSaveMark = saveCountMark(topSaveCount);
+  const topSaveLabel = saveCountLabel(topSaveCount);
 
   const [dragX, setDragX] = useState(0);
   const [dragY, setDragY] = useState(0);
@@ -289,13 +297,24 @@ export function InterestFinder({
             <h3 className="font-[family-name:var(--font-display)] text-2xl leading-tight tracking-tight text-[var(--ink)]">
               {top.title}
             </h3>
-            <p className="inline-flex items-center gap-1.5 text-sm text-[var(--ink-muted)]">
-              <span
-                className="inline-block size-2 rounded-full"
-                style={{ backgroundColor: venueColor }}
-                aria-hidden
-              />
-              {venue?.name ?? top.venueId}
+            <p className="inline-flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[var(--ink-muted)]">
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  className="inline-block size-2 rounded-full"
+                  style={{ backgroundColor: venueColor }}
+                  aria-hidden
+                />
+                {venue?.name ?? top.venueId}
+              </span>
+              {topSaveMark ? (
+                <span
+                  className="font-mono text-xs tabular-nums"
+                  aria-label={topSaveLabel}
+                  title={topSaveLabel}
+                >
+                  {topSaveMark}
+                </span>
+              ) : null}
             </p>
             {top.description ? (
               <p className="line-clamp-3 text-sm leading-relaxed text-[var(--ink-muted)]">

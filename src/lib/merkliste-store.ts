@@ -14,6 +14,10 @@ import {
   evaluateWriteToken,
   isValidWriteToken,
 } from "@/lib/merkliste-write-token";
+import {
+  MAX_INTEREST_KEY_LENGTH,
+  type SaveCountMap,
+} from "@/packages/events";
 
 export type MerklisteRead = {
   document: MerklisteDocument;
@@ -288,6 +292,63 @@ export async function ensureMerkliste(
   const existing = await readMerkliste(id);
   if (existing) return existing;
   return writeMerkliste(createEmptyMerkliste(id));
+}
+
+/**
+ * How often each Fingerprint is gemerkt across all Merklisten.
+ * Optionally limit to the given Feed ids (avoids shipping historical noise).
+ */
+export async function countSavedFingerprints(
+  fingerprints?: readonly string[],
+): Promise<SaveCountMap> {
+  const wanted =
+    fingerprints === undefined
+      ? null
+      : [
+          ...new Set(
+            fingerprints.filter(
+              (id) =>
+                typeof id === "string" &&
+                id.length > 0 &&
+                id.length <= MAX_INTEREST_KEY_LENGTH,
+            ),
+          ),
+        ];
+  if (wanted && wanted.length === 0) return {};
+
+  const rows = wanted
+    ? await sql<{ fingerprint: string; save_count: string | number }>(
+        `select kv.key as fingerprint, count(*)::int as save_count
+         from merklisten m
+         cross join lateral jsonb_each_text(m.interests) as kv
+         where kv.value = 'saved' and kv.key = any($1::text[])
+         group by kv.key`,
+        [wanted],
+      )
+    : await sql<{ fingerprint: string; save_count: string | number }>(
+        `select kv.key as fingerprint, count(*)::int as save_count
+         from merklisten m
+         cross join lateral jsonb_each_text(m.interests) as kv
+         where kv.value = 'saved'
+         group by kv.key`,
+      );
+
+  const counts: SaveCountMap = {};
+  for (const row of rows) {
+    const n =
+      typeof row.save_count === "number"
+        ? row.save_count
+        : Number.parseInt(String(row.save_count), 10);
+    if (
+      typeof row.fingerprint === "string" &&
+      row.fingerprint.length > 0 &&
+      Number.isFinite(n) &&
+      n > 0
+    ) {
+      counts[row.fingerprint] = n;
+    }
+  }
+  return counts;
 }
 
 export async function deleteMerklisteAuthorized(

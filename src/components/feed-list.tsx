@@ -16,8 +16,11 @@ import {
   formatDayHeading,
   formatEventWhen,
   getInterestDecision,
+  saveCountLabel,
+  saveCountMark,
   type Event,
   type InterestMap,
+  type SaveCountMap,
 } from "@/packages/events";
 import { VENUE_BY_ID } from "@/packages/venues";
 
@@ -29,6 +32,8 @@ type FeedListProps = {
   /** When set with onToggleSaved, show Herz for Merkliste. */
   interests?: InterestMap;
   onToggleSaved?: (eventId: string) => void;
+  /** How often each Event was gemerkt across Merklisten. */
+  saveCounts?: SaveCountMap;
 };
 
 function EventPreviewImage({
@@ -79,6 +84,7 @@ type EventRowProps = {
   subtitle: string | null;
   saved: boolean;
   onToggleSaved?: (eventId: string) => void;
+  saveCount: number;
 };
 
 function EventRow({
@@ -93,12 +99,15 @@ function EventRow({
   subtitle,
   saved,
   onToggleSaved,
+  saveCount,
 }: EventRowProps) {
   const description = event.description?.trim() ?? "";
   const hasDescription = description.length > 0;
   const descriptionId = `event-desc-${event.id}`;
   const kindLabel = eventKindLabel(event);
   const showHeart = Boolean(onToggleSaved);
+  const countMark = saveCountMark(saveCount);
+  const countLabel = saveCountLabel(saveCount);
 
   return (
     <li>
@@ -185,6 +194,15 @@ function EventRow({
                 {event.priceHint}
               </span>
             ) : null}
+            {countMark && !showHeart ? (
+              <span
+                className="font-mono text-xs tabular-nums text-[var(--ink-muted)]"
+                aria-label={countLabel}
+                title={countLabel}
+              >
+                {countMark}
+              </span>
+            ) : null}
           </p>
 
           {subtitle ? (
@@ -240,25 +258,47 @@ function EventRow({
           }`}
         >
           {showHeart ? (
-            <button
-              type="button"
-              aria-label={saved ? "Von Merkliste nehmen" : "Auf Merkliste"}
-              aria-pressed={saved}
-              onClick={(e) => {
-                e.stopPropagation();
-                onToggleSaved?.(event.id);
-              }}
-              className={`inline-flex size-9 items-center justify-center transition-colors outline-none sm:size-10 ${
-                saved
-                  ? "text-[var(--signal)]"
-                  : "text-[var(--ink-muted)] hover:text-[var(--signal)]"
-              }`}
-            >
-              <Heart
-                className={`size-5 ${saved ? "fill-current" : ""}`}
-                aria-hidden
-              />
-            </button>
+            <div className="flex flex-col items-center gap-0.5">
+              <button
+                type="button"
+                aria-label={
+                  saved
+                    ? countLabel
+                      ? `Von Merkliste nehmen (${countLabel})`
+                      : "Von Merkliste nehmen"
+                    : countLabel
+                      ? `Auf Merkliste (${countLabel})`
+                      : "Auf Merkliste"
+                }
+                aria-pressed={saved}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggleSaved?.(event.id);
+                }}
+                className={`inline-flex size-9 items-center justify-center transition-colors outline-none sm:size-10 ${
+                  saved
+                    ? "text-[var(--signal)]"
+                    : "text-[var(--ink-muted)] hover:text-[var(--signal)]"
+                }`}
+              >
+                <Heart
+                  className={`size-5 ${saved ? "fill-current" : ""}`}
+                  aria-hidden
+                />
+              </button>
+              {countMark ? (
+                <span
+                  className={`font-mono text-xs leading-none tabular-nums ${
+                    saved ? "text-[var(--signal)]" : "text-[var(--ink-muted)]"
+                  }`}
+                  aria-hidden
+                >
+                  {countMark}
+                </span>
+              ) : (
+                <span className="h-3" aria-hidden />
+              )}
+            </div>
           ) : null}
           <a
             href={event.url}
@@ -282,6 +322,7 @@ export function FeedList({
   subtitleFor,
   interests,
   onToggleSaved,
+  saveCounts,
 }: FeedListProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [activeDayKey, setActiveDayKey] = useState<string | null>(null);
@@ -419,6 +460,7 @@ export function FeedList({
                 : false
             }
             onToggleSaved={onToggleSaved}
+            saveCount={saveCounts?.[event.id] ?? 0}
             onToggle={() =>
               setExpandedId((current) =>
                 current === event.id ? null : event.id,

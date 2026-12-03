@@ -52,6 +52,7 @@ export {
   type FeedUiState,
 } from "./lib/feed-ui-state";
 export {
+  adjustSaveCount,
   clearInterestDecision,
   clearInterestDecisions,
   countInterestDecisions,
@@ -65,11 +66,15 @@ export {
   newSwipeHintMessage,
   normalizeInterestMap,
   normalizeKnownEventIds,
+  saveCountLabel,
+  saveCountMark,
   savedFeedEmptyMessage,
   swipeDeckEmptyMessage,
+  tallySavedCounts,
   toggleSavedInterest,
   type InterestDecision,
   type InterestMap,
+  type SaveCountMap,
 } from "./lib/interests";
 export {
   fingerprintFor,
