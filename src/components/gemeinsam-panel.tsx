@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { RefreshCw, Trash2, UserPlus } from "lucide-react";
+import { ArrowLeft, RefreshCw, Trash2, UserPlus } from "lucide-react";
 import { FeedList } from "@/components/feed-list";
 import { MerklisteShare } from "@/components/merkliste-share";
 import {
@@ -14,7 +14,10 @@ import {
 } from "@/lib/merkliste-handle";
 import type { FriendLoadState } from "@/hooks/use-friends";
 import {
+  filterEventsBySavedIds,
+  filterOutPastEvents,
   findMatches,
+  friendSavedEmptyMessage,
   matchesEmptyMessage,
   type Event,
   type FriendRef,
@@ -75,6 +78,7 @@ export function GemeinsamPanel({
   const [importRaw, setImportRaw] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [selectedFriendId, setSelectedFriendId] = useState<string | null>(null);
 
   useEffect(() => {
     setDisplayNameDraft(handle?.displayName ?? "");
@@ -88,6 +92,7 @@ export function GemeinsamPanel({
     })();
   }, [onEnsureProfile, onMergeConnections, onRefreshFriends, friends.length]);
 
+  const upcoming = filterOutPastEvents(events);
   const friendSets = friends.map((friend) => {
     const load = loads[friend.listId];
     return {
@@ -97,10 +102,19 @@ export function GemeinsamPanel({
     };
   });
 
-  const matches = findMatches(events, interests, friendSets);
+  const matches = findMatches(upcoming, interests, friendSets);
   const friendLabelById = new Map(
     matches.map((match) => [match.id, `Mit ${match.friends.join(", ")}`]),
   );
+  const selectedFriend =
+    friends.find((friend) => friend.listId === selectedFriendId) ?? null;
+  const selectedLoad = selectedFriend
+    ? loads[selectedFriend.listId]
+    : undefined;
+  const friendSavedEvents =
+    selectedFriend && selectedLoad?.status === "ready"
+      ? filterEventsBySavedIds(upcoming, selectedLoad.savedIds)
+      : [];
 
   async function handleAdd(event: FormEvent) {
     event.preventDefault();
@@ -162,7 +176,7 @@ export function GemeinsamPanel({
         </h2>
         <p className="mt-2 max-w-md text-sm leading-relaxed text-[var(--ink-muted)]">
           Termine, die du und mindestens eine Freundin oder ein Freund gemerkt
-          habt.
+          habt. Tippe einen Namen, um deren gemerkte Termine zu sehen.
         </p>
       </section>
 
@@ -252,12 +266,25 @@ export function GemeinsamPanel({
         <ul className="space-y-2">
           {friends.map((friend) => {
             const load = loads[friend.listId];
+            const selected = selectedFriendId === friend.listId;
             return (
               <li
                 key={friend.listId}
-                className="flex items-start justify-between gap-3 border-b border-[var(--ink-line)] py-2"
+                className={`flex items-start justify-between gap-3 border-b border-[var(--ink-line)] py-2 ${
+                  selected
+                    ? "bg-[color-mix(in_oklab,var(--signal)_10%,transparent)]"
+                    : ""
+                }`}
               >
-                <div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSelectedFriendId((current) =>
+                      current === friend.listId ? null : friend.listId,
+                    )
+                  }
+                  className="min-w-0 flex-1 text-left"
+                >
                   <p className="text-sm text-[var(--ink)]">{friend.name}</p>
                   <p className="text-xs text-[var(--ink-muted)]">
                     {load?.status === "loading"
@@ -265,10 +292,10 @@ export function GemeinsamPanel({
                       : load?.status === "error"
                         ? load.message
                         : load?.status === "ready"
-                          ? `${load.savedIds.size} gemerkt`
+                          ? `${load.savedIds.size} gemerkt · antippen`
                           : "—"}
                   </p>
-                </div>
+                </button>
                 <button
                   type="button"
                   aria-label={`${friend.name} entfernen`}
@@ -290,17 +317,55 @@ export function GemeinsamPanel({
       ) : null}
 
       <section className="border-t border-[var(--ink-line)] pt-2">
-        <FeedList
-          events={matches}
-          emptyMessage={matchesEmptyMessage(friends.length)}
-          saveCounts={saveCounts}
-          subtitleFor={(event) =>
-            friendLabelById.get(event.id) ??
-            ((event as MatchEvent).friends
-              ? `Mit ${(event as MatchEvent).friends.join(", ")}`
-              : null)
-          }
-        />
+        {selectedFriend ? (
+          <div className="space-y-3">
+            <div className="flex items-center gap-3 pt-4">
+              <button
+                type="button"
+                onClick={() => setSelectedFriendId(null)}
+                className="inline-flex min-h-9 items-center gap-1.5 text-sm text-[var(--ink-muted)] hover:text-[var(--ink)]"
+              >
+                <ArrowLeft className="size-3.5" aria-hidden />
+                Gemeinsame Termine
+              </button>
+            </div>
+            <div>
+              <h3 className="font-[family-name:var(--font-display)] text-xl tracking-tight text-[var(--ink)]">
+                {selectedFriend.name} hat gemerkt
+              </h3>
+              <p className="mt-1 text-sm text-[var(--ink-muted)]">
+                Kommende Termine aus der Merkliste von {selectedFriend.name}.
+              </p>
+            </div>
+            {selectedLoad?.status === "loading" ? (
+              <p className="text-sm text-[var(--ink-muted)]" role="status">
+                Lädt…
+              </p>
+            ) : selectedLoad?.status === "error" ? (
+              <p className="text-sm text-[var(--ink-muted)]" role="status">
+                {selectedLoad.message}
+              </p>
+            ) : (
+              <FeedList
+                events={friendSavedEvents}
+                emptyMessage={friendSavedEmptyMessage(selectedFriend.name)}
+                saveCounts={saveCounts}
+              />
+            )}
+          </div>
+        ) : (
+          <FeedList
+            events={matches}
+            emptyMessage={matchesEmptyMessage(friends.length)}
+            saveCounts={saveCounts}
+            subtitleFor={(event) =>
+              friendLabelById.get(event.id) ??
+              ((event as MatchEvent).friends
+                ? `Mit ${(event as MatchEvent).friends.join(", ")}`
+                : null)
+            }
+          />
+        )}
       </section>
 
       <details className="border-t border-[var(--ink-line)] pt-6">

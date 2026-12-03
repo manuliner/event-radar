@@ -47,6 +47,17 @@ export function filterSavedEvents(
 }
 
 /**
+ * Alle Feed: hide Events the visitor swiped „Weg“.
+ * Keeps undecided and saved rows.
+ */
+export function filterOutDismissedEvents(
+  events: readonly Event[],
+  interests: InterestMap,
+): Event[] {
+  return events.filter((event) => interests[event.id] !== "dismissed");
+}
+
+/**
  * Events still open for the swipe deck: not yet saved or dismissed.
  * Keeps Feed chronology.
  */

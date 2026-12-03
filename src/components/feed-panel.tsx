@@ -23,6 +23,7 @@ import {
   filterEventsByTag,
   filterEventsByVenue,
   filterNewSwipeCandidates,
+  filterOutDismissedEvents,
   filterOutPastEvents,
   filterSavedEvents,
   filterSwipeCandidates,
@@ -97,6 +98,7 @@ function FeedPanelInner({
   const venueFiltered = filterEventsByVenue(upcoming, venueFilter);
   const tagFiltered = filterEventsByTag(venueFiltered, tagFilter);
   const filtered = filterEventsByDate(tagFiltered, dateFilter);
+  const alleEvents = filterOutDismissedEvents(filtered, interests);
   const savedEvents = filterSavedEvents(filtered, interests);
   const swipeCandidates = filterSwipeCandidates(filtered, interests);
   const newSwipeCandidates = filterNewSwipeCandidates(
@@ -359,17 +361,24 @@ function FeedPanelInner({
               onOpenSaved={() => setMode("saved")}
             />
           ) : mode === "raw" ? (
-            <FeedList
-              events={filtered}
-              emptyMessage={feedEmptyMessage(
-                venueFilter,
-                tagFilter,
-                dateFilter,
-              )}
-              interests={interests}
-              onToggleSaved={handleToggleSaved}
-              saveCounts={saveCounts}
-            />
+            <>
+              <p className="mt-4 text-sm text-[var(--ink-muted)]">
+                Rechts swipen merkt · Links blendet aus. Herz merkt oder nimmt
+                von der Merkliste, ohne auszublenden.
+              </p>
+              <FeedList
+                events={alleEvents}
+                emptyMessage={feedEmptyMessage(
+                  venueFilter,
+                  tagFilter,
+                  dateFilter,
+                )}
+                interests={interests}
+                onToggleSaved={handleToggleSaved}
+                onDecide={handleDecide}
+                saveCounts={saveCounts}
+              />
+            </>
           ) : (
             <FeedList
               events={savedEvents}
