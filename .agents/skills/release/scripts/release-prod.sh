@@ -213,8 +213,8 @@ if ! wait_for_prod_release "$NEW_VERSION"; then
   echo ""
   log "Release tag pushed but deploy did not verify." "$RED"
   log "Manual recovery:" "$YELLOW"
-  log "  docker build -t manulinger/event-radar:${NEW_VERSION} --build-arg APP_VERSION=${NEW_VERSION} ." "$YELLOW"
-  log "  docker push manulinger/event-radar:${NEW_VERSION}" "$YELLOW"
+  log "  docker build -t ghcr.io/manuliner/event-radar:${NEW_VERSION} --build-arg APP_VERSION=${NEW_VERSION} ." "$YELLOW"
+  log "  docker push ghcr.io/manuliner/event-radar:${NEW_VERSION}" "$YELLOW"
   log "  ssh ${EVENT_RADAR_DEPLOY_USER}@${EVENT_RADAR_DEPLOY_HOST} 'sudo event-radar-restart-container prod ${NEW_VERSION}'" "$YELLOW"
   exit 1
 fi
@@ -225,5 +225,5 @@ log "🎉 Production release completed!" "$GREEN"
 echo "============================================================"
 log "📦 Version: $CURRENT_VERSION → $NEW_VERSION" "$BLUE"
 log "🏷️  Tag: $TAG_NAME" "$BLUE"
-log "🐳 Image: manulinger/event-radar:${NEW_VERSION}" "$BLUE"
+log "🐳 Image: ghcr.io/manuliner/event-radar:${NEW_VERSION}" "$BLUE"
 echo ""

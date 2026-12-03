@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
-# Docker Hub publish + mockingbird deploy + health. Source from release-common.sh.
+# GHCR publish + mockingbird deploy + health. Source from release-common.sh.
 
-IMAGE_NAME="${IMAGE_NAME:-manulinger/event-radar}"
-# Host pulls GHCR after infrastructure Phase B; CI may still dual-push Hub (IMAGE_NAME).
 GHCR_IMAGE_NAME="${GHCR_IMAGE_NAME:-ghcr.io/manuliner/event-radar}"
 EVENT_RADAR_DEPLOY_HOST="${EVENT_RADAR_DEPLOY_HOST:-185.228.137.40}"
 EVENT_RADAR_DEPLOY_USER="${EVENT_RADAR_DEPLOY_USER:-deploy}"
@@ -27,22 +25,22 @@ publish_docker_image() {
     return 2
   fi
 
-  log "🐳 Building ${IMAGE_NAME}:${version} ..." "$BLUE"
+  log "🐳 Building ${GHCR_IMAGE_NAME}:${version} ..." "$BLUE"
   docker build \
-    -t "${IMAGE_NAME}:${version}" \
-    -t "${IMAGE_NAME}:latest" \
-    -t "${IMAGE_NAME}:prod-latest" \
+    -t "${GHCR_IMAGE_NAME}:${version}" \
+    -t "${GHCR_IMAGE_NAME}:latest" \
+    -t "${GHCR_IMAGE_NAME}:prod-latest" \
     --build-arg "APP_VERSION=${version}" \
     --build-arg "BUILD_TIME=${build_time}" \
     "$ROOT"
 
-  log "🚀 Pushing ${IMAGE_NAME}:${version} ..." "$BLUE"
-  if ! docker push "${IMAGE_NAME}:${version}"; then
-    log "❌ docker push failed (docker login / DOCKER_USERNAME?)" "$RED"
+  log "🚀 Pushing ${GHCR_IMAGE_NAME}:${version} ..." "$BLUE"
+  if ! docker push "${GHCR_IMAGE_NAME}:${version}"; then
+    log "❌ docker push failed (docker login ghcr.io / GITHUB_TOKEN?)" "$RED"
     return 1
   fi
-  docker push "${IMAGE_NAME}:latest" || true
-  docker push "${IMAGE_NAME}:prod-latest" || true
+  docker push "${GHCR_IMAGE_NAME}:latest" || true
+  docker push "${GHCR_IMAGE_NAME}:prod-latest" || true
   log "✅ Image published" "$GREEN"
   return 0
 }
@@ -110,8 +108,8 @@ wait_for_prod_release() {
   fi
   if [[ "$publish_rc" == 2 ]]; then
     log "Manual publish:" "$YELLOW"
-    log "  docker build -t ${IMAGE_NAME}:${version} --build-arg APP_VERSION=${version} ." "$YELLOW"
-    log "  docker push ${IMAGE_NAME}:${version}" "$YELLOW"
+    log "  docker build -t ${GHCR_IMAGE_NAME}:${version} --build-arg APP_VERSION=${version} ." "$YELLOW"
+    log "  docker push ${GHCR_IMAGE_NAME}:${version}" "$YELLOW"
     log "  ssh ${EVENT_RADAR_DEPLOY_USER}@${EVENT_RADAR_DEPLOY_HOST} 'sudo event-radar-restart-container prod ${version}'" "$YELLOW"
     return 0
   fi

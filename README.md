@@ -22,8 +22,8 @@ Ohne `DATABASE_URL` läuft die Merkliste auf **PGlite** unter `.data/pglite` (pe
 Standalone-Image (`output: "standalone"`), Port **3000**, Daten unter `/data` (`EVENT_RADAR_DATA_DIR`):
 
 ```bash
-docker build -t manulinger/event-radar:latest .
-docker run --rm -p 3847:3000 -v event-radar-data:/data manulinger/event-radar:latest
+docker build -t ghcr.io/manuliner/event-radar:latest .
+docker run --rm -p 3847:3000 -v event-radar-data:/data ghcr.io/manuliner/event-radar:latest
 ```
 
 Health: `GET /api/health` → `{ "status": "ok", "version": "…" }`.
@@ -32,18 +32,18 @@ NixOS-Hosting (mockingbird): öffentlich unter **https://radar.loco.vision**. Im
 
 ## Release
 
-Semver + Notes + Tag (Schwarmplaner-Muster), optional Docker Hub + mockingbird:
+Semver + Notes + Tag (Schwarmplaner-Muster), optional GHCR + mockingbird:
 
 ```bash
 # change_notes.md mit Inhalt füllen, auf main, clean tree
 npm run release:prod:patch   # oder :minor / :major
 ```
 
-Tag `v*.*.*` startet GitHub Actions **Release CD** (`.github/workflows/release-cd.yml`): Image-Push + `event-radar-restart-container` auf mockingbird + Health-Check.
+Tag `v*.*.*` startet GitHub Actions **Release CD** (`.github/workflows/release-cd.yml`): GHCR-Push + `event-radar-restart-container` auf mockingbird + Health-Check.
 
-Repo-Secrets: `DOCKER_USERNAME`, `DOCKER_TOKEN`, `EVENT_RADAR_DEPLOY_SSH_KEY`. Public Key gehört in `infrastructure` → `litlabs.services.litlabsWebsite.deployAuthorizedKeys` (shared `deploy` user).
+Repo-Secret: `EVENT_RADAR_DEPLOY_SSH_KEY`. Public Key gehört in `infrastructure` → `litlabs.services.litlabsWebsite.deployAuthorizedKeys` (shared `deploy` user). `DOCKER_*` sind für dieses Repo retired — Package `event-radar` auf GHCR ist **Public**.
 
-Release CD **dual-publishes** to Docker Hub (`manulinger/event-radar`) and GHCR (`ghcr.io/manuliner/event-radar`) via `GITHUB_TOKEN`. After infrastructure Phase B, the host pulls **GHCR** only. Before flipping the host: run Release CD once for the live tag, then set the GitHub Package to **Public**.
+Release CD pusht nur noch `ghcr.io/manuliner/event-radar` via job `GITHUB_TOKEN`. Host pulls GHCR.
 
 Details: `.agents/skills/release/SKILL.md`.
 
