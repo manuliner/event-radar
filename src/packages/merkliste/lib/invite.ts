@@ -49,7 +49,13 @@ export const MERKLISTE_INVITE_SHARE_INTRO =
   "Hey, hier ist meine Event Radar Einladung. Öffne den Link — dann sind wir verbunden und sehen unter Gemeinsam, wohin wir beide wollen.";
 
 /** UI phase for the Gemeinsam „Einladung teilen“ control. */
-export type InviteSharePhase = "idle" | "creating" | "copied" | "error";
+export type InviteSharePhase =
+  | "idle"
+  | "creating"
+  | "copied"
+  | "error"
+  /** Invite exists; mobile share/clipboard lacked user activation — need a fresh tap. */
+  | "manual";
 
 export function inviteShareButtonLabel(phase: InviteSharePhase): string {
   switch (phase) {
@@ -59,6 +65,8 @@ export function inviteShareButtonLabel(phase: InviteSharePhase): string {
       return "Einladung kopiert";
     case "error":
       return "Erneut versuchen";
+    case "manual":
+      return "Einladung kopieren";
     default:
       return "Einladung teilen";
   }
@@ -69,6 +77,9 @@ export function inviteShareStatusMessage(
 ): string | null {
   if (phase === "error") {
     return "Einladung konnte nicht erstellt werden.";
+  }
+  if (phase === "manual") {
+    return "Teilen hat nicht geklappt — nochmal tippen zum Kopieren.";
   }
   return null;
 }
