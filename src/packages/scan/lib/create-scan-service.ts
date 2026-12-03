@@ -42,6 +42,16 @@ function isFresh(snapshot: ScanSnapshot, ttlMs: number, now: Date): boolean {
   return now.getTime() - scannedAt < ttlMs;
 }
 
+/** A deploy that adds Venues must not serve a still-fresh pre-deploy Feed. */
+function snapshotCoversCatalog(
+  snapshot: ScanSnapshot,
+  runners: VenueRunner[],
+): boolean {
+  const statusIds = new Set(snapshot.statuses.map((status) => status.venueId));
+  if (statusIds.size !== runners.length) return false;
+  return runners.every((runner) => statusIds.has(runner.venueId));
+}
+
 async function runVenue(runner: VenueRunner): Promise<{
   listings: Listing[];
   status: VenueScanStatus;
@@ -116,14 +126,23 @@ export function createScanService(
     const stamped = now();
     const force = opts?.force === true;
 
-    if (!force && memory && isFresh(memory, ttlMs, stamped)) {
+    if (
+      !force &&
+      memory &&
+      isFresh(memory, ttlMs, stamped) &&
+      snapshotCoversCatalog(memory, runners)
+    ) {
       return withFreshTags({ ...memory, fromCache: true });
     }
 
     if (!force && !memory) {
       try {
         const persisted = await storage.read();
-        if (persisted && isFresh(persisted, ttlMs, stamped)) {
+        if (
+          persisted &&
+          isFresh(persisted, ttlMs, stamped) &&
+          snapshotCoversCatalog(persisted, runners)
+        ) {
           memory = withFreshTags({ ...persisted, fromCache: true });
           return memory;
         }

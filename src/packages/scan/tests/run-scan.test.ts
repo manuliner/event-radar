@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Listing } from "@/packages/events";
+import type { Listing, ScanSnapshot } from "@/packages/events";
 import { createScanService, type VenueRunner } from "@/packages/scan";
 
 const runners: VenueRunner[] = [
@@ -39,6 +39,7 @@ describe("createScanService", () => {
     const scan = createScanService({
       runners,
       ttlMs: 60_000,
+      now: () => new Date("2026-12-01T12:00:00+01:00"),
       storage: {
         async read() {
           const raw = memory.get("cache");
@@ -284,6 +285,101 @@ describe("createScanService", () => {
     expect(staleRescan.fromCache).toBe(false);
     expect(staleRescan.scannedAt).toBe("2026-12-01T16:00:00.000Z");
     expect(staleRescan.events[0]?.title).toBe("Band 2");
+  });
+
+  it("rescans a still-fresh snapshot that lacks current catalog Venues", async () => {
+    const nowMs = Date.parse("2026-12-03T07:00:00.000Z");
+    const runs: string[] = [];
+    const staleCatalog: ScanSnapshot = {
+      scannedAt: "2026-12-03T06:00:00.000Z",
+      fromCache: false,
+      nextScanAfter: "2026-12-03T12:00:00.000Z",
+      events: [
+        {
+          id: "p8-only",
+          fingerprint: "p8onlyfingerprint",
+          venueId: "p8",
+          title: "Band A",
+          startsAt: "2026-12-10T20:00:00",
+          url: "https://p-acht.org/events/a",
+          sources: [{ venueId: "p8", url: "https://p-acht.org/events/a" }],
+          tags: [],
+        },
+      ],
+      statuses: [
+        { venueId: "p8", ok: true, count: 1, durationMs: 12 },
+      ],
+    };
+
+    const scan = createScanService({
+      runners: [
+        {
+          venueId: "p8",
+          run: async () => {
+            runs.push("p8");
+            return [
+              {
+                venueId: "p8",
+                title: "Band A",
+                startsAt: "2026-12-10T20:00:00",
+                url: "https://p-acht.org/events/a",
+              },
+            ];
+          },
+        },
+        {
+          venueId: "tollhaus",
+          run: async () => {
+            runs.push("tollhaus");
+            return [
+              {
+                venueId: "tollhaus",
+                title: "SEBASTIAN 23",
+                startsAt: "2026-12-04T20:00:00",
+                url: "https://tickets.tollhaus.de/produkte/92851-tickets-sebastian-23-kulturzentrum-tollhaus-karlsruhe-am-04-12-2026",
+              },
+            ];
+          },
+        },
+        {
+          venueId: "substage",
+          run: async () => {
+            runs.push("substage");
+            return [
+              {
+                venueId: "substage",
+                title: "TERROR",
+                startsAt: "2026-12-04T19:00:00",
+                url: "https://substage.de/programm/4266/",
+              },
+            ];
+          },
+        },
+      ],
+      ttlMs: 6 * 60 * 60 * 1000,
+      now: () => new Date(nowMs),
+      storage: {
+        async read() {
+          return staleCatalog;
+        },
+        async write() {},
+      },
+    });
+
+    const result = await scan.getFeed();
+
+    expect(runs.sort()).toEqual(["p8", "substage", "tollhaus"]);
+    expect(result.fromCache).toBe(false);
+    expect(result.events.map((event) => event.venueId).sort()).toEqual([
+      "p8",
+      "substage",
+      "tollhaus",
+    ]);
+    expect(result.events.map((event) => event.title).sort()).toEqual([
+      "Band A",
+      "SEBASTIAN 23",
+      "TERROR",
+    ]);
   });
 
   it("does not fetch caller-supplied URLs — only injected Venue runners run", async () => {
