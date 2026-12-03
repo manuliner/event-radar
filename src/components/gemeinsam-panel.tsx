@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowLeft, RefreshCw, Trash2, UserPlus } from "lucide-react";
 import { FeedList } from "@/components/feed-list";
 import { MerklisteShare } from "@/components/merkliste-share";
@@ -90,13 +90,23 @@ export function GemeinsamPanel({
     setDisplayNameDraft(handle?.displayName ?? "");
   }, [handle?.displayName]);
 
+  // Keep latest callbacks in refs so the bootstrap effect can depend only on
+  // friends.length. Inline wrappers from the parent must not re-trigger a
+  // refresh loop (Lädt… ↔ gemerkt) or starve Einladung creation.
+  const onEnsureProfileRef = useRef(onEnsureProfile);
+  const onMergeConnectionsRef = useRef(onMergeConnections);
+  const onRefreshFriendsRef = useRef(onRefreshFriends);
+  onEnsureProfileRef.current = onEnsureProfile;
+  onMergeConnectionsRef.current = onMergeConnections;
+  onRefreshFriendsRef.current = onRefreshFriends;
+
   useEffect(() => {
     void (async () => {
-      await onEnsureProfile();
-      await onMergeConnections();
-      await onRefreshFriends();
+      await onEnsureProfileRef.current();
+      await onMergeConnectionsRef.current();
+      await onRefreshFriendsRef.current();
     })();
-  }, [onEnsureProfile, onMergeConnections, onRefreshFriends, friends.length]);
+  }, [friends.length]);
 
   const upcoming = filterOutPastEvents(events);
   const friendSets = friends.map((friend) => {

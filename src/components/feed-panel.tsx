@@ -489,6 +489,13 @@ function FeedPanelInner({
     [credentials, deleteFriend, persistFriends],
   );
 
+  const onRefreshFriends = useCallback(async () => {
+    await refreshFriends();
+    if (credentials) {
+      await persistFriends(credentials.listId, credentials.writeToken);
+    }
+  }, [credentials, persistFriends, refreshFriends]);
+
   function openFinderAndAck() {
     acknowledgeFeed(feedIds);
     setMode("finder");
@@ -619,15 +626,7 @@ function FeedPanelInner({
           saveCounts={saveCounts}
           onAddFriendFromInput={onAddFriendFromInput}
           onRemoveFriend={onRemoveFriend}
-          onRefreshFriends={async () => {
-            await refreshFriends();
-            if (credentials) {
-              await persistFriends(
-                credentials.listId,
-                credentials.writeToken,
-              );
-            }
-          }}
+          onRefreshFriends={onRefreshFriends}
           onMergeConnections={onMergeConnections}
           onCreateInvite={createInvite}
           onRenameHandle={renameHandle}

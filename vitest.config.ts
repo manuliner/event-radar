@@ -7,6 +7,7 @@ export default defineConfig({
     include: [
       "src/packages/**/tests/**/*.test.ts",
       "src/lib/**/*.test.ts",
+      "src/components/tests/**/*.test.tsx",
     ],
   },
   resolve: {
