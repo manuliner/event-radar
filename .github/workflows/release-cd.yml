@@ -26,7 +26,8 @@ env:
   SERVER_ALIAS: mockingbird
   SERVER_USER: event-radar-deploy
   PROD_HEALTH_URL: https://radar.loco.vision/api/health
-  CA_URL: https://ca.loco.vision
+  # Must be :8443 — step verifies TLS with the CA root fingerprint; LE on :443 fails.
+  CA_URL: https://ca.loco.vision:8443
   CA_FINGERPRINT: e7dc582898c263fb2733e69648cf703be146ac98f5c3e89b6175cae5d2206b00
   OIDC_CLIENT_ID: api://StepCATokenExchange
   STEP_CLI_VERSION: "0.28.7"
