@@ -51,7 +51,7 @@
 :root {
   --canvas: #f3efe6;
   --ink: #152226;
-  --ink-muted: #5a6a6e;
+  --ink-muted: #4a5a5e;
   --ink-line: rgba(21, 34, 38, 0.12);
   --signal: #0f6e6a;
   --background: oklch(1 0 0);

@@ -51,9 +51,14 @@ export type FriendLoadState =
   | { status: "ready"; savedIds: Set<string> }
   | { status: "error"; message: string };
 
-async function fetchFriendSavedIds(
+type FriendPublicView = {
+  savedIds: Set<string>;
+  displayName: string | null;
+};
+
+async function fetchFriendPublicView(
   listId: string,
-): Promise<Set<string> | null> {
+): Promise<FriendPublicView | null> {
   try {
     const response = await fetch(`/api/lists/${listId}`, {
       method: "GET",
@@ -61,13 +66,24 @@ async function fetchFriendSavedIds(
       cache: "no-store",
     });
     if (!response.ok) return null;
-    const payload = (await response.json()) as { savedIds?: unknown };
+    const payload = (await response.json()) as {
+      savedIds?: unknown;
+      handle?: { displayName?: unknown };
+    };
     if (!Array.isArray(payload.savedIds)) return null;
-    return new Set(
-      payload.savedIds.filter(
-        (id): id is string => typeof id === "string" && id.length > 0,
+    const displayName =
+      typeof payload.handle?.displayName === "string" &&
+      payload.handle.displayName.trim()
+        ? payload.handle.displayName.trim()
+        : null;
+    return {
+      savedIds: new Set(
+        payload.savedIds.filter(
+          (id): id is string => typeof id === "string" && id.length > 0,
+        ),
       ),
-    );
+      displayName,
+    };
   } catch {
     return null;
   }
@@ -344,28 +360,50 @@ export function useFriends() {
         current.map((friend) => [friend.listId, { status: "loading" as const }]),
       ),
     );
-    const entries = await Promise.all(
+    const results = await Promise.all(
       current.map(async (friend) => {
-        const savedIds = await fetchFriendSavedIds(friend.listId);
-        if (!savedIds) {
-          return [
-            friend.listId,
-            {
+        const view = await fetchFriendPublicView(friend.listId);
+        if (!view) {
+          return {
+            friend,
+            load: {
               status: "error" as const,
               message: "gerade nicht erreichbar",
             },
-          ] as const;
+          };
         }
-        return [
-          friend.listId,
-          {
+        return {
+          friend: view.displayName
+            ? { ...friend, name: view.displayName }
+            : friend,
+          load: {
             status: "ready" as const,
-            savedIds,
+            savedIds: view.savedIds,
           },
-        ] as const;
+        };
       }),
     );
-    setLoads(Object.fromEntries(entries));
+    if (memoryListId) {
+      let nextFriends = current;
+      let changed = false;
+      for (const result of results) {
+        const previous = current.find(
+          (friend) => friend.listId === result.friend.listId,
+        );
+        if (previous && previous.name !== result.friend.name) {
+          nextFriends = upsertFriend(nextFriends, result.friend);
+          changed = true;
+        }
+      }
+      if (changed) {
+        setFriends(nextFriends, memoryListId);
+      }
+    }
+    setLoads(
+      Object.fromEntries(
+        results.map((result) => [result.friend.listId, result.load]),
+      ),
+    );
   }, []);
 
   return {

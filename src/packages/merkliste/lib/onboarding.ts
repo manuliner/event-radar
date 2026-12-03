@@ -107,9 +107,9 @@ export function onboardingDisplayNameToPersist(
 
 export function onboardingIntroCopy(entry: OnboardingEntry): string {
   const base =
-    "Das ist dein Radar für Karlsruhe. Du kannst dir hier Events merken und das mit Freunden teilen. Wenn ihr verbunden seid, seht ihr eure gemeinsamen Matches und könnt euch verabreden.";
+    "Dein Radar für Karlsruhe: Termine merken, Freunde einladen, unter Gemeinsam Matches sehen.";
   if (entry === "connect") {
-    return `Schön, dass du über einen Einladungs-Link kommst. ${base}`;
+    return `Schön, dass du über eine Einladung kommst. ${base}`;
   }
   return base;
 }

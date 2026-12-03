@@ -4,6 +4,7 @@ import {
   adjustSaveCount,
   clearInterestDecision,
   clearInterestDecisions,
+  filterDismissedEvents,
   countInterestDecisions,
   decideInterest,
   filterNewSwipeCandidates,
@@ -66,6 +67,9 @@ describe("interest decisions", () => {
     expect(filterOutDismissedEvents(feed, interests).map((e) => e.id)).toEqual([
       "a",
       "c",
+    ]);
+    expect(filterDismissedEvents(feed, interests).map((e) => e.id)).toEqual([
+      "b",
     ]);
   });
 

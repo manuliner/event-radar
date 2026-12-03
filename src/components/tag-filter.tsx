@@ -44,7 +44,7 @@ export function TagFilterControl({ value, onChange }: TagFilterProps) {
               aria-pressed={selected}
               onClick={() => onChange(toggleTagFilter(value, option.id))}
               className={cn(
-                "inline-flex min-h-9 items-center border px-3 py-1.5 text-sm transition-colors",
+                "inline-flex min-h-11 items-center border px-3 py-1.5 text-sm transition-colors",
                 selected
                   ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--canvas)]"
                   : "border-[var(--ink-line)] bg-transparent text-[var(--ink)] hover:border-[var(--ink)]/40",

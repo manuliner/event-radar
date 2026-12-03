@@ -57,6 +57,14 @@ export function filterOutDismissedEvents(
   return events.filter((event) => interests[event.id] !== "dismissed");
 }
 
+/** Events the visitor dismissed — for an „Ausgeblendet“ restore list. */
+export function filterDismissedEvents(
+  events: readonly Event[],
+  interests: InterestMap,
+): Event[] {
+  return events.filter((event) => interests[event.id] === "dismissed");
+}
+
 /**
  * Events still open for the swipe deck: not yet saved or dismissed.
  * Keeps Feed chronology.

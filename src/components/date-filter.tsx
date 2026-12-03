@@ -44,7 +44,7 @@ export function DateFilterControl({ value, onChange }: DateFilterProps) {
               aria-pressed={selected}
               onClick={() => onChange(presetValue(option.id, value))}
               className={cn(
-                "inline-flex min-h-9 items-center border px-3 py-1.5 text-sm transition-colors",
+                "inline-flex min-h-11 items-center border px-3 py-1.5 text-sm transition-colors",
                 selected
                   ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--canvas)]"
                   : "border-[var(--ink-line)] bg-transparent text-[var(--ink)] hover:border-[var(--ink)]/40",
@@ -64,6 +64,7 @@ export function DateFilterControl({ value, onChange }: DateFilterProps) {
             </span>
             <input
               type="date"
+              lang="de"
               value={value.from}
               onChange={(event) =>
                 onChange({
@@ -72,7 +73,7 @@ export function DateFilterControl({ value, onChange }: DateFilterProps) {
                   to: value.to || event.target.value,
                 })
               }
-              className="min-h-9 border border-[var(--ink-line)] bg-transparent px-2 py-1.5 text-[var(--ink)]"
+              className="min-h-11 border border-[var(--ink-line)] bg-transparent px-2 py-1.5 text-[var(--ink)]"
             />
           </label>
           <label className="flex flex-col gap-1 text-sm text-[var(--ink)]">
@@ -81,6 +82,7 @@ export function DateFilterControl({ value, onChange }: DateFilterProps) {
             </span>
             <input
               type="date"
+              lang="de"
               value={value.to}
               onChange={(event) =>
                 onChange({
@@ -89,7 +91,7 @@ export function DateFilterControl({ value, onChange }: DateFilterProps) {
                   to: event.target.value,
                 })
               }
-              className="min-h-9 border border-[var(--ink-line)] bg-transparent px-2 py-1.5 text-[var(--ink)]"
+              className="min-h-11 border border-[var(--ink-line)] bg-transparent px-2 py-1.5 text-[var(--ink)]"
             />
           </label>
         </div>
