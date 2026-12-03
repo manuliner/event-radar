@@ -5,23 +5,23 @@
 
 ## 🎉 What's New
 
-<!-- Add new features here -->
+- Handle + Einladungslink: Gemeinsam teilt einen Link, der beide Seiten als Friends verbindet; Anzeigename#Tag statt Code-first
+- Manuell weiter möglich: Friend per Handle oder Share code hinzufügen
 
 ## 🐛 Bug Fixes
 
-<!-- Add bug fixes here -->
 
 ## 🔧 Improvements
 
-<!-- Add improvements here -->
+- Tag-Leiste am Feed: lückenlose Kalendertage zwischen erstem und letztem Event; Tage ohne Events sind gedimmt und zeigen „Keine Events“
 
 ## 📚 Documentation
 
-<!-- Add documentation changes here -->
+- Glossary + ADR-0013 zu Handle und Einladung
+- Spec unter `.scratch/seamless-friend-share/` und Tag-Scrollbar-Lückenfüllung
 
 ## ⚠️ Breaking Changes
 
-<!-- Add breaking changes here (if any) -->
 
 ---
 *This file is automatically converted to release notes during production release.*
