@@ -1,10 +1,8 @@
 name: Release CD
 
-# Build → GHCR → mockingbird restart → health check.
-# Host pulls ghcr.io/manuliner/event-radar (Phase B complete).
-# Secrets (repo): EVENT_RADAR_DEPLOY_SSH_KEY
-# GHCR uses job GITHUB_TOKEN (packages: write) — no long-lived registry secret.
-# Plan: manuliner/infrastructure docs/runbooks/short-lived-cd-pilot.md Phase B
+# Build → GHCR → short-lived SSH cert (OIDC→step-ca) → mockingbird restart → health.
+# Host pulls ghcr.io/manuliner/event-radar. No EVENT_RADAR_DEPLOY_SSH_KEY.
+# Plan: manuliner/infrastructure docs/runbooks/short-lived-cd-pilot.md Phase C
 #
 # Triggers:
 # - push tag v*.*.*
@@ -26,7 +24,12 @@ env:
   GHCR_IMAGE_NAME: manuliner/event-radar
   SERVER_HOST: 185.228.137.40
   SERVER_ALIAS: mockingbird
+  SERVER_USER: event-radar-deploy
   PROD_HEALTH_URL: https://radar.loco.vision/api/health
+  CA_URL: https://ca.loco.vision
+  CA_FINGERPRINT: e7dc582898c263fb2733e69648cf703be146ac98f5c3e89b6175cae5d2206b00
+  OIDC_CLIENT_ID: api://StepCATokenExchange
+  STEP_CLI_VERSION: "0.28.7"
 
 jobs:
   build-and-deploy:
@@ -35,6 +38,7 @@ jobs:
     permissions:
       contents: read
       packages: write
+      id-token: write
 
     steps:
       - name: Checkout
@@ -90,10 +94,26 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Set up SSH agent
-        uses: webfactory/ssh-agent@v0.9.1
-        with:
-          ssh-private-key: ${{ secrets.EVENT_RADAR_DEPLOY_SSH_KEY }}
+      - name: Install step CLI
+        run: |
+          curl -fsSL -o /tmp/step.tar.gz \
+            "https://dl.smallstep.com/gh-release/cli/gh-release-header/v${STEP_CLI_VERSION}/step_linux_amd64.tar.gz"
+          tar -xzf /tmp/step.tar.gz -C /tmp
+          sudo mv /tmp/step_*/bin/step /usr/local/bin/step
+          step version
+
+      - name: Mint short-lived SSH cert (OIDC → step-ca)
+        run: |
+          set -euo pipefail
+          TOKEN="$(curl -fsS -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=${OIDC_CLIENT_ID}" | jq -r .value)"
+          test -n "$TOKEN" && test "$TOKEN" != null
+          step ca bootstrap --ca-url "${CA_URL}" --fingerprint "${CA_FINGERPRINT}" --force
+          step ssh certificate "${SERVER_USER}" "${RUNNER_TEMP}/deploy_key" \
+            --token "$TOKEN" \
+            --provisioner github-actions \
+            --not-after 30m
+          chmod 600 "${RUNNER_TEMP}/deploy_key" "${RUNNER_TEMP}/deploy_key-cert.pub"
 
       - name: Configure SSH known_hosts
         run: |
@@ -104,7 +124,10 @@ jobs:
           {
             echo "Host ${{ env.SERVER_ALIAS }}"
             echo "  HostName ${{ env.SERVER_HOST }}"
-            echo "  User deploy"
+            echo "  User ${{ env.SERVER_USER }}"
+            echo "  IdentityFile ${RUNNER_TEMP}/deploy_key"
+            echo "  CertificateFile ${RUNNER_TEMP}/deploy_key-cert.pub"
+            echo "  IdentitiesOnly yes"
             echo "  StrictHostKeyChecking yes"
           } >> ~/.ssh/config
           chmod 600 ~/.ssh/config
@@ -112,7 +135,7 @@ jobs:
       - name: Deploy on mockingbird
         run: |
           TAG="${{ steps.ver.outputs.version }}"
-          echo "Deploying event-radar prod → $TAG"
+          echo "Deploying event-radar prod → $TAG (SSH cert)"
           ssh "${{ env.SERVER_ALIAS }}" "sudo event-radar-restart-container prod ${TAG}"
           sleep 8
 
@@ -149,6 +172,7 @@ jobs:
             echo "## Event Radar deploy"
             echo "- **Version:** ${{ steps.ver.outputs.version }}"
             echo "- **GHCR image:** \`${{ env.GHCR_REGISTRY }}/${{ env.GHCR_IMAGE_NAME }}:${{ steps.ver.outputs.version }}\`"
+            echo "- **Auth:** OIDC → step-ca SSH cert (principal \`${{ env.SERVER_USER }}\`)"
             echo "- **Host:** ${{ env.SERVER_ALIAS }} (${{ env.SERVER_HOST }})"
             echo "- **Health:** ${{ env.PROD_HEALTH_URL }}"
           } >> "$GITHUB_STEP_SUMMARY"
