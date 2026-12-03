@@ -6,6 +6,7 @@
 ## 🎉 What's New
 
 - Onboarding: Anzeigename (Handle) direkt im Modal anpassen, Tag bleibt.
+- Feed: nach Cache-Ablauf sofort den letzten Scan zeigen (Rebuild im Hintergrund); nur Termine bis in 21 Tagen
 
 ## 🐛 Bug Fixes
 
