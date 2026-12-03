@@ -28,16 +28,52 @@ type MerklisteShareProps = {
   } | null>;
 };
 
-async function writeClipboard(value: string) {
+/** Returns true only when the value is known to have been placed for the user. */
+async function writeClipboard(value: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(value);
+    return true;
   } catch {
-    window.prompt("Kopieren:", value);
+    // Android Firefox often swallows prompt() (returns null with no UI).
+    const result = window.prompt("Kopieren:", value);
+    return typeof result === "string";
   }
 }
 
 function canUseOsShare(): boolean {
   return typeof navigator.share === "function";
+}
+
+type DeliverResult = "shared" | "copied" | "aborted" | "manual";
+
+async function deliverInviteShare(
+  text: string,
+  url: string,
+): Promise<DeliverResult> {
+  const payload = { text, url };
+  const osShareReady =
+    canUseOsShare() &&
+    (typeof navigator.canShare !== "function" ||
+      navigator.canShare(payload) ||
+      navigator.canShare({ text }));
+  if (osShareReady) {
+    try {
+      await navigator.share(
+        typeof navigator.canShare === "function" &&
+          navigator.canShare(payload)
+          ? payload
+          : { text },
+      );
+      return "shared";
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") {
+        return "aborted";
+      }
+      // NotAllowedError after await createInvite (Firefox loses user activation).
+    }
+  }
+  if (await writeClipboard(text)) return "copied";
+  return "manual";
 }
 
 export function MerklisteShare({
@@ -48,6 +84,8 @@ export function MerklisteShare({
 }: MerklisteShareProps) {
   const [copied, setCopied] = useState<"code" | null>(null);
   const [phase, setPhase] = useState<InviteSharePhase>("idle");
+  const [pendingText, setPendingText] = useState<string | null>(null);
+  const [pendingUrl, setPendingUrl] = useState<string | null>(null);
   const formatted = shareCode ? formatShareCode(shareCode) : null;
   const handleLabel = handle ? formatHandle(handle) : null;
 
@@ -56,52 +94,63 @@ export function MerklisteShare({
     window.setTimeout(() => setCopied(null), 1800);
   }
 
+  function clearPending() {
+    setPendingText(null);
+    setPendingUrl(null);
+  }
+
   async function share() {
     if (phase === "creating") return;
-    setPhase("creating");
-    try {
-      const invite = await onCreateInvite();
-      if (!invite) {
+
+    let text = pendingText;
+    let url = pendingUrl;
+
+    if (!text || !url) {
+      setPhase("creating");
+      try {
+        const invite = await onCreateInvite();
+        if (!invite) {
+          setPhase("error");
+          return;
+        }
+        const inviteHandle =
+          handle ?? parseHandle(invite.handle) ?? {
+            displayName: "Ich",
+            nameTag: "0000",
+          };
+        text = merklisteInviteShareText({
+          url: invite.url,
+          handle: inviteHandle,
+        });
+        url = invite.url;
+        setPendingText(text);
+        setPendingUrl(url);
+      } catch {
         setPhase("error");
         return;
       }
-      const inviteHandle =
-        handle ?? parseHandle(invite.handle) ?? {
-          displayName: "Ich",
-          nameTag: "0000",
-        };
-      const text = merklisteInviteShareText({
-        url: invite.url,
-        handle: inviteHandle,
-      });
-      const payload = { text, url: invite.url };
-      const osShareReady =
-        canUseOsShare() &&
-        (typeof navigator.canShare !== "function" ||
-          navigator.canShare(payload) ||
-          navigator.canShare({ text }));
-      if (osShareReady) {
-        try {
-          await navigator.share(
-            typeof navigator.canShare === "function" &&
-              navigator.canShare(payload)
-              ? payload
-              : { text },
-          );
-          setPhase("idle");
-          return;
-        } catch (error) {
-          if (error instanceof Error && error.name === "AbortError") {
-            setPhase("idle");
-            return;
-          }
-        }
+    }
+
+    try {
+      const result = await deliverInviteShare(text, url);
+      if (result === "shared") {
+        clearPending();
+        setPhase("idle");
+        return;
       }
-      await writeClipboard(text);
-      setPhase("copied");
-      window.setTimeout(() => setPhase("idle"), 1800);
+      if (result === "aborted") {
+        setPhase("idle");
+        return;
+      }
+      if (result === "copied") {
+        clearPending();
+        setPhase("copied");
+        window.setTimeout(() => setPhase("idle"), 1800);
+        return;
+      }
+      setPhase("manual");
     } catch {
-      setPhase("error");
+      setPhase("manual");
     }
   }
 
@@ -156,6 +205,16 @@ export function MerklisteShare({
         <p className="text-xs text-[var(--destructive)]" role="alert">
           {inviteError}
         </p>
+      ) : null}
+      {phase === "manual" && pendingUrl ? (
+        <button
+          type="button"
+          onClick={() => void share()}
+          className="block w-full max-w-md select-all rounded-sm border border-[var(--ink-line)] bg-[color-mix(in_oklab,var(--canvas)_92%,#fff)] px-4 py-3 text-left font-mono text-sm break-all text-[var(--ink)] transition-colors hover:border-[var(--ink)]/40"
+          aria-label="Einladungslink kopieren"
+        >
+          {pendingUrl}
+        </button>
       ) : null}
 
       {formatted ? (

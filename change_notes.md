@@ -9,7 +9,7 @@
 
 ## 🐛 Bug Fixes
 
-<!-- Add bug fixes here -->
+- Android Firefox: Einladung teilen fällt nach dem Erstellen nicht mehr auf falsches „Einladung kopiert“ (Share/Clipboard ohne User-Activation) — Link bleibt sichtbar, zweiter Tap kopiert
 
 ## 🔧 Improvements
 
