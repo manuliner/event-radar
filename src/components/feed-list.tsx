@@ -93,6 +93,12 @@ function SwipeableRowActive({
     setDragX(decision === "saved" ? LIST_EXIT_DISTANCE : -LIST_EXIT_DISTANCE);
     window.setTimeout(() => {
       onDecide(decision);
+      // Saved rows stay in Alle — clear the exit transform or the row sticks
+      // off-screen with the Merken strip visible until reload.
+      if (decision === "saved") {
+        setExiting(null);
+        setDragX(0);
+      }
     }, 180);
   }
 
