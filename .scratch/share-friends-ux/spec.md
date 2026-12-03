@@ -61,8 +61,9 @@ Intern bleiben 128-bit **Merkliste** ids + **Write token** (ADR-0010). Die UI sa
 
   | Surface | Copy |
   | --- | --- |
-  | Share button | Code kopieren / Code kopiert |
-  | Share helper | Schick den Code Leuten, denen du deine gemerkten Termine zeigen willst. Sie tragen ihn unter „Gemeinsam“ bei Freunde ein. |
+  | Share button | Teilen — opens the OS share sheet (`navigator.share`) with `merklisteShareText`; clipboard fallback |
+  | Share message | Hey, ich möchte mit dir mein Event Radar teilen. Wenn du diesen Code bei Freunden einfügst, siehst du immer, was ich mir gemerkt habe — und wir können gemeinsam Matches sehen. |
+  | Share code chip | Formatted `XXXX-XXXX`, tap to copy the code alone |
   | Share status | Speichert… / Gespeichert / Nur auf diesem Gerät gespeichert |
   | Page intro | Programme aus Karlsruhe. Merk dir Termine, teile deinen Code, und sieh unter Gemeinsam, wohin ihr beide wollt. |
   | Gemeinsam title | Wohin ihr beide wollt |
@@ -95,7 +96,6 @@ Prior art: `packages/events/tests/matches.test.ts`, `packages/events/tests/feed-
 - Accounts, server-side Friend graph, presence, push on new Matches
 - Making the Share code writable (contradicts ADR-0010)
 - Auto-adding a Friend from `?liste=` without typing a name
-- Web Share sheet
 - Finder swipe copy, Venue suggestions, Feed filters
 - Renaming glossary terms in code
 

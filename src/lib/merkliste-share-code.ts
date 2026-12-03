@@ -82,6 +82,11 @@ export function parseMerklisteShareInput(raw: string): string | null {
 
   const hex = candidate.trim().toLowerCase();
   if (isValidListId(hex)) return hex;
+
+  const embedded = trimmed.match(/\b([0-9A-Za-z]{4}-[0-9A-Za-z]{4})\b/);
+  if (embedded) {
+    return normalizeShareCode(embedded[1]!);
+  }
   return null;
 }
 
@@ -95,4 +100,12 @@ export function shareCodeFromPayload(value: unknown): string | null {
   }
   const raw = (value as { shareCode?: unknown }).shareCode;
   return typeof raw === "string" ? normalizeShareCode(raw) : null;
+}
+
+export const MERKLISTE_SHARE_INTRO =
+  "Hey, ich möchte mit dir mein Event Radar teilen. Wenn du diesen Code bei Freunden einfügst, siehst du immer, was ich mir gemerkt habe — und wir können gemeinsam Matches sehen.";
+
+/** Text for the OS share sheet / clipboard: explanation, then the code alone. */
+export function merklisteShareText(formattedCode: string): string {
+  return `${MERKLISTE_SHARE_INTRO}\n\n${formattedCode}`;
 }

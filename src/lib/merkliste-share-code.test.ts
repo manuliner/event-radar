@@ -5,6 +5,7 @@ import {
   createShareCode,
   formatShareCode,
   isValidShareCode,
+  merklisteShareText,
   normalizeShareCode,
   parseMerklisteShareInput,
 } from "@/lib/merkliste-share-code";
@@ -55,5 +56,13 @@ describe("Merkliste Share code", () => {
     expect(
       upsertFriend([], { name: "Ada", listId: "ab3k-7n2q" }),
     ).toEqual([{ name: "Ada", listId: "AB3K7N2Q" }]);
+  });
+
+  it("builds a messenger text with the code on its own line", () => {
+    const text = merklisteShareText("AB3K-7N2Q");
+    expect(text).toContain("Event Radar");
+    expect(text).toContain("bei Freunden");
+    expect(text).toMatch(/\n\nAB3K-7N2Q$/);
+    expect(parseMerklisteShareInput(text)).toBe("AB3K7N2Q");
   });
 });
