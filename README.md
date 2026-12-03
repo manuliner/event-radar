@@ -43,7 +43,7 @@ Tag `v*.*.*` startet GitHub Actions **Release CD** (`.github/workflows/release-c
 
 Repo-Secrets: `DOCKER_USERNAME`, `DOCKER_TOKEN`, `EVENT_RADAR_DEPLOY_SSH_KEY`. Public Key gehört in `infrastructure` → `litlabs.services.litlabsWebsite.deployAuthorizedKeys` (shared `deploy` user).
 
-Release CD **dual-publishes** to Docker Hub (`manulinger/event-radar`) and GHCR (`ghcr.io/manuliner/event-radar`) via `GITHUB_TOKEN`. Host pulls still use Hub until infrastructure Phase B (`short-lived-cd-pilot`). After the first GHCR push, set the GitHub Package visibility to **Public** (or add a pull token on mockingbird).
+Release CD **dual-publishes** to Docker Hub (`manulinger/event-radar`) and GHCR (`ghcr.io/manuliner/event-radar`) via `GITHUB_TOKEN`. After infrastructure Phase B, the host pulls **GHCR** only. Before flipping the host: run Release CD once for the live tag, then set the GitHub Package to **Public**.
 
 Details: `.agents/skills/release/SKILL.md`.
 

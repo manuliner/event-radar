@@ -9,7 +9,7 @@ description: >
 # Release
 
 One command from **repo root** bumps version, writes release notes, tags, and
-(when Docker + SSH are available) publishes `manulinger/event-radar` and restarts
+(when Docker + SSH are available) publishes Hub + `ghcr.io/manuliner/event-radar` and restarts
 the mockingbird container.
 
 ## Production release
@@ -46,8 +46,9 @@ Without Docker/SSH the script still bumps, tags, and prints manual recovery step
 ## Manual recovery
 
 ```bash
-docker build -t manulinger/event-radar:X.Y.Z --build-arg APP_VERSION=X.Y.Z .
-docker push manulinger/event-radar:X.Y.Z
+docker build -t ghcr.io/manuliner/event-radar:X.Y.Z --build-arg APP_VERSION=X.Y.Z .
+docker push ghcr.io/manuliner/event-radar:X.Y.Z
+# Release CD also dual-pushes docker.io/manulinger/event-radar until Hub is retired
 ssh deploy@185.228.137.40 'sudo event-radar-restart-container prod X.Y.Z'
 curl -s "$PROD_HEALTH_URL" | jq .version
 ```

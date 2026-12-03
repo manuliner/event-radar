@@ -2,6 +2,8 @@
 # Docker Hub publish + mockingbird deploy + health. Source from release-common.sh.
 
 IMAGE_NAME="${IMAGE_NAME:-manulinger/event-radar}"
+# Host pulls GHCR after infrastructure Phase B; CI may still dual-push Hub (IMAGE_NAME).
+GHCR_IMAGE_NAME="${GHCR_IMAGE_NAME:-ghcr.io/manuliner/event-radar}"
 EVENT_RADAR_DEPLOY_HOST="${EVENT_RADAR_DEPLOY_HOST:-185.228.137.40}"
 EVENT_RADAR_DEPLOY_USER="${EVENT_RADAR_DEPLOY_USER:-deploy}"
 PROD_HEALTH_URL="${PROD_HEALTH_URL:-https://radar.loco.vision/api/health}"
