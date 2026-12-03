@@ -1,4 +1,5 @@
 import type { MerklisteCredentials } from "@/lib/merkliste-credentials";
+import { normalizeDisplayName } from "@/lib/merkliste-handle";
 import { isValidListId } from "@/lib/merkliste-id";
 import { isValidWriteToken } from "@/lib/merkliste-write-token";
 
@@ -87,6 +88,21 @@ export function deviceRestoreMailto(options: {
 export function onboardingGreeting(displayName: string): string {
   const name = displayName.trim() || "du";
   return `Hallo ${name}`;
+}
+
+/**
+ * Display name to PATCH on dismiss. Null = keep the generated Handle name
+ * (empty, whitespace, or same as current ignoring case).
+ */
+export function onboardingDisplayNameToPersist(
+  draft: string,
+  current: string,
+): string | null {
+  const next = normalizeDisplayName(draft);
+  if (!next) return null;
+  const existing = normalizeDisplayName(current) ?? current.trim();
+  if (next.toLowerCase() === existing.toLowerCase()) return null;
+  return next;
 }
 
 export function onboardingIntroCopy(entry: OnboardingEntry): string {

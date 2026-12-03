@@ -13,8 +13,14 @@ import {
 } from "@/components/ui/alert-dialog";
 import type { MerklisteCredentials } from "@/lib/merkliste-credentials";
 import {
+  formatHandle,
+  MAX_DISPLAY_NAME_LENGTH,
+  normalizeDisplayName,
+} from "@/lib/merkliste-handle";
+import {
   deviceRestoreAbsoluteUrl,
   deviceRestoreMailto,
+  onboardingDisplayNameToPersist,
   onboardingGreeting,
   onboardingIntroCopy,
   type OnboardingEntry,
@@ -24,11 +30,13 @@ type OnboardingDialogProps = {
   open: boolean;
   entry: OnboardingEntry;
   displayName: string;
+  nameTag: string | null;
   friendName: string | null;
   inviteUrl: string | null;
   credentials: MerklisteCredentials | null;
   inviteLoading: boolean;
   onRequestInvite: () => void;
+  onRenameHandle: (displayName: string) => Promise<string | null>;
   onComplete: () => void;
 };
 
@@ -44,20 +52,35 @@ export function OnboardingDialog({
   open,
   entry,
   displayName,
+  nameTag,
   friendName,
   inviteUrl,
   credentials,
   inviteLoading,
   onRequestInvite,
+  onRenameHandle,
   onComplete,
 }: OnboardingDialogProps) {
   const [copied, setCopied] = useState<"invite" | "device" | null>(null);
   const [email, setEmail] = useState("");
   const [mailError, setMailError] = useState<string | null>(null);
+  const [displayNameDraft, setDisplayNameDraft] = useState(displayName);
+  const [nameError, setNameError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const deviceUrl =
     open && credentials
       ? deviceRestoreAbsoluteUrl(window.location.origin, credentials)
       : null;
+  const greetingName =
+    normalizeDisplayName(displayNameDraft) ?? displayName;
+  const handlePreview =
+    nameTag && greetingName
+      ? formatHandle({ displayName: greetingName, nameTag })
+      : null;
+
+  useEffect(() => {
+    setDisplayNameDraft(displayName);
+  }, [displayName]);
 
   useEffect(() => {
     if (!open) return;
@@ -69,7 +92,27 @@ export function OnboardingDialog({
     window.setTimeout(() => setCopied(null), 1800);
   }
 
-  function finish() {
+  async function persistNameIfNeeded(): Promise<boolean> {
+    const toSave = onboardingDisplayNameToPersist(
+      displayNameDraft,
+      displayName,
+    );
+    if (!toSave) return true;
+    const formatted = await onRenameHandle(toSave);
+    if (!formatted) {
+      setNameError("Name konnte nicht geändert werden.");
+      return false;
+    }
+    setNameError(null);
+    return true;
+  }
+
+  async function finish() {
+    if (saving) return;
+    setSaving(true);
+    const ok = await persistNameIfNeeded();
+    setSaving(false);
+    if (!ok) return;
     onComplete();
   }
 
@@ -91,7 +134,7 @@ export function OnboardingDialog({
     const href = deviceRestoreMailto({
       email,
       url: deviceUrl,
-      displayName,
+      displayName: greetingName,
     });
     if (!href) {
       setMailError("Bitte eine gültige E-Mail-Adresse eintragen.");
@@ -105,12 +148,12 @@ export function OnboardingDialog({
     <AlertDialog
       open={open}
       onOpenChange={(next) => {
-        if (!next) finish();
+        if (!next) void finish();
       }}
     >
-      <AlertDialogContent className="max-h-[min(90vh,40rem)] gap-5 overflow-y-auto sm:max-w-lg">
+      <AlertDialogContent className="max-h-[min(92vh,52rem)] gap-4 overflow-y-auto sm:max-w-lg">
         <AlertDialogHeader>
-          <AlertDialogTitle>{onboardingGreeting(displayName)}</AlertDialogTitle>
+          <AlertDialogTitle>{onboardingGreeting(greetingName)}</AlertDialogTitle>
           <AlertDialogDescription asChild>
             <div className="space-y-3 text-sm leading-relaxed text-[var(--ink-muted)]">
               {entry === "connect" && friendName ? (
@@ -123,6 +166,50 @@ export function OnboardingDialog({
             </div>
           </AlertDialogDescription>
         </AlertDialogHeader>
+
+        <section className="space-y-2 border-t border-[var(--ink-line)] pt-4">
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              void persistNameIfNeeded();
+            }}
+          >
+            <label className="block text-xs text-[var(--ink-muted)]">
+              Dein Name
+              <span className="mt-1 flex items-stretch gap-2">
+                <input
+                  value={displayNameDraft}
+                  onChange={(e) => setDisplayNameDraft(e.target.value)}
+                  onBlur={() => void persistNameIfNeeded()}
+                  placeholder="Anzeigename"
+                  maxLength={MAX_DISPLAY_NAME_LENGTH}
+                  autoComplete="nickname"
+                  className="min-h-10 min-w-0 flex-1 border border-[var(--ink-line)] bg-transparent px-3 text-sm text-[var(--ink)]"
+                />
+                {nameTag ? (
+                  <span className="inline-flex min-h-10 items-center border border-[var(--ink-line)] px-3 font-mono text-sm text-[var(--ink-muted)]">
+                    #{nameTag}
+                  </span>
+                ) : null}
+              </span>
+            </label>
+          </form>
+          {handlePreview ? (
+            <p className="text-xs text-[var(--ink-muted)]">
+              Handle: {handlePreview}. So sehen dich Freunde — den Tag behältst
+              du.
+            </p>
+          ) : (
+            <p className="text-xs text-[var(--ink-muted)]">
+              So sehen dich Freunde. Den Tag behältst du.
+            </p>
+          )}
+          {nameError ? (
+            <p className="text-xs text-[var(--ink-muted)]" role="status">
+              {nameError}
+            </p>
+          ) : null}
+        </section>
 
         <section className="space-y-2 border-t border-[var(--ink-line)] pt-4">
           <p className="text-sm text-[var(--ink)]">
@@ -207,7 +294,15 @@ export function OnboardingDialog({
         </section>
 
         <AlertDialogFooter>
-          <AlertDialogAction onClick={finish}>Los geht’s</AlertDialogAction>
+          <AlertDialogAction
+            disabled={saving}
+            onClick={(event) => {
+              event.preventDefault();
+              void finish();
+            }}
+          >
+            Los geht’s
+          </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

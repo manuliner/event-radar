@@ -5,11 +5,11 @@
 
 ## 🎉 What's New
 
-<!-- Add new features here -->
+- Onboarding: Anzeigename (Handle) direkt im Modal anpassen, Tag bleibt.
 
 ## 🐛 Bug Fixes
 
-<!-- Add bug fixes here -->
+- First-visit Onboarding wurde nicht mehr abgebrochen, wenn Hydrate `?liste=` in die URL schreibt.
 
 ## 🔧 Improvements
 
