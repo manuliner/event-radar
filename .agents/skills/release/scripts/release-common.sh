@@ -131,7 +131,7 @@ try_update_infra_event_radar_pin() {
   fi
 
   nix_file="$infra/$rel_path"
-  update_app_image_pin "$nix_file" "manulinger/event-radar" "$tag"
+  update_app_image_pin "$nix_file" "ghcr.io/manuliner/event-radar" "$tag"
   commit_and_push_infra_pin "$rel_path" \
     "chore(deploy): pin event-radar ${env} to ${tag}"
 }
