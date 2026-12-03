@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { RefreshCw, Trash2, UserPlus } from "lucide-react";
 import { FeedList } from "@/components/feed-list";
+import { MerklisteShare } from "@/components/merkliste-share";
 import {
   formatCredentialExport,
   type MerklisteCredentials,
@@ -22,6 +23,8 @@ type GemeinsamPanelProps = {
   events: Event[];
   interests: InterestMap;
   credentials: MerklisteCredentials | null;
+  shareCode: string | null;
+  syncState: "idle" | "syncing" | "ready" | "error";
   friends: FriendRef[];
   loads: Record<string, FriendLoadState>;
   onAddFriend: (friend: FriendRef) => void;
@@ -35,6 +38,8 @@ export function GemeinsamPanel({
   events,
   interests,
   credentials,
+  shareCode,
+  syncState,
   friends,
   loads,
   onAddFriend,
@@ -142,6 +147,7 @@ export function GemeinsamPanel({
           Du siehst, was die Person gemerkt hat. Damit ihr beide gemeinsame
           Termine seht, muss jede Person den Code der anderen eintragen.
         </p>
+        <MerklisteShare shareCode={shareCode} syncState={syncState} />
         <form
           onSubmit={(e) => void handleAdd(e)}
           className="flex flex-col gap-2 sm:flex-row"

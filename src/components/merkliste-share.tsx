@@ -68,7 +68,7 @@ export function MerklisteShare({ shareCode, syncState }: MerklisteShareProps) {
         : "Gespeichert";
 
   return (
-    <div className="mt-4 space-y-3">
+    <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <button
           type="button"
