@@ -110,10 +110,15 @@ jobs:
             "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=${OIDC_CLIENT_ID}" | jq -r .value)"
           test -n "$TOKEN" && test "$TOKEN" != null
           step ca bootstrap --ca-url "${CA_URL}" --fingerprint "${CA_FINGERPRINT}" --force
+          # --no-password --insecure: CI has no TTY; skip passphrase prompt for ephemeral key.
+          # --no-agent: runners have no ssh-agent; --force: never prompt overwrite.
           step ssh certificate "${SERVER_USER}" "${RUNNER_TEMP}/deploy_key" \
             --token "$TOKEN" \
             --provisioner github-actions \
-            --not-after 30m
+            --not-after 30m \
+            --no-password --insecure \
+            --no-agent \
+            --force
           chmod 600 "${RUNNER_TEMP}/deploy_key" "${RUNNER_TEMP}/deploy_key-cert.pub"
 
       - name: Configure SSH known_hosts
