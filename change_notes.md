@@ -9,7 +9,7 @@
 
 ## 🐛 Bug Fixes
 
-- Mobile Chrome/Firefox: Einladung wird vor dem Teilen vorgeladen; ohne User-Activation kein falsches „Einladung kopiert“ — Link bleibt sichtbar, frischer Tap teilt/kopiert
+<!-- Add bug fixes here -->
 
 ## 🔧 Improvements
 
