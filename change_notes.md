@@ -5,7 +5,7 @@
 
 ## 🎉 What's New
 
-- Beim Öffnen von `/?liste=…` auf einem Gerät mit einer anderen Merkliste fragt Event Radar jetzt, ob zu Handle/Share-Code gewechselt werden soll (statt die URL still zu überschreiben)
+<!-- Add new features here -->
 
 ## 🐛 Bug Fixes
 
@@ -13,8 +13,7 @@
 
 ## 🔧 Improvements
 
-- Release-Images laufen über GHCR (`ghcr.io/manuliner/event-radar`); Docker Hub ist aus der Release-CD raus
-- Infra-Pin für mockingbird zeigt auf das GHCR-Image
+<!-- Add improvements here -->
 
 ## 📚 Documentation
 
