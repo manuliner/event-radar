@@ -13,7 +13,7 @@
 
 ## 🔧 Improvements
 
-<!-- Add improvements here -->
+- Feed: „Nächste 7 Tage laden“ holt jeweils eine Woche, nicht mehr alle späteren Termine auf einmal
 
 ## 📚 Documentation
 
