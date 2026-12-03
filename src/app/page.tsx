@@ -4,6 +4,7 @@ import { FeedErrorState, FeedLoadingState } from "@/components/feed-states";
 import { FeedPanel } from "@/components/feed-panel";
 import { RefreshControl } from "@/components/refresh-control";
 import { ScanDetails, ScanFailures } from "@/components/scan-status";
+import { SiteFooter } from "@/components/site-footer";
 import { getFeed } from "@/lib/store";
 import type { Event, VenueScanStatus } from "@/packages/events";
 
@@ -36,6 +37,8 @@ export default function Home() {
           <FeedSection />
         </Suspense>
       </main>
+
+      <SiteFooter />
     </div>
   );
 }
