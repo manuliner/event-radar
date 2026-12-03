@@ -5,7 +5,11 @@ type ScanStatusProps = {
   statuses: VenueScanStatus[];
 };
 
-/** Surfaces per-Venue Scan results (ok / zero / failed) for the last Scan. */
+function venueName(venueId: VenueScanStatus["venueId"]): string {
+  return VENUE_BY_ID[venueId]?.shortName ?? venueId;
+}
+
+/** Surfaces Scan failures; listing counts stay collapsed as debug detail. */
 export function ScanStatus({ statuses }: ScanStatusProps) {
   if (statuses.length === 0) {
     return null;
@@ -19,39 +23,65 @@ export function ScanStatus({ statuses }: ScanStatusProps) {
       role="status"
       aria-live="polite"
     >
-      <p className="text-[var(--ink-muted)]">Scan-Status pro Venue:</p>
-      <ul className="flex flex-col gap-0.5 text-[var(--ink-muted)]">
-        {statuses.map((status) => {
-          const venue = VENUE_BY_ID[status.venueId];
-          const name = venue?.shortName ?? status.venueId;
-          if (!status.ok) {
-            return (
-              <li key={status.venueId} className="text-[var(--signal)]">
-                <span className="text-[var(--ink)]">{name}</span>
+      {failures.length > 0 ? (
+        <>
+          <p className="text-[var(--signal)]">
+            Teilausfall —{" "}
+            {failures.length === 1
+              ? "eine Venue konnte"
+              : `${failures.length} Venues konnten`}{" "}
+            nicht gescannt werden; übrige Events bleiben sichtbar.
+          </p>
+          <ul className="flex flex-col gap-0.5 text-[var(--signal)]">
+            {failures.map((status) => (
+              <li key={status.venueId}>
+                <span className="text-[var(--ink)]">
+                  {venueName(status.venueId)}
+                </span>
                 {" — fehlgeschlagen"}
                 {status.error ? <span> ({status.error})</span> : null}
               </li>
-            );
-          }
-          return (
-            <li key={status.venueId}>
-              <span className="text-[var(--ink)]">{name}</span>
-              {" — "}
-              {status.count === 0
-                ? "0 Listings"
-                : `${status.count} Listing${status.count === 1 ? "" : "s"}`}
-            </li>
-          );
-        })}
-      </ul>
-      {failures.length > 0 ? (
-        <p className="mt-1 text-[var(--signal)]">
-          Teilausfall — {failures.length === 1
-            ? "eine Venue konnte"
-            : `${failures.length} Venues konnten`}{" "}
-          nicht gescannt werden; übrige Events bleiben sichtbar.
-        </p>
+            ))}
+          </ul>
+        </>
       ) : null}
+
+      <details className="group mt-0.5">
+        <summary className="cursor-pointer list-none text-[var(--ink-muted)] outline-none transition-colors hover:text-[var(--ink)] focus-visible:text-[var(--ink)] focus-visible:underline [&::-webkit-details-marker]:hidden">
+          <span className="inline-flex items-center gap-1.5">
+            <span
+              aria-hidden
+              className="inline-block text-[0.65rem] transition-transform group-open:rotate-90"
+            >
+              ▸
+            </span>
+            Scan-Details
+          </span>
+        </summary>
+        <ul className="mt-1.5 flex flex-col gap-0.5 text-[var(--ink-muted)]">
+          {statuses.map((status) => {
+            const name = venueName(status.venueId);
+            if (!status.ok) {
+              return (
+                <li key={status.venueId} className="text-[var(--signal)]">
+                  <span className="text-[var(--ink)]">{name}</span>
+                  {" — fehlgeschlagen"}
+                  {status.error ? <span> ({status.error})</span> : null}
+                </li>
+              );
+            }
+            return (
+              <li key={status.venueId}>
+                <span className="text-[var(--ink)]">{name}</span>
+                {" — "}
+                {status.count === 0
+                  ? "0 Listings"
+                  : `${status.count} Listing${status.count === 1 ? "" : "s"}`}
+              </li>
+            );
+          })}
+        </ul>
+      </details>
     </div>
   );
 }
