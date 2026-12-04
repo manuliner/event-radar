@@ -29,7 +29,9 @@ export async function GET(_request: Request, context: RouteContext) {
     from: {
       displayName: invite.from.displayName,
       nameTag: invite.from.nameTag,
+      shareCode: invite.from.shareCode,
     },
     accepted: Boolean(invite.acceptedAt),
+    revoked: Boolean(invite.revokedAt),
   });
 }

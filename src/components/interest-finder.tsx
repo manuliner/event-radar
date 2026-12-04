@@ -16,6 +16,7 @@ import {
   Ticket,
   X,
 } from "lucide-react";
+import { EventShareButton } from "@/components/event-share-button";
 import type { Event } from "@/packages/events";
 import { formatEventWhen } from "@/packages/events/dates";
 import { displayEventTitle, teaserDescription } from "@/packages/events/feed";
@@ -38,6 +39,7 @@ type InterestFinderProps = {
   onDecide: (eventId: string, decision: InterestDecision) => void;
   onReset: () => void;
   onOpenSaved: () => void;
+  onShare?: (event: Event) => void;
 };
 
 const SWIPE_THRESHOLD = 110;
@@ -92,6 +94,7 @@ type FinderDeckProps = {
   saveMark: string;
   saveLabel: string;
   onDecide: (eventId: string, decision: InterestDecision) => void;
+  onShare?: (event: Event) => void;
 };
 
 function FinderDeck({
@@ -101,6 +104,7 @@ function FinderDeck({
   saveMark,
   saveLabel,
   onDecide,
+  onShare,
 }: FinderDeckProps) {
   const [dragX, setDragX] = useState(0);
   const [dragY, setDragY] = useState(0);
@@ -352,16 +356,21 @@ function FinderDeck({
                     Keine weitere Beschreibung.
                   </p>
                 )}
-                <a
-                  href={top.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onPointerDown={(e) => e.stopPropagation()}
-                  className="mt-1 inline-flex items-center gap-1.5 text-sm font-medium text-[var(--signal)] underline-offset-4 hover:underline"
-                >
-                  Quelle
-                  <ExternalLink className="size-3.5" aria-hidden />
-                </a>
+                <div className="mt-1 flex flex-wrap items-center gap-2">
+                  <a
+                    href={top.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onPointerDown={(e) => e.stopPropagation()}
+                    className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--signal)] underline-offset-4 hover:underline"
+                  >
+                    Quelle
+                    <ExternalLink className="size-3.5" aria-hidden />
+                  </a>
+                  {onShare ? (
+                    <EventShareButton onShare={() => onShare(top)} />
+                  ) : null}
+                </div>
                 <button
                   type="button"
                   onPointerDown={(e) => e.stopPropagation()}
@@ -420,6 +429,7 @@ export function InterestFinder({
   onDecide,
   onReset,
   onOpenSaved,
+  onShare,
 }: InterestFinderProps) {
   const top = candidates[0] ?? null;
   const next = candidates[1] ?? null;
@@ -473,6 +483,7 @@ export function InterestFinder({
       saveMark={saveCountMark(topSaveCount)}
       saveLabel={saveCountLabel(topSaveCount)}
       onDecide={onDecide}
+      onShare={onShare}
     />
   );
 }
