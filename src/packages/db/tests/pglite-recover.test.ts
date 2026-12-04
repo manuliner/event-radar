@@ -35,4 +35,14 @@ describe("PGlite data dir", () => {
     const rows = await sql<{ n: number }>("select 1 as n");
     expect(rows[0]?.n).toBe(1);
   });
+
+  it("falls back to memory when the data dir cannot be created", async () => {
+    const blocked = path.join(dataRoot, "blocked");
+    await writeFile(blocked, "not-a-directory");
+    process.env[DATA_DIR_KEY] = blocked;
+    await closeDbForTests();
+
+    const rows = await sql<{ n: number }>("select 1 as n");
+    expect(rows[0]?.n).toBe(1);
+  });
 });

@@ -77,13 +77,13 @@ async function openLocal(dataPath?: string): Promise<PGlite> {
 
 async function startLocal(): Promise<PGlite> {
   const pgliteDir = path.join(dataDir(), "pglite");
-  await mkdir(pgliteDir, { recursive: true });
   try {
+    await mkdir(pgliteDir, { recursive: true });
     return await openLocal(pgliteDir);
   } catch {
-    await rm(pgliteDir, { recursive: true, force: true });
-    await mkdir(pgliteDir, { recursive: true });
     try {
+      await rm(pgliteDir, { recursive: true, force: true });
+      await mkdir(pgliteDir, { recursive: true });
       return await openLocal(pgliteDir);
     } catch {
       return openLocal();
