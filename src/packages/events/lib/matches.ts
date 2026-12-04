@@ -15,11 +15,11 @@ export type MatchEvent = Event & {
   friends: string[];
 };
 
-/** Saved Fingerprints only from an InterestMap (never dismissed). */
+/** Saved Fingerprints only from an InterestMap (never hidden-only / rejects). */
 export function savedFingerprintSet(interests: InterestMap): Set<string> {
   const ids = new Set<string>();
-  for (const [id, decision] of Object.entries(interests)) {
-    if (decision === "saved") ids.add(id);
+  for (const [id, entry] of Object.entries(interests)) {
+    if (entry.saved) ids.add(id);
   }
   return ids;
 }

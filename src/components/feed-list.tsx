@@ -19,7 +19,7 @@ import {
   teaserDescription,
 } from "@/packages/events/feed";
 import {
-  getInterestDecision,
+  isEventSaved,
   saveCountLabel,
   saveCountMark,
   type InterestDecision,
@@ -639,11 +639,7 @@ export function FeedList({
                 venue={venue}
                 expanded={expandedId === event.id}
                 subtitle={subtitleFor?.(event) ?? null}
-                saved={
-                  interests
-                    ? getInterestDecision(interests, event.id) === "saved"
-                    : false
-                }
+                saved={interests ? isEventSaved(interests, event.id) : false}
                 onToggleSaved={onToggleSaved}
                 saveCount={saveCounts?.[event.id] ?? 0}
                 onToggle={() =>

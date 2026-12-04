@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { closeDbForTests } from "@/packages/db";
+import { normalizeInterestMap } from "@/packages/events/finder";
 import { createEmptyMerkliste } from "@/packages/merkliste/document";
 import {
   acceptMerklisteInvite,
@@ -21,11 +22,11 @@ import * as merklisteStore from "@/packages/merkliste/store";
 
 let dataRoot: string;
 
-async function claimList(interests: Record<string, "saved" | "dismissed"> = {}) {
+async function claimList(interests: unknown = {}) {
   const id = createListId();
   const writeToken = createWriteToken();
   const result = await writeMerklisteAuthorized(
-    { ...createEmptyMerkliste(id), interests },
+    { ...createEmptyMerkliste(id), interests: normalizeInterestMap(interests) },
     writeToken,
   );
   if (!result.ok || !result.shareCode || !result.handle) {

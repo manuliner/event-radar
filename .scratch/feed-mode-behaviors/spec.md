@@ -1,6 +1,8 @@
 # Feed-Mode Behaviors — Spec
 
-**Status:** ready-for-human
+**Status:** superseded-in-part
+
+Finder-Karten-Detail, Alle-List-Swipe und Friend-Merkliste-Browse sind gebaut. Die gemeinsame `saved`/`dismissed`-Entscheidung ist **überholt**: siehe Grill-Ergebnis Alle/Finder-Split (Finder-Ablehnen lässt Alle unberührt; Schließ-Grund `rejected` | `saved` | `hidden`).
 
 Agreed target picture from product discussion (Finder / Alle / Gemerkt / Gemeinsam).
 

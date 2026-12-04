@@ -48,12 +48,15 @@ import {
 } from "@/packages/merkliste/switch";
 import { WRITE_TOKEN_HEADER } from "@/packages/merkliste/write-token";
 import {
-  clearInterestDecision,
-  clearInterestDecisions,
-  decideInterest,
+  hideInterest,
   mergeKnownEventIds,
+  rejectFinderInterest,
+  reopenFinderRejects,
+  restoreHiddenInterest,
+  saveInterest,
+  setInterestEntry,
   toggleSavedInterest,
-  type InterestDecision,
+  type InterestEntry,
   type InterestMap,
 } from "@/packages/events/finder";
 const PLACEHOLDER_ID = "00000000000000000000000000000000";
@@ -504,23 +507,56 @@ export function useMerkliste() {
     [schedulePush],
   );
 
-  const decide = useCallback(
-    (eventId: string, decision: InterestDecision) => {
+  const save = useCallback(
+    (eventId: string) => {
       if (!hydratedRef.current) return;
       commit({
         ...memoryDoc,
-        interests: decideInterest(memoryDoc.interests, eventId, decision),
+        interests: saveInterest(memoryDoc.interests, eventId),
       });
     },
     [commit],
   );
 
-  const undecide = useCallback(
+  const hide = useCallback(
     (eventId: string) => {
       if (!hydratedRef.current) return;
       commit({
         ...memoryDoc,
-        interests: clearInterestDecision(memoryDoc.interests, eventId),
+        interests: hideInterest(memoryDoc.interests, eventId),
+      });
+    },
+    [commit],
+  );
+
+  const reject = useCallback(
+    (eventId: string) => {
+      if (!hydratedRef.current) return;
+      commit({
+        ...memoryDoc,
+        interests: rejectFinderInterest(memoryDoc.interests, eventId),
+      });
+    },
+    [commit],
+  );
+
+  const restoreHidden = useCallback(
+    (eventId: string) => {
+      if (!hydratedRef.current) return;
+      commit({
+        ...memoryDoc,
+        interests: restoreHiddenInterest(memoryDoc.interests, eventId),
+      });
+    },
+    [commit],
+  );
+
+  const replaceInterest = useCallback(
+    (eventId: string, entry: InterestEntry | null) => {
+      if (!hydratedRef.current) return;
+      commit({
+        ...memoryDoc,
+        interests: setInterestEntry(memoryDoc.interests, eventId, entry),
       });
     },
     [commit],
@@ -537,11 +573,11 @@ export function useMerkliste() {
     [commit],
   );
 
-  const reset = useCallback(() => {
+  const reopenFinder = useCallback(() => {
     if (!hydratedRef.current) return;
     commit({
       ...memoryDoc,
-      interests: clearInterestDecisions(),
+      interests: reopenFinderRejects(memoryDoc.interests),
     });
   }, [commit]);
 
@@ -824,10 +860,13 @@ export function useMerkliste() {
     clearRestoreNotice,
     switchPrompt,
     resolveSwitchPrompt,
-    decide,
-    undecide,
+    save,
+    hide,
+    reject,
+    restoreHidden,
+    replaceInterest,
     toggleSaved,
-    reset,
+    reopenFinder,
     ensureFeedBaseline,
     acknowledgeFeed,
     importCredentials,
