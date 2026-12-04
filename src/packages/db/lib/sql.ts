@@ -3,6 +3,7 @@ import path from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import pg from "pg";
 import { dataDir } from "./data-dir";
+import { readEnv } from "./runtime-env";
 
 type DbRuntime = {
   __eventRadarPgPool?: pg.Pool;
@@ -12,7 +13,7 @@ type DbRuntime = {
 const runtime = globalThis as typeof globalThis & DbRuntime;
 
 function databaseUrl(): string {
-  return process.env["DATABASE_URL"]?.trim() ?? "";
+  return readEnv("DATABASE_URL");
 }
 
 /** Parameterized SQL against Postgres (hosted) or on-disk PGlite (self-host/local). */

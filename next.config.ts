@@ -25,6 +25,22 @@ const nextConfig: NextConfig = {
       "./node_modules/@electric-sql/pglite/**/*",
       "./migrations/**/*",
     ],
+    "/api/save-counts": [
+      "./node_modules/@electric-sql/pglite/**/*",
+      "./migrations/**/*",
+    ],
+    "/api/invites/**": [
+      "./node_modules/@electric-sql/pglite/**/*",
+      "./migrations/**/*",
+    ],
+    "/api/handles": [
+      "./node_modules/@electric-sql/pglite/**/*",
+      "./migrations/**/*",
+    ],
+    "/api/venue-suggestions/**": [
+      "./node_modules/@electric-sql/pglite/**/*",
+      "./migrations/**/*",
+    ],
     "/api/health": ["./migrations/**/*"],
   },
   cacheComponents: true,
