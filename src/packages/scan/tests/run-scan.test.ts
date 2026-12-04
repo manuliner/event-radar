@@ -227,6 +227,58 @@ describe("createScanService", () => {
     expect(result.fromCache).toBe(true);
   });
 
+  it("does not treat a prerender abort from storage as a missing snapshot", async () => {
+    const abort = Object.assign(
+      new Error("During prerendering, storage.read() rejects when the prerender is complete"),
+      { digest: "HANGING_PROMISE_REJECTION" },
+    );
+    const scan = createScanService({
+      runners: [
+        {
+          venueId: "p8",
+          run: async () => {
+            throw new Error("must not scrape");
+          },
+        },
+      ],
+      ttlMs: 60_000,
+      now: () => new Date("2026-12-01T12:00:00+01:00"),
+      storage: {
+        async read() {
+          throw abort;
+        },
+        async write() {},
+      },
+    });
+
+    await expect(scan.getFeed()).rejects.toBe(abort);
+  });
+
+  it("still serves an empty snapshot when storage is missing", async () => {
+    const scan = createScanService({
+      runners: [
+        {
+          venueId: "p8",
+          run: async () => {
+            throw new Error("must not scrape");
+          },
+        },
+      ],
+      ttlMs: 60_000,
+      now: () => new Date("2026-12-01T12:00:00+01:00"),
+      storage: {
+        async read() {
+          throw new Error("ENOENT: no scan_feed");
+        },
+        async write() {},
+      },
+    });
+
+    const result = await scan.getFeed();
+    expect(result.events).toEqual([]);
+    expect(result.scannedAt).toBe("");
+  });
+
   it("waits for an in-flight Scan when no snapshot exists yet", async () => {
     let release!: () => void;
     const gate = new Promise<void>((resolve) => {

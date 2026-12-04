@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { unstable_rethrow } from "next/navigation";
 import { connection } from "next/server";
 import { FeedErrorState, FeedLoadingState } from "@/components/feed-states";
 import { FeedPanel } from "@/components/feed-panel";
@@ -58,6 +59,7 @@ async function FeedSection() {
     scannedAt = feed.scannedAt || null;
     statuses = feed.statuses;
   } catch (err) {
+    unstable_rethrow(err);
     error = err instanceof Error ? err.message : "Feed konnte nicht geladen werden";
   }
 
@@ -79,10 +81,12 @@ async function FeedSection() {
         <ScanFailures statuses={statuses} />
         {error ? (
           <FeedErrorState detail={error} />
-        ) : !scannedAt ? (
-          <FeedLoadingState />
         ) : (
-          <FeedPanel events={events} beyondWindowCount={beyondWindowCount} />
+          <FeedPanel
+            events={events}
+            beyondWindowCount={beyondWindowCount}
+            scannedAt={scannedAt}
+          />
         )}
       </section>
 

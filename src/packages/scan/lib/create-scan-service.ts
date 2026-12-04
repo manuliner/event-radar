@@ -73,6 +73,17 @@ export type ScanService = {
   maybeScan: (options?: { throughDays?: number }) => Promise<ScanSnapshot>;
 };
 
+/** Next/React prerender control-flow errors carry a `digest`. Swallowing them bakes an empty Feed. */
+function isRenderControlError(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "digest" in error &&
+    typeof error.digest === "string" &&
+    error.digest.length > 0
+  );
+}
+
 function isFresh(snapshot: ScanSnapshot, ttlMs: number, now: Date): boolean {
   const scannedAt = Date.parse(snapshot.scannedAt);
   if (!Number.isFinite(scannedAt)) return false;
@@ -199,7 +210,8 @@ export function createScanService(
         if (persisted && snapshotCoversCatalog(persisted, runners)) {
           memory = persisted;
         }
-      } catch {
+      } catch (error) {
+        if (isRenderControlError(error)) throw error;
         // ignore corrupt / missing storage
       }
     }

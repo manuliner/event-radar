@@ -6,7 +6,7 @@ const nextConfig: NextConfig = {
   output: "standalone",
   // README uses 127.0.0.1; Next 16 blocks cross-site dev origins by default.
   allowedDevOrigins: ["127.0.0.1"],
-  serverExternalPackages: ["@electric-sql/pglite"],
+  serverExternalPackages: ["@electric-sql/pglite", "pg"],
   // PGlite ships WASM + FS helpers that NFT can miss for /api/lists.
   outputFileTracingIncludes: {
     "/": [

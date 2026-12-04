@@ -3,6 +3,7 @@ import {
   feedEmptyMessage,
   feedErrorMessage,
   feedLoadingMessage,
+  feedNeedsClientHydrate,
   resolveFeedUiState,
 } from "@/packages/events/feed";
 describe("resolveFeedUiState", () => {
@@ -42,6 +43,17 @@ describe("resolveFeedUiState", () => {
         eventCount: 0,
       }),
     ).toBe("error");
+  });
+});
+
+describe("feedNeedsClientHydrate", () => {
+  it("reads /api/events when the page was served without a Scan snapshot", () => {
+    expect(feedNeedsClientHydrate(null)).toBe(true);
+    expect(feedNeedsClientHydrate("")).toBe(true);
+  });
+
+  it("keeps the server snapshot when a Scan has already run", () => {
+    expect(feedNeedsClientHydrate("2026-12-04T12:16:16.042Z")).toBe(false);
   });
 });
 
