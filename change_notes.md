@@ -13,9 +13,9 @@
 
 ## 🔧 Improvements
 
-- Geräte-Link unter Gemeinsam: kopieren oder per E-Mail an sich selbst (mailto) — Merkliste auf anderen Geräten weiterbearbeiten
-- Hydrate: lokale Merkliste wird bei Besitz auf den Server gehoben; Toast wenn lokal → Server gespeichert wurde
-- Glossar: Geräte-Link
+- „Auf einem anderen Gerät“ unter Gemeinsam: Link kopieren oder per E-Mail an sich selbst; Sicherungscode als Fallback
+- Hydrate: lokale Liste wird bei Besitz online gespeichert (Toast in Alltagssprache)
+- Glossar: Geräte-Link (UI bleibt alltagssprachlich)
 
 ## 📚 Documentation
 

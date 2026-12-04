@@ -325,7 +325,7 @@ export function useMerkliste() {
         credentials = decided.credentials;
         if (adopt && decided.skippedUnwritableRemote) {
           hydrateNotice =
-            "Ohne Geräteschlüssel kein Schreibzugriff — Merkliste nicht gewechselt.";
+            "Ohne deinen privaten Link kein Schreibzugriff — Liste nicht gewechselt.";
         } else if (adopt) {
           memoryHandle = null;
         }
@@ -338,7 +338,7 @@ export function useMerkliste() {
         credentials = decided.credentials;
         if (decided.skippedUnwritableRemote) {
           hydrateNotice =
-            "Geteilte Merkliste ist nur lesend — eigene Liste wurde neu gestartet.";
+            "Geteilte Liste ist nur zum Anschauen — deine eigene Liste wurde neu gestartet.";
         }
       } else {
         // Cookie / localStorage credentials are the durable identity — not a
@@ -407,8 +407,8 @@ export function useMerkliste() {
           // Old local-only / richer local bag → now durable on the server.
           if (!hydrateNotice) {
             hydrateNotice = !remote
-              ? "Lokale Merkliste auf dem Server gespeichert."
-              : "Neuere lokale Merkliste auf dem Server gespeichert.";
+              ? "Deine Liste ist jetzt auch online gespeichert."
+              : "Deine neueren Einträge sind jetzt online gespeichert.";
           }
         }
       }

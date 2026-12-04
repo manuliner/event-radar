@@ -15,10 +15,13 @@ import {
 } from "@/packages/merkliste/handle";
 import type { CreateInviteResult } from "@/packages/merkliste/invite";
 import {
+  deviceKeyFallbackCopy,
   deviceRestoreAbsoluteUrl,
   deviceRestoreLinkLabel,
   deviceRestoreMailLabel,
   deviceRestoreMailto,
+  deviceTransferIntroCopy,
+  deviceTransferSectionTitle,
 } from "@/packages/merkliste/onboarding";
 import type { FriendLoadState } from "@/hooks/use-friends";
 import type { Event } from "@/packages/events";
@@ -147,23 +150,21 @@ export function GemeinsamPanel({
     event.preventDefault();
     const ok = await onImportCredentials(importRaw);
     if (ok) {
-      flashMessage(
-        "Liste wiederhergestellt — dieses Gerät nutzt dieselbe Merkliste.",
-      );
+      flashMessage("Liste wiederhergestellt — du machst hier weiter.");
       setImportRaw("");
     } else {
-      flashMessage("Geräteschlüssel ungültig.", "error");
+      flashMessage("Sicherungscode ungültig.", "error");
     }
   }
 
   async function handleRotate() {
     const ok = window.confirm(
-      "Alter Geräteschlüssel und alte Einladungen hören auf zu gelten. Freunde brauchen eine neue Einladung. Fortfahren?",
+      "Der alte Sicherungscode und bisherige Einladungen gelten danach nicht mehr. Freunde brauchen eine neue Einladung. Fortfahren?",
     );
     if (!ok) return;
     const rotated = await onRotateCredentials();
     flashMessage(
-      rotated ? "Neuer Geräteschlüssel ist aktiv." : "Hat nicht geklappt.",
+      rotated ? "Neuer Sicherungscode ist aktiv." : "Hat nicht geklappt.",
       rotated ? "ok" : "error",
     );
   }
@@ -188,9 +189,9 @@ export function GemeinsamPanel({
     if (!deviceLink) return;
     try {
       await navigator.clipboard.writeText(deviceLink);
-      flashMessage("Geräte-Link kopiert.");
+      flashMessage("Link kopiert.");
     } catch {
-      window.prompt("Geräte-Link kopieren:", deviceLink);
+      window.prompt("Link kopieren:", deviceLink);
     }
   }
 
@@ -358,14 +359,12 @@ export function GemeinsamPanel({
 
       <details className="border-t border-[var(--ink-line)] pt-6">
         <summary className="cursor-pointer text-sm font-medium text-[var(--ink)]">
-          Geräte-Link &amp; Geräteschlüssel
+          {deviceTransferSectionTitle()}
         </summary>
         <div className="mt-3 space-y-4">
           <div className="space-y-3">
             <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
-              Privater Geräte-Link: auf einem anderen Gerät öffnen, dann kannst
-              du dieselbe Merkliste lesen und bearbeiten. Nur für dich — nicht
-              an Freunde (dafür die Einladung).
+              {deviceTransferIntroCopy()}
             </p>
             {deviceLink ? (
               <button
@@ -396,7 +395,7 @@ export function GemeinsamPanel({
               </button>
             </div>
             <label className="block text-xs text-[var(--ink-muted)]">
-              E-Mail (optional, vorausfüllen)
+              Deine E-Mail (optional)
               <input
                 type="email"
                 value={mailToSelf}
@@ -410,8 +409,7 @@ export function GemeinsamPanel({
 
           <div className="space-y-3 border-t border-[var(--ink-line)] pt-3">
             <p className="text-xs text-[var(--ink-muted)]">
-              Alternativ Geräteschlüssel kopieren und auf dem anderen Gerät
-              einfügen.
+              {deviceKeyFallbackCopy()}
             </p>
             {exportPreview ? (
               <pre className="overflow-x-auto border border-[var(--ink-line)] bg-[color-mix(in_oklab,var(--canvas)_92%,#fff)] px-3 py-2 font-mono text-xs text-[var(--ink-muted)]">
@@ -426,31 +424,31 @@ export function GemeinsamPanel({
                   if (!exportBlock) return;
                   try {
                     await navigator.clipboard.writeText(exportBlock);
-                    flashMessage("Geräteschlüssel kopiert.");
+                    flashMessage("Sicherungscode kopiert.");
                   } catch {
-                    window.prompt("Geräteschlüssel kopieren:", exportBlock);
+                    window.prompt("Sicherungscode kopieren:", exportBlock);
                   }
                 }}
               >
-                Geräteschlüssel kopieren
+                Sicherungscode kopieren
               </button>
               <button
                 type="button"
                 className="inline-flex min-h-11 items-center border border-[var(--ink-line)] px-3 text-sm hover:border-[var(--ink)]/40"
                 onClick={() => void handleRotate()}
               >
-                Neuen Geräteschlüssel erzeugen
+                Neuen Sicherungscode erzeugen
               </button>
             </div>
             <form onSubmit={(e) => void handleImport(e)} className="space-y-2">
               <label className="block text-xs text-[var(--ink-muted)]">
-                Geräteschlüssel von einem anderen Gerät
+                Sicherungscode von einem anderen Gerät
                 <textarea
                   value={importRaw}
                   onChange={(e) => setImportRaw(e.target.value)}
                   rows={3}
                   className="mt-1 w-full border border-[var(--ink-line)] bg-transparent p-2 font-mono text-xs text-[var(--ink)]"
-                  placeholder={"event-radar-merkliste\nid: …\nwrite: …"}
+                  placeholder="Code hier einfügen…"
                 />
               </label>
               <button
@@ -463,8 +461,11 @@ export function GemeinsamPanel({
           </div>
 
           {message &&
-          (message.startsWith("Geräteschlüssel") ||
-            message.startsWith("Geräte-Link")) ? (
+          (message.startsWith("Sicherungscode") ||
+            message.startsWith("Link ") ||
+            message.startsWith("Geräteschlüssel") ||
+            message.startsWith("Neuer ") ||
+            message.startsWith("Alter ")) ? (
             <p
               className={`text-xs ${
                 messageTone === "error"

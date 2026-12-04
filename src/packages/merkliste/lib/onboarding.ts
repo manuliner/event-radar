@@ -77,28 +77,39 @@ export function deviceRestoreMailto(options: {
   const to =
     email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : "";
   const name = options.displayName.trim() || "du";
-  const subject = encodeURIComponent("Dein Event Radar Geräte-Link");
+  const subject = encodeURIComponent("Dein Event Radar — Link für dein anderes Gerät");
   const body = encodeURIComponent(
     [
       `Hallo ${name},`,
       "",
-      "Das ist dein privater Geräte-Link für Event Radar — nur für dich, nicht an Freunde weitergeben.",
-      "Öffne ihn auf einem anderen Gerät, um dieselbe Merkliste zu lesen und zu bearbeiten:",
+      "Hier ist dein persönlicher Link für Event Radar.",
+      "Öffne ihn auf Handy oder Laptop — dann siehst du dieselben gemerkten Termine und kannst weitermachen.",
+      "Nur für dich, bitte nicht an Freunde schicken.",
       "",
       options.url,
-      "",
-      "Tipp: Speichere die Mail oder setze ein Lesezeichen auf den Link.",
     ].join("\n"),
   );
   return `mailto:${to}?subject=${subject}&body=${body}`;
 }
 
 export function deviceRestoreLinkLabel(): string {
-  return "Geräte-Link kopieren";
+  return "Link kopieren";
 }
 
 export function deviceRestoreMailLabel(): string {
   return "Per E-Mail an mich schicken";
+}
+
+export function deviceTransferSectionTitle(): string {
+  return "Auf einem anderen Gerät";
+}
+
+export function deviceTransferIntroCopy(): string {
+  return "Dieselbe Liste auf Handy und Laptop? Schick dir den Link oder kopiere ihn. Nur für dich — Freunde bekommen eine Einladung.";
+}
+
+export function deviceKeyFallbackCopy(): string {
+  return "Falls der Link nicht klappt: Sicherungscode kopieren und auf dem anderen Gerät einfügen.";
 }
 
 export function onboardingGreeting(displayName: string): string {
