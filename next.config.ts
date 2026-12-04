@@ -42,6 +42,17 @@ const nextConfig: NextConfig = {
       "./migrations/**/*",
     ],
     "/api/health": ["./migrations/**/*"],
+    "/e/[id]": [
+      "./node_modules/@electric-sql/pglite/**/*",
+      "./migrations/**/*",
+    ],
+    "/e/[id]/opengraph-image": [
+      "./node_modules/@electric-sql/pglite/**/*",
+      "./migrations/**/*",
+      "./src/app/og-fonts/**/*",
+      "./node_modules/next/dist/compiled/@vercel/og/**/*",
+      "./node_modules/sharp/**/*",
+    ],
   },
   cacheComponents: true,
   partialPrefetching: true,

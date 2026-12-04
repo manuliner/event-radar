@@ -16,7 +16,7 @@ npm run lint:boundaries
 Current packages:
 
 - **venues** — fixed catalog (Venues + Aggregators) + place aliases
-- **events** — types, Berlin time (`dates`), merge/dedupe (`merge`), tags, Feed filters (`feed`), Finder (`finder`), Matches (`matches`)
+- **events** — types, Berlin time (`dates`), merge/dedupe (`merge`), tags, Feed filters (`feed`), Finder (`finder`), Matches (`matches`), permalinks (`permalink`)
 - **scrape** — HTML/JSON fetch + per-Venue parsers (including P8 / Kulturküche runners)
 - **scan** — Scan orchestration, TTL/budget, Feed snapshot storage, force-Scan guard
 - **db** — parameterized SQL (Postgres or on-disk PGlite)

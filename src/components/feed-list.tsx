@@ -27,6 +27,7 @@ import {
   type SaveCountMap,
 } from "@/packages/events/finder";
 import { VENUE_BY_ID } from "@/packages/venues";
+import { EventShareButton } from "@/components/event-share-button";
 import { cn } from "@/lib/utils";
 
 const LIST_SWIPE_THRESHOLD = 96;
@@ -412,15 +413,18 @@ function EventRow({
             </>
           ) : null}
 
-          <a
-            href={event.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={(e) => e.stopPropagation()}
-            className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-[var(--signal)] underline-offset-4 transition-colors hover:text-[var(--ink)] hover:underline sm:hidden"
-          >
-            Quelle
-          </a>
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 sm:hidden">
+            <a
+              href={event.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(e) => e.stopPropagation()}
+              className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-[var(--signal)] underline-offset-4 transition-colors hover:text-[var(--ink)] hover:underline"
+            >
+              Quelle
+            </a>
+            <EventShareButton event={event} />
+          </div>
         </div>
 
         <div
@@ -485,6 +489,7 @@ function EventRow({
           >
             Quelle
           </a>
+          <EventShareButton event={event} className="hidden sm:inline-flex" />
         </div>
       </article>
   );

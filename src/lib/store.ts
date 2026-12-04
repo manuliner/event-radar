@@ -1,4 +1,8 @@
-import type { ScanSnapshot } from "@/packages/events";
+import type { Event, ScanSnapshot } from "@/packages/events";
+import {
+  findEventByPermalinkId,
+  isEventPermalinkId,
+} from "@/packages/events/permalink";
 import {
   SCAN_TTL_MS,
   SCAN_VENUE_BUDGET_MS,
@@ -40,6 +44,17 @@ export async function getFeed(options?: {
   throughDays?: number;
 }): Promise<ScanSnapshot> {
   return scan.getFeed(options);
+}
+
+/** Upcoming Feed Event for a shareable permalink, or null if unknown. */
+export async function getFeedEvent(id: string): Promise<Event | null> {
+  if (!isEventPermalinkId(id)) return null;
+  try {
+    const feed = await getFeed();
+    return findEventByPermalinkId(feed.events, id) ?? null;
+  } catch {
+    return null;
+  }
 }
 
 /** Run a Scan when the snapshot is missing, stale, or missing catalog Venues. */

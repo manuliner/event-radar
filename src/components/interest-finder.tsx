@@ -28,6 +28,7 @@ import {
   type SaveCountMap,
 } from "@/packages/events/finder";
 import { VENUE_BY_ID } from "@/packages/venues";
+import { EventShareButton } from "@/components/event-share-button";
 import { cn } from "@/lib/utils";
 
 type InterestFinderProps = {
@@ -352,16 +353,22 @@ function FinderDeck({
                     Keine weitere Beschreibung.
                   </p>
                 )}
-                <a
-                  href={top.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onPointerDown={(e) => e.stopPropagation()}
-                  className="mt-1 inline-flex items-center gap-1.5 text-sm font-medium text-[var(--signal)] underline-offset-4 hover:underline"
-                >
-                  Quelle
-                  <ExternalLink className="size-3.5" aria-hidden />
-                </a>
+                <div className="mt-1 flex flex-wrap items-center gap-x-4">
+                  <a
+                    href={top.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onPointerDown={(e) => e.stopPropagation()}
+                    className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--signal)] underline-offset-4 hover:underline"
+                  >
+                    Quelle
+                    <ExternalLink className="size-3.5" aria-hidden />
+                  </a>
+                  <EventShareButton
+                    event={top}
+                    className="min-h-0"
+                  />
+                </div>
                 <button
                   type="button"
                   onPointerDown={(e) => e.stopPropagation()}
