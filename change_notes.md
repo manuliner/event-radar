@@ -9,7 +9,8 @@
 
 ## 🐛 Bug Fixes
 
-<!-- Add bug fixes here -->
+- Gemeinsam zeigt den Handle, sobald das Profil geladen ist
+- Merklisten-APIs nutzen Postgres zur Laufzeit statt PGlite im Image
 
 ## 🔧 Improvements
 
