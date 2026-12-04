@@ -29,11 +29,18 @@ export function resolveCanonicalVenueId(listing: Listing): VenueId {
   );
 }
 
+export const EVENT_FINGERPRINT_LENGTH = 16;
+export const EVENT_FINGERPRINT_PATTERN = /^[a-f0-9]{16}$/i;
+
+export function isValidEventFingerprint(value: string): boolean {
+  return EVENT_FINGERPRINT_PATTERN.test(value);
+}
+
 export function fingerprintFor(
   listing: Pick<Listing, "title" | "startsAt" | "venueId">,
 ): string {
   const base = `${listing.venueId}|${dateKey(listing.startsAt)}|${normalizeTitle(listing.title)}`;
-  return createHash("sha1").update(base).digest("hex").slice(0, 16);
+  return createHash("sha1").update(base).digest("hex").slice(0, EVENT_FINGERPRINT_LENGTH);
 }
 
 /** Noise words dropped before soft title comparison (not used in fingerprints). */

@@ -20,4 +20,4 @@ Current packages:
 - **scrape** — HTML/JSON fetch + per-Venue parsers (including P8 / Kulturküche runners)
 - **scan** — Scan orchestration, TTL/budget, Feed snapshot storage, force-Scan guard
 - **db** — parameterized SQL (Postgres or on-disk PGlite)
-- **merkliste** — document, identity, Write token, Friends, Einladungen, Venue suggestions
+- **merkliste** — document, identity, Write token, Friends, Einladungen, Event-Vorschlag, Venue suggestions

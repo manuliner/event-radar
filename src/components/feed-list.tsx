@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { DayScrollRail, feedDayElementId } from "@/components/day-scroll-rail";
+import { EventShareButton } from "@/components/event-share-button";
 import type { Event } from "@/packages/events";
 import { formatDayHeading, formatEventWhen } from "@/packages/events/dates";
 import { eventKindLabel } from "@/packages/events/tags";
@@ -44,6 +45,9 @@ type FeedListProps = {
   onDecide?: (eventId: string, decision: InterestDecision) => void;
   /** How often each Event was gemerkt across Merklisten. */
   saveCounts?: SaveCountMap;
+  onShare?: (event: Event) => void;
+  defaultExpandedId?: string;
+  hideDayHeaders?: boolean;
 };
 
 function isInteractiveTarget(target: EventTarget | null): boolean {
@@ -292,6 +296,7 @@ type EventRowProps = {
   saved: boolean;
   onToggleSaved?: (eventId: string) => void;
   saveCount: number;
+  onShare?: (event: Event) => void;
 };
 
 function EventRow({
@@ -304,19 +309,22 @@ function EventRow({
   saved,
   onToggleSaved,
   saveCount,
+  onShare,
 }: EventRowProps) {
   const description = event.description?.trim() ?? "";
   const hasDescription = description.length > 0;
   const descriptionId = `event-desc-${event.id}`;
   const kindLabel = eventKindLabel(event);
   const showHeart = Boolean(onToggleSaved);
+  const showShare = Boolean(onShare);
+  const showActions = showHeart || showShare;
   const countMark = saveCountMark(saveCount);
   const countLabel = saveCountLabel(saveCount);
 
   return (
       <article
         className={`group grid gap-3 border-b border-[var(--ink-line)] py-5 sm:gap-5 sm:py-6 ${
-          showHeart
+          showActions
             ? "grid-cols-[5.5rem_minmax(0,1fr)_auto] sm:grid-cols-[7.5rem_minmax(0,1fr)_auto]"
             : "grid-cols-[5.5rem_minmax(0,1fr)] sm:grid-cols-[7.5rem_minmax(0,1fr)_auto]"
         } ${
@@ -425,9 +433,12 @@ function EventRow({
 
         <div
           className={`flex-col items-end gap-3 self-start ${
-            showHeart ? "flex" : "hidden sm:flex"
+            showActions ? "flex" : "hidden sm:flex"
           }`}
         >
+          {showShare ? (
+            <EventShareButton onShare={() => onShare?.(event)} />
+          ) : null}
           {showHeart ? (
             <div className="flex flex-col items-center gap-0.5">
               <button
@@ -498,8 +509,13 @@ export function FeedList({
   onToggleSaved,
   onDecide,
   saveCounts,
+  onShare,
+  defaultExpandedId,
+  hideDayHeaders = false,
 }: FeedListProps) {
-  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [expandedId, setExpandedId] = useState<string | null>(
+    defaultExpandedId ?? null,
+  );
   const [activeDayKey, setActiveDayKey] = useState<string | null>(null);
   const listRef = useRef<HTMLOListElement>(null);
   const jumpingRef = useRef(false);
@@ -613,16 +629,25 @@ export function FeedList({
   });
 
   return (
-    <div className={`relative ${days.length >= 2 ? "sm:pr-10" : ""}`}>
-      <DayScrollRail
-        days={days}
-        activeDayKey={resolvedActiveDayKey}
-        onJump={jumpToDay}
-      />
-      <ol ref={listRef} className="mt-8 flex flex-col gap-0 sm:mt-10">
+    <div className={`relative ${!hideDayHeaders && days.length >= 2 ? "sm:pr-10" : ""}`}>
+      {hideDayHeaders ? null : (
+        <DayScrollRail
+          days={days}
+          activeDayKey={resolvedActiveDayKey}
+          onJump={jumpToDay}
+        />
+      )}
+      <ol
+        ref={listRef}
+        className={
+          hideDayHeaders
+            ? "mt-2 flex flex-col gap-0"
+            : "mt-8 flex flex-col gap-0 sm:mt-10"
+        }
+      >
         {rows.map(({ event, when, day, dayKey, showDay, venue }) => (
           <li key={event.id}>
-            {showDay ? (
+            {showDay && !hideDayHeaders ? (
               <DayHeader dayKey={dayKey} day={day} when={when} />
             ) : null}
             <SwipeableRow
@@ -642,6 +667,7 @@ export function FeedList({
                 saved={interests ? isEventSaved(interests, event.id) : false}
                 onToggleSaved={onToggleSaved}
                 saveCount={saveCounts?.[event.id] ?? 0}
+                onShare={onShare}
                 onToggle={() =>
                   setExpandedId((current) =>
                     current === event.id ? null : event.id,

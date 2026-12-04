@@ -118,6 +118,9 @@ export const FEED_WINDOW_DAYS = 21;
 /** How far a lazy Feed load extends the window (Berlin calendar days). */
 export const FEED_WINDOW_STEP_DAYS = 7;
 
+/** Hard cap for `throughDays` (Event-Vorschlag lookup and lazy Alle loads). */
+export const FEED_HORIZON_MAX_DAYS = 800;
+
 /**
  * Smallest window of `minDays`, then +`stepDays`, that includes `day`.
  * `2026-12-01` + 21 → `2026-12-22`; the next day needs 28.
