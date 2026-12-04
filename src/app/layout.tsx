@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Fraunces, IBM_Plex_Sans } from "next/font/google";
+import { createRootMetadata } from "@/lib/site-metadata";
 import "./globals.css";
 
 const display = Fraunces({
@@ -14,11 +15,7 @@ const sans = IBM_Plex_Sans({
   weight: ["400", "500", "600"],
 });
 
-export const metadata: Metadata = {
-  title: "Event Radar",
-  description:
-    "Persönlicher Feed kommender Events aus Karlsruher Venues — ruhig, datiert, ohne Tab-Hopping.",
-};
+export const metadata: Metadata = createRootMetadata();
 
 export default function RootLayout({
   children,
