@@ -69,6 +69,20 @@ let memoryCredentials: MerklisteCredentials | null = null;
 let memoryHandle: MerklisteHandle | null = null;
 const listeners = new Set<() => void>();
 
+type MerklisteClientSnapshot = {
+  document: MerklisteDocument;
+  handle: MerklisteHandle | null;
+  credentials: MerklisteCredentials | null;
+};
+
+const EMPTY_SNAPSHOT: MerklisteClientSnapshot = Object.freeze({
+  document: EMPTY_DOC,
+  handle: null,
+  credentials: null,
+});
+
+let clientSnapshot: MerklisteClientSnapshot = EMPTY_SNAPSHOT;
+
 function handleFromPayload(value: unknown): MerklisteHandle | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     return null;
@@ -84,7 +98,16 @@ function handleFromPayload(value: unknown): MerklisteHandle | null {
   return { displayName, nameTag };
 }
 
+function refreshClientSnapshot() {
+  clientSnapshot = {
+    document: memoryDoc,
+    handle: memoryHandle,
+    credentials: memoryCredentials,
+  };
+}
+
 function emit() {
+  refreshClientSnapshot();
   for (const listener of listeners) listener();
 }
 
@@ -95,12 +118,12 @@ function subscribe(listener: () => void) {
   };
 }
 
-function getSnapshot(): MerklisteDocument {
-  return memoryDoc;
+function getSnapshot(): MerklisteClientSnapshot {
+  return clientSnapshot;
 }
 
-function getServerSnapshot(): MerklisteDocument {
-  return EMPTY_DOC;
+function getServerSnapshot(): MerklisteClientSnapshot {
+  return EMPTY_SNAPSHOT;
 }
 
 function setMemory(next: MerklisteDocument, persist: boolean) {
@@ -236,11 +259,12 @@ async function deleteMerklisteRemote(
  * still need a Write token — device handoff remains credential import).
  */
 export function useMerkliste() {
-  const document = useSyncExternalStore(
+  const snapshot = useSyncExternalStore(
     subscribe,
     getSnapshot,
     getServerSnapshot,
   );
+  const document = snapshot.document;
   const [hydrated, setHydrated] = useState(false);
   const [syncState, setSyncState] = useState<
     "idle" | "syncing" | "ready" | "error"
@@ -837,9 +861,9 @@ export function useMerkliste() {
   const listId = hydrated ? document.id : null;
   // Never mint in render — a missing memory credential after hydrate is an
   // identity bug; reminting here caused Write-Token mismatches on remount.
-  const credentials = hydrated ? memoryCredentials : null;
+  const credentials = hydrated ? snapshot.credentials : null;
   const shareCode = credentials?.shareCode ?? null;
-  const handle = hydrated ? memoryHandle : null;
+  const handle = hydrated ? snapshot.handle : null;
   const sharePath = handle
     ? listSharePathFromHandle(handle)
     : listId
