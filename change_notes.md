@@ -9,7 +9,7 @@
 
 ## 🐛 Bug Fixes
 
-- Merklisten starten wieder, wenn das PGlite-Verzeichnis auf der Platte kaputt ist
+<!-- Add bug fixes here -->
 
 ## 🔧 Improvements
 
