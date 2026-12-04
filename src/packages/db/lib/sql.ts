@@ -4,31 +4,45 @@ import { PGlite } from "@electric-sql/pglite";
 import pg from "pg";
 import { dataDir } from "./data-dir";
 
-const databaseUrl = process.env.DATABASE_URL?.trim() ?? "";
-let pool: pg.Pool | undefined;
-let local: Promise<PGlite> | undefined;
+type DbRuntime = {
+  __eventRadarPgPool?: pg.Pool;
+  __eventRadarPglite?: Promise<PGlite>;
+};
+
+const runtime = globalThis as typeof globalThis & DbRuntime;
+
+function databaseUrl(): string {
+  return process.env["DATABASE_URL"]?.trim() ?? "";
+}
 
 /** Parameterized SQL against Postgres (hosted) or on-disk PGlite (self-host/local). */
 export async function sql<T = Record<string, unknown>>(
   text: string,
   params: unknown[] = [],
 ): Promise<T[]> {
-  if (databaseUrl !== "") {
-    pool ??= new pg.Pool({ connectionString: databaseUrl, max: 5 });
-    return (await pool.query(text, params)).rows as T[];
+  const url = databaseUrl();
+  if (url !== "") {
+    runtime.__eventRadarPgPool ??= new pg.Pool({
+      connectionString: url,
+      max: 5,
+    });
+    return (await runtime.__eventRadarPgPool.query(text, params)).rows as T[];
   }
-  local ??= startLocal().catch((error: unknown) => {
-    local = undefined;
+  runtime.__eventRadarPglite ??= startLocal().catch((error: unknown) => {
+    runtime.__eventRadarPglite = undefined;
     throw error;
   });
-  return (await (await local).query<T>(text, params)).rows;
+  return (await (await runtime.__eventRadarPglite).query<T>(text, params)).rows;
 }
 
 /** Drop cached clients so tests can point PGlite at a fresh data dir. */
 export async function closeDbForTests(): Promise<void> {
+  const pool = runtime.__eventRadarPgPool;
+  const local = runtime.__eventRadarPglite;
+  runtime.__eventRadarPgPool = undefined;
+  runtime.__eventRadarPglite = undefined;
   if (pool) {
     await pool.end();
-    pool = undefined;
   }
   if (local) {
     try {
@@ -37,7 +51,6 @@ export async function closeDbForTests(): Promise<void> {
     } catch {
       // ignore a client that never finished opening
     }
-    local = undefined;
   }
 }
 

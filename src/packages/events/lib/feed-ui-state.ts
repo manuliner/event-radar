@@ -17,6 +17,11 @@ export function resolveFeedUiState(input: {
   return "ready";
 }
 
+/** Empty `scannedAt` means the page got no Scan snapshot — read `/api/events`. */
+export function feedNeedsClientHydrate(scannedAt: string | null): boolean {
+  return !scannedAt;
+}
+
 export function feedLoadingMessage(): string {
   return "Event Radar lädt den Feed…";
 }

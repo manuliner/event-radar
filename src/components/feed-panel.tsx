@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { FeedFilterBar } from "@/components/feed-filter-bar";
 import { FeedList } from "@/components/feed-list";
 import { FeedModeSwitch, type FeedMode } from "@/components/feed-mode-switch";
+import { FeedErrorState, FeedLoadingState } from "@/components/feed-states";
 import { GemeinsamPanel } from "@/components/gemeinsam-panel";
 import { InterestFinder } from "@/components/interest-finder";
 import { InviteConfirmDialog } from "@/components/invite-confirm-dialog";
@@ -29,6 +30,7 @@ import {
   dateFilterNeedsFullHorizon,
   displayEventTitle,
   feedEmptyMessage,
+  feedNeedsClientHydrate,
   filterEventsByDate,
   filterEventsByVenue,
   filterOutPastEvents,
@@ -90,12 +92,14 @@ type FeedPanelProps = {
   events: Event[];
   saveCounts?: SaveCountMap;
   beyondWindowCount?: number;
+  scannedAt?: string | null;
 };
 
 function FeedPanelInner({
   events: windowEvents,
   saveCounts: initialSaveCounts = EMPTY_SAVE_COUNTS,
   beyondWindowCount = 0,
+  scannedAt = null,
 }: FeedPanelProps) {
   const [mode, setMode] = useState<FeedMode>("raw");
   const [venueFilter, setVenueFilter] = useState<VenueFilter>("alle");
@@ -174,7 +178,9 @@ function FeedPanelInner({
   const [showDismissed, setShowDismissed] = useState(false);
 
   const events = loadedEvents ?? windowEvents;
-  const canLoadLater = remainingBeyond > 0;
+  const awaitingSnapshot =
+    feedNeedsClientHydrate(scannedAt) && loadedEvents === null;
+  const canLoadLater = remainingBeyond > 0 && !awaitingSnapshot;
 
   const upcoming = filterOutPastEvents(events);
   const venueFiltered = filterEventsByVenue(upcoming, venueFilter);
@@ -465,6 +471,11 @@ function FeedPanelInner({
   }, [windowEvents, beyondWindowCount]);
 
   useEffect(() => {
+    if (!feedNeedsClientHydrate(scannedAt)) return;
+    void loadThroughDays(FEED_WINDOW_DAYS);
+  }, [scannedAt, loadThroughDays]);
+
+  useEffect(() => {
     if (!dateFilterNeedsFullHorizon(dateFilter, new Date(), throughDays)) {
       return;
     }
@@ -599,6 +610,14 @@ function FeedPanelInner({
         }}
       />
 
+      {awaitingSnapshot ? (
+        horizonStatus === "error" ? (
+          <FeedErrorState detail="Feed konnte nicht geladen werden" />
+        ) : (
+          <FeedLoadingState />
+        )
+      ) : (
+      <>
       <FeedModeSwitch
         value={mode}
         onChange={(next) => {
@@ -776,6 +795,8 @@ function FeedPanelInner({
       )}
 
       <VenueSuggestionPanel />
+      </>
+      )}
     </div>
   );
 }
@@ -784,6 +805,7 @@ export function FeedPanel({
   events,
   saveCounts,
   beyondWindowCount,
+  scannedAt,
 }: FeedPanelProps) {
   return (
     <Suspense fallback={null}>
@@ -791,6 +813,7 @@ export function FeedPanel({
         events={events}
         saveCounts={saveCounts}
         beyondWindowCount={beyondWindowCount}
+        scannedAt={scannedAt}
       />
     </Suspense>
   );
