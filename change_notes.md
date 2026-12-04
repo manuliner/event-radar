@@ -9,7 +9,7 @@
 
 ## 🐛 Bug Fixes
 
-<!-- Add bug fixes here -->
+- Merklisten laufen im Speicher weiter, wenn auf `/data` kein Platz mehr ist
 
 ## 🔧 Improvements
 
