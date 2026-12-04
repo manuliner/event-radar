@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 export type FeedMode = "raw" | "saved" | "finder" | "gemeinsam";
 
 type FeedModeSwitchProps = {
-  value: FeedMode;
+  value: FeedMode | null;
   onChange: (next: FeedMode) => void;
   savedCount: number;
   openCount: number;

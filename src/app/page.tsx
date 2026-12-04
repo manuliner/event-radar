@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { unstable_rethrow } from "next/navigation";
 import { connection } from "next/server";
@@ -6,8 +7,37 @@ import { FeedPanel } from "@/components/feed-panel";
 import { RefreshControl } from "@/components/refresh-control";
 import { ScanFailures } from "@/components/scan-status";
 import { SiteFooter } from "@/components/site-footer";
-import { getFeed } from "@/lib/store";
+import { createEventMetadata } from "@/lib/site-metadata";
+import { getFeed, getFeedEvent } from "@/lib/store";
 import type { Event, VenueScanStatus } from "@/packages/events";
+import { parseEventShareParams } from "@/packages/merkliste/event-share";
+
+type HomeProps = {
+  searchParams: Promise<{ event?: string | string[] }>;
+};
+
+function firstQueryValue(
+  value: string | string[] | undefined,
+): string | null {
+  if (typeof value === "string") return value;
+  if (Array.isArray(value) && typeof value[0] === "string") return value[0];
+  return null;
+}
+
+export async function generateMetadata({
+  searchParams,
+}: HomeProps): Promise<Metadata> {
+  const params = await searchParams;
+  const { fingerprint } = parseEventShareParams({
+    event: firstQueryValue(params.event),
+  });
+  if (!fingerprint) return {};
+  await connection();
+  const event = await getFeedEvent(fingerprint);
+  if (!event) return {};
+  return createEventMetadata(event);
+}
+
 export default function Home() {
   return (
     <div className="relative flex flex-1 flex-col overflow-hidden">

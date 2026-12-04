@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { Event } from "@/packages/events";
 import {
+  eventOgImagePath,
   eventPermalinkPath,
   eventPreviewDescription,
   eventPreviewImageUrl,
   eventPreviewTitle,
   eventPreviewWhenLabel,
-  eventShareText,
   findEventByPermalinkId,
   isEventPermalinkId,
 } from "@/packages/events/permalink";
@@ -27,12 +27,15 @@ function event(partial: Partial<Event> = {}): Event {
 }
 
 describe("Event permalink", () => {
-  it("accepts the 16-hex Event id used in the Feed", () => {
+  it("accepts the 16-hex Event Fingerprint used in the Feed", () => {
     expect(isEventPermalinkId("aaaaaaaaaaaaaaaa")).toBe(true);
-    expect(isEventPermalinkId("ABCDEF0123456789")).toBe(false);
+    expect(isEventPermalinkId("ABCDEF0123456789")).toBe(true);
     expect(isEventPermalinkId("short")).toBe(false);
-    expect(eventPermalinkPath("aaaaaaaaaaaaaaaa")).toBe(
-      "/e/aaaaaaaaaaaaaaaa",
+    expect(eventPermalinkPath("ABCDEF0123456789")).toBe(
+      "/e/abcdef0123456789",
+    );
+    expect(eventOgImagePath("aaaaaaaaaaaaaaaa")).toBe(
+      "/e/aaaaaaaaaaaaaaaa/opengraph-image",
     );
   });
 
@@ -45,7 +48,7 @@ describe("Event permalink", () => {
       findEventByPermalinkId([listed], "bbbbbbbbbbbbbbbb")?.title,
     ).toBe("BarJazz Night");
     expect(
-      findEventByPermalinkId([listed], "cccccccccccccccc")?.title,
+      findEventByPermalinkId([listed], "CCCCCCCCCCCCCCCC")?.title,
     ).toBe("BarJazz Night");
     expect(findEventByPermalinkId([listed], "dddddddddddddddd")).toBeUndefined();
   });
@@ -71,13 +74,5 @@ describe("Event link preview copy", () => {
       eventPreviewImageUrl(event({ imageUrl: "http://p-acht.org/img/jazz.jpg" })),
     ).toBeNull();
     expect(eventPreviewImageUrl(event({ imageUrl: null }))).toBeNull();
-  });
-
-  it("puts title, venue, and Event Radar URL in share text", () => {
-    const url = "https://radar.loco.vision/e/aaaaaaaaaaaaaaaa";
-    const text = eventShareText(event(), url);
-    expect(text).toContain("BarJazz Night");
-    expect(text).toContain("P8");
-    expect(text).toContain(url);
   });
 });

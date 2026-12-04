@@ -2,6 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { EventProposalLanding } from "@/components/event-proposal-landing";
 import { FeedFilterBar } from "@/components/feed-filter-bar";
 import { FeedList } from "@/components/feed-list";
 import { FeedModeSwitch, type FeedMode } from "@/components/feed-mode-switch";
@@ -14,8 +15,15 @@ import { NewEventsHint } from "@/components/new-events-hint";
 import { OnboardingDialog } from "@/components/onboarding-dialog";
 import { StatusToast } from "@/components/status-toast";
 import { VenueSuggestionPanel } from "@/components/venue-suggestion-panel";
+import { useEventShare } from "@/hooks/use-event-share";
 import { useFriends } from "@/hooks/use-friends";
 import { useMerkliste } from "@/hooks/use-merkliste";
+import { readMerklisteCredentials } from "@/packages/merkliste/credentials";
+import {
+  eventProposalHeadline,
+  parseEventShareParams,
+  shouldOfferEventShareConnect,
+} from "@/packages/merkliste/event-share";
 import { isValidInviteId } from "@/packages/merkliste/invite";
 import {
   hasCompletedOnboarding,
@@ -24,7 +32,12 @@ import {
   type OnboardingEntry,
 } from "@/packages/merkliste/onboarding";
 import type { Event } from "@/packages/events";
-import { FEED_WINDOW_DAYS, FEED_WINDOW_STEP_DAYS, throughDaysToCover } from "@/packages/events/dates";
+import {
+  FEED_HORIZON_MAX_DAYS,
+  FEED_WINDOW_DAYS,
+  FEED_WINDOW_STEP_DAYS,
+  throughDaysToCover,
+} from "@/packages/events/dates";
 import { filterEventsByTag, type TagFilter } from "@/packages/events/tags";
 import {
   dateFilterNeedsFullHorizon,
@@ -55,6 +68,16 @@ import {
 } from "@/packages/events/finder";
 import { findMatches } from "@/packages/events/matches";
 const EMPTY_SAVE_COUNTS: SaveCountMap = Object.freeze({});
+
+/** Snapshot before hydrate mints a Merkliste — must run on the first client render. */
+let hadMerklisteOnArrival: boolean | null = null;
+function readHadMerklisteOnArrival(): boolean {
+  if (typeof window === "undefined") return false;
+  if (hadMerklisteOnArrival === null) {
+    hadMerklisteOnArrival = readMerklisteCredentials() !== null;
+  }
+  return hadMerklisteOnArrival;
+}
 
 function LaterEventsControl({
   remaining,
@@ -176,6 +199,32 @@ function FeedPanelInner({
   } | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [showDismissed, setShowDismissed] = useState(false);
+  const eventShare = parseEventShareParams({
+    event: searchParams.get("event"),
+    zusammen: searchParams.get("zusammen"),
+  });
+  const fingerprint = eventShare.fingerprint;
+  const [proposalInvite, setProposalInvite] = useState<{
+    id: string;
+    displayName: string | null;
+    shareCode: string | null;
+    accepted: boolean;
+    revoked: boolean;
+  } | null>(null);
+  const [proposalInviteReady, setProposalInviteReady] = useState(false);
+  const [lookedUpFingerprint, setLookedUpFingerprint] = useState<string | null>(
+    null,
+  );
+  const { shareEvent } = useEventShare({
+    createInvite,
+    enabled: merklisteHydrated && Boolean(credentials),
+    onCopied: () => setToastMessage("Link kopiert"),
+    onManual: () =>
+      setToastMessage(
+        "Teilen hat nicht geklappt — nochmal tippen zum Kopieren.",
+      ),
+    onError: () => setToastMessage("Teilen hat nicht geklappt."),
+  });
 
   const events = loadedEvents ?? windowEvents;
   const awaitingSnapshot =
@@ -208,13 +257,27 @@ function FeedPanelInner({
     setDateFilter({ kind: "alle" });
   }
 
-  function stripZusammenFromUrl() {
+  function replaceShareQuery(mutate: (params: URLSearchParams) => void) {
     const params = new URLSearchParams(searchParams.toString());
-    if (!params.has("zusammen")) return;
-    params.delete("zusammen");
+    mutate(params);
     const query = params.toString();
     router.replace(query ? `${pathname}?${query}` : pathname, {
       scroll: false,
+    });
+  }
+
+  function stripZusammenFromUrl() {
+    if (!searchParams.has("zusammen")) return;
+    replaceShareQuery((params) => {
+      params.delete("zusammen");
+    });
+  }
+
+  function stripEventProposalFromUrl() {
+    if (!searchParams.has("event") && !searchParams.has("zusammen")) return;
+    replaceShareQuery((params) => {
+      params.delete("event");
+      params.delete("zusammen");
     });
   }
 
@@ -297,6 +360,8 @@ function FeedPanelInner({
     if (!merklisteHydrated || !credentials || syncState === "syncing") return;
     const inviteId = searchParams.get("zusammen");
     if (!inviteId || !isValidInviteId(inviteId)) return;
+    // Event-Vorschlag handles connect on the landing, not the modal.
+    if (fingerprint) return;
     if (inviteHandled.current === inviteId) return;
     inviteHandled.current = inviteId;
 
@@ -335,6 +400,68 @@ function FeedPanelInner({
     credentials,
     syncState,
     searchParams,
+    fingerprint,
+    ensureProfile,
+  ]);
+
+  useEffect(() => {
+    if (!fingerprint) return;
+    if (!merklisteHydrated || !credentials || syncState === "syncing") return;
+    const inviteId = eventShare.inviteId;
+    let cancelled = false;
+    void (async () => {
+      await ensureProfile();
+      if (cancelled) return;
+      if (!inviteId) {
+        setProposalInvite(null);
+        setProposalInviteReady(true);
+        return;
+      }
+      try {
+        const response = await fetch(`/api/invites/${inviteId}`, {
+          headers: { Accept: "application/json" },
+          cache: "no-store",
+        });
+        if (cancelled) return;
+        if (!response.ok) {
+          setProposalInvite(null);
+          setProposalInviteReady(true);
+          return;
+        }
+        const payload = (await response.json()) as {
+          from?: { displayName?: string; shareCode?: string };
+          accepted?: boolean;
+          revoked?: boolean;
+        };
+        setProposalInvite({
+          id: inviteId,
+          displayName:
+            typeof payload.from?.displayName === "string"
+              ? payload.from.displayName
+              : null,
+          shareCode:
+            typeof payload.from?.shareCode === "string"
+              ? payload.from.shareCode
+              : null,
+          accepted: payload.accepted === true,
+          revoked: payload.revoked === true,
+        });
+        setProposalInviteReady(true);
+      } catch {
+        if (cancelled) return;
+        setProposalInvite(null);
+        setProposalInviteReady(true);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    fingerprint,
+    eventShare.inviteId,
+    merklisteHydrated,
+    credentials,
+    syncState,
     ensureProfile,
   ]);
 
@@ -350,6 +477,7 @@ function FeedPanelInner({
     const zusammen = searchParams.get("zusammen");
     if (zusammen && isValidInviteId(zusammen)) return;
     if (pendingInviteId) return;
+    if (fingerprint) return;
 
     // Do not abort this run when hydrate adds `?liste=` (searchParams
     // change). A cancelled flag here swallowed first-visit open.
@@ -389,6 +517,7 @@ function FeedPanelInner({
     syncState,
     searchParams,
     pendingInviteId,
+    fingerprint,
     ensureProfile,
     completeOnboarding,
   ]);
@@ -425,10 +554,69 @@ function FeedPanelInner({
     stripZusammenFromUrl();
   }
 
+  async function confirmProposalConnect() {
+    if (!eventShare.inviteId || !credentials) return;
+    setInviteAccepting(true);
+    const friend = await acceptInvite(
+      eventShare.inviteId,
+      credentials.listId,
+      credentials.writeToken,
+    );
+    setInviteAccepting(false);
+    stripZusammenFromUrl();
+    if (friend) {
+      setToastMessage(`Du bist jetzt mit ${friend.name} verbunden.`);
+      await syncFriends(credentials.listId, credentials.writeToken);
+      await refreshFriends();
+      setProposalInvite((current) =>
+        current ? { ...current, accepted: true } : current,
+      );
+    } else {
+      setToastMessage("Einladung konnte nicht angenommen werden.");
+    }
+  }
+
   const onMergeConnections = useCallback(async () => {
     if (!credentials) return;
     await syncFriends(credentials.listId, credentials.writeToken);
   }, [credentials, syncFriends]);
+
+  const lookupProposedEvent = useCallback(async (eventId: string) => {
+    if (laterLoadInFlight.current) return;
+    laterLoadInFlight.current = true;
+    setHorizonStatus("loading");
+    try {
+      const response = await fetch(
+        `/api/events?throughDays=${FEED_HORIZON_MAX_DAYS}`,
+        {
+          cache: "no-store",
+          headers: { Accept: "application/json" },
+        },
+      );
+      if (!response.ok) throw new Error("horizon fetch failed");
+      const body = (await response.json()) as {
+        events?: Event[];
+        beyondWindowCount?: number;
+      };
+      if (!Array.isArray(body.events)) throw new Error("horizon fetch failed");
+      const found = body.events.some((entry) => entry.id === eventId);
+      if (found) {
+        setLoadedEvents(body.events);
+        setThroughDays(FEED_HORIZON_MAX_DAYS);
+        setRemainingBeyond(
+          typeof body.beyondWindowCount === "number"
+            ? body.beyondWindowCount
+            : 0,
+        );
+      }
+      setHorizonStatus("idle");
+    } catch {
+      setHorizonStatus("error");
+    } finally {
+      laterLoadInFlight.current = false;
+      setLookedUpFingerprint(eventId);
+    }
+  }, []);
 
   const loadThroughDays = useCallback(async (nextThroughDays: number) => {
     if (laterLoadInFlight.current) return;
@@ -484,6 +672,30 @@ function FeedPanelInner({
     const needed = throughDaysToCover(range.to);
     if (needed > throughDays) void loadThroughDays(needed);
   }, [dateFilter, throughDays, loadThroughDays]);
+
+  useEffect(() => {
+    if (!fingerprint) return;
+    if (awaitingSnapshot) return;
+    if (lookedUpFingerprint === fingerprint) return;
+    if (events.some((entry) => entry.id === fingerprint)) {
+      setLookedUpFingerprint(fingerprint);
+      return;
+    }
+    if (remainingBeyond <= 0) {
+      setLookedUpFingerprint(fingerprint);
+      return;
+    }
+    if (horizonStatus === "loading") return;
+    void lookupProposedEvent(fingerprint);
+  }, [
+    fingerprint,
+    awaitingSnapshot,
+    events,
+    remainingBeyond,
+    lookedUpFingerprint,
+    horizonStatus,
+    lookupProposedEvent,
+  ]);
 
   const onRemoveFriend = useCallback(
     async (friendShareCode: string) => {
@@ -563,6 +775,32 @@ function FeedPanelInner({
     reopenFinder();
   }
 
+  const proposedEvent = fingerprint
+    ? (events.find((entry) => entry.id === fingerprint) ?? null)
+    : null;
+  const proposalSearching =
+    Boolean(fingerprint) &&
+    !proposedEvent &&
+    (awaitingSnapshot ||
+      horizonStatus === "loading" ||
+      (remainingBeyond > 0 && lookedUpFingerprint !== fingerprint));
+  const connectOffered =
+    Boolean(fingerprint) &&
+    proposalInviteReady &&
+    shouldOfferEventShareConnect({
+      hadMerkliste: readHadMerklisteOnArrival(),
+      inviteId: eventShare.inviteId,
+      inviteAccepted: proposalInvite?.accepted === true,
+      inviteRevoked: proposalInvite?.revoked === true,
+      isSelf: Boolean(
+        proposalInvite?.shareCode && proposalInvite.shareCode === shareCode,
+      ),
+      alreadyFriends: Boolean(
+        proposalInvite?.shareCode &&
+          friends.some((friend) => friend.listId === proposalInvite.shareCode),
+      ),
+    });
+
   return (
     <div ref={panelRef}>
       <MerklisteSwitchDialog
@@ -619,8 +857,11 @@ function FeedPanelInner({
       ) : (
       <>
       <FeedModeSwitch
-        value={mode}
+        value={fingerprint ? null : mode}
         onChange={(next) => {
+          if (fingerprint) {
+            stripEventProposalFromUrl();
+          }
           if (next === "finder") {
             acknowledgeFeed(feedIds);
           }
@@ -631,7 +872,23 @@ function FeedPanelInner({
         matchCount={matchCount}
       />
 
-      {mode === "gemeinsam" ? (
+      {fingerprint ? (
+        <EventProposalLanding
+          headline={eventProposalHeadline(proposalInvite?.displayName)}
+          event={proposedEvent}
+          loading={proposalSearching}
+          interests={interests}
+          saveCounts={saveCounts}
+          onToggleSaved={handleToggleSaved}
+          onShare={(event) => void shareEvent(event)}
+          connectName={proposalInvite?.displayName}
+          connectOffered={connectOffered}
+          connectLoading={inviteAccepting}
+          onConnect={() => {
+            void confirmProposalConnect();
+          }}
+        />
+      ) : mode === "gemeinsam" ? (
         <GemeinsamPanel
           events={events}
           interests={interests}
@@ -650,6 +907,7 @@ function FeedPanelInner({
           onEnsureProfile={ensureProfile}
           onImportCredentials={importCredentials}
           onRotateCredentials={rotateCredentials}
+          onShare={(event) => void shareEvent(event)}
         />
       ) : (
         <>
@@ -685,6 +943,7 @@ function FeedPanelInner({
               onDecide={handleFinderDecide}
               onReset={handleReset}
               onOpenSaved={() => setMode("saved")}
+              onShare={(event) => void shareEvent(event)}
             />
           ) : mode === "raw" ? (
             <>
@@ -714,6 +973,7 @@ function FeedPanelInner({
                 onToggleSaved={handleToggleSaved}
                 onDecide={handleAlleDecide}
                 saveCounts={saveCounts}
+                onShare={(event) => void shareEvent(event)}
               />
               {canLoadLater ? (
                 <LaterEventsControl
@@ -788,6 +1048,7 @@ function FeedPanelInner({
                 interests={interests}
                 onToggleSaved={handleToggleSaved}
                 saveCounts={saveCounts}
+                onShare={(event) => void shareEvent(event)}
               />
             </>
           )}

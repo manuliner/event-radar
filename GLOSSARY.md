@@ -65,8 +65,12 @@ _Avoid_: PIN, invite code, hex id, deep link (als primärer Tausch)
 _Avoid_: Username, Nickname, Discord-Tag allein
 
 **Einladung**:
-Einmaliger, unguessbarer Share-Link (`?zusammen=`), der Absender-**Handle** und **Share code** trägt. Beim Annehmen entsteht eine beidseitige **Friend**-Verbindung auf dem Server (Connections); Unfriend setzt die Einladung auf revoked und löscht beide Bücher.
+Einmaliger, unguessbarer Share-Link (`?zusammen=`), der Absender-**Handle** und **Share code** trägt. Beim Annehmen entsteht eine beidseitige **Friend**-Verbindung auf dem Server (Connections); Unfriend setzt die Einladung auf revoked und löscht beide Bücher. Ein **Event-Vorschlag** kann dieselbe Einladung mitführen.
 _Avoid_: Invite code, Friend request (kein Account-Graph), Deep link `?liste=`
+
+**Event-Vorschlag**:
+Ein Deep-Link auf ein einzelnes **Event** (`?event=` plus **Fingerprint**, oft mit **Einladung**). Die Empfängerin sieht eine Landung „{Anzeigename} schlägt die folgende Veranstaltung vor“ und diese Event-Karte — nicht den **Feed**.
+_Avoid_: Event page, Permalink, Invite landing
 
 **Finder**:
 Der Swipe-Deck-Modus zum Entscheiden über noch offene **Events** (merken / ablehnen). Ablehnen nimmt das Event nur aus dem Deck, nicht aus **Alle**. Merken schreibt in die **Merkliste**. Wer merkt oder in **Alle** ausblendet, sieht das Event im Finder nicht wieder. Bloßes Anzeigen ohne Swipe/Button zählt nicht als Entscheidung. Neue, noch nicht anerkannte Events lösen einen Hinweis aus.

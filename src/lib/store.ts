@@ -46,7 +46,7 @@ export async function getFeed(options?: {
   return scan.getFeed(options);
 }
 
-/** Upcoming Feed Event for a shareable permalink, or null if unknown. */
+/** Upcoming Feed Event for an Event-Vorschlag / OG image, or null if unknown. */
 export async function getFeedEvent(id: string): Promise<Event | null> {
   if (!isEventPermalinkId(id)) return null;
   try {

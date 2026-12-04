@@ -54,6 +54,7 @@ type GemeinsamPanelProps = {
   onEnsureProfile: () => Promise<unknown>;
   onImportCredentials: (raw: string) => Promise<boolean>;
   onRotateCredentials: () => Promise<boolean>;
+  onShare?: (event: Event) => void;
 };
 
 export function GemeinsamPanel({
@@ -74,6 +75,7 @@ export function GemeinsamPanel({
   onEnsureProfile,
   onImportCredentials,
   onRotateCredentials,
+  onShare,
 }: GemeinsamPanelProps) {
   const [displayNameDraft, setDisplayNameDraft] = useState(
     handle?.displayName ?? "",
@@ -514,6 +516,7 @@ export function GemeinsamPanel({
                 events={friendSavedEvents}
                 emptyMessage={friendSavedEmptyMessage(selectedFriend.name)}
                 saveCounts={saveCounts}
+                onShare={onShare}
               />
             )}
           </div>
@@ -522,6 +525,7 @@ export function GemeinsamPanel({
             events={matches}
             emptyMessage={matchesEmptyMessage(friends.length)}
             saveCounts={saveCounts}
+            onShare={onShare}
             subtitleFor={(event) =>
               friendLabelById.get(event.id) ??
               ((event as MatchEvent).friends

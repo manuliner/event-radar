@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Event } from "@/packages/events";
 import {
   SITE_OG_IMAGE_ALT,
+  SITE_OG_IMAGE_PATH,
   SITE_OG_IMAGE_SIZE,
   SITE_ORIGIN,
   createEventMetadata,
@@ -32,11 +33,23 @@ describe("Site metadata for link previews", () => {
     );
   });
 
-  it("uses a large image card and leaves file-based images to Next.js", () => {
+  it("uses a large branded card at /og", () => {
     const metadata = createRootMetadata();
-    expect(metadata.openGraph).not.toHaveProperty("images");
-    expect(metadata.twitter).not.toHaveProperty("images");
-    expect(metadata.twitter).toMatchObject({ card: "summary_large_image" });
+    expect(SITE_OG_IMAGE_PATH).toBe("/og");
+    expect(metadata.openGraph).toMatchObject({
+      images: [
+        {
+          url: "/og",
+          width: 1200,
+          height: 630,
+          alt: SITE_OG_IMAGE_ALT,
+        },
+      ],
+    });
+    expect(metadata.twitter).toMatchObject({
+      card: "summary_large_image",
+      images: [{ url: "/og" }],
+    });
     expect(SITE_OG_IMAGE_SIZE).toEqual({ width: 1200, height: 630 });
   });
 
@@ -52,12 +65,22 @@ describe("Site metadata for link previews", () => {
     expect(SITE_OG_IMAGE_ALT).toMatch(/Event Radar/);
   });
 
-  it("names an Event without overriding the file-based Veranstaltungsbild", () => {
+  it("points Event-Vorschlag unfurls at /?event= and the Veranstaltungsbild", () => {
     const metadata = createEventMetadata(sampleEvent());
     expect(metadata.title).toBe("BarJazz Night — Event Radar");
     expect(metadata.description).toMatch(/P8/);
-    expect(metadata.openGraph?.url).toBe("/e/aaaaaaaaaaaaaaaa");
-    expect(metadata.openGraph).not.toHaveProperty("images");
-    expect(metadata.twitter).not.toHaveProperty("images");
+    expect(metadata.openGraph?.url).toBe("/?event=aaaaaaaaaaaaaaaa");
+    expect(metadata.openGraph).toMatchObject({
+      images: [
+        {
+          url: "/e/aaaaaaaaaaaaaaaa/opengraph-image",
+          width: 1200,
+          height: 630,
+        },
+      ],
+    });
+    expect(metadata.twitter).toMatchObject({
+      images: [{ url: "/e/aaaaaaaaaaaaaaaa/opengraph-image" }],
+    });
   });
 });

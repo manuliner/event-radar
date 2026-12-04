@@ -6,6 +6,7 @@ export {
   formatEventWhen,
   FEED_WINDOW_DAYS,
   FEED_WINDOW_STEP_DAYS,
+  FEED_HORIZON_MAX_DAYS,
   isBeyondFeedHorizon,
   throughDaysToCover,
   isPast,

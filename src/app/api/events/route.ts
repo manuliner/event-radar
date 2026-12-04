@@ -1,12 +1,11 @@
 import { NextResponse } from "next/server";
 import { getFeed } from "@/lib/store";
-import { FEED_WINDOW_DAYS } from "@/packages/events/dates";
-const MAX_THROUGH_DAYS = 800;
+import { FEED_HORIZON_MAX_DAYS, FEED_WINDOW_DAYS } from "@/packages/events/dates";
 
 function parseThroughDays(raw: string | null): number {
   const n = Number.parseInt(raw ?? "", 10);
   if (!Number.isInteger(n) || n < FEED_WINDOW_DAYS) return FEED_WINDOW_DAYS;
-  return Math.min(n, MAX_THROUGH_DAYS);
+  return Math.min(n, FEED_HORIZON_MAX_DAYS);
 }
 
 /**

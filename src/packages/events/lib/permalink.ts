@@ -1,17 +1,20 @@
 import { VENUE_BY_ID } from "@/packages/venues";
 import { formatEventWhen } from "./dates";
 import { displayEventTitle } from "./display-text";
+import { isValidEventFingerprint } from "./merge-listings";
 import { teaserDescription } from "./teaser";
 import type { Event } from "./types";
 
-const EVENT_PERMALINK_ID = /^[a-f0-9]{16}$/;
-
 export function isEventPermalinkId(value: string): boolean {
-  return EVENT_PERMALINK_ID.test(value);
+  return isValidEventFingerprint(value);
 }
 
 export function eventPermalinkPath(eventId: string): string {
-  return `/e/${eventId}`;
+  return `/e/${eventId.trim().toLowerCase()}`;
+}
+
+export function eventOgImagePath(eventId: string): string {
+  return `${eventPermalinkPath(eventId)}/opengraph-image`;
 }
 
 export function findEventByPermalinkId(
@@ -19,8 +22,11 @@ export function findEventByPermalinkId(
   id: string,
 ): Event | undefined {
   if (!isEventPermalinkId(id)) return undefined;
+  const needle = id.trim().toLowerCase();
   return events.find(
-    (event) => event.id === id || event.fingerprint === id,
+    (event) =>
+      event.id.toLowerCase() === needle ||
+      event.fingerprint.toLowerCase() === needle,
   );
 }
 
@@ -63,8 +69,4 @@ export function eventPreviewImageUrl(
   } catch {
     return null;
   }
-}
-
-export function eventShareText(event: Event, url: string): string {
-  return `${eventPreviewTitle(event)}\n${eventPreviewDescription(event)}\n\n${url}`;
 }

@@ -16,6 +16,7 @@ import {
   Ticket,
   X,
 } from "lucide-react";
+import { EventShareButton } from "@/components/event-share-button";
 import type { Event } from "@/packages/events";
 import { formatEventWhen } from "@/packages/events/dates";
 import { displayEventTitle, teaserDescription } from "@/packages/events/feed";
@@ -28,7 +29,6 @@ import {
   type SaveCountMap,
 } from "@/packages/events/finder";
 import { VENUE_BY_ID } from "@/packages/venues";
-import { EventShareButton } from "@/components/event-share-button";
 import { cn } from "@/lib/utils";
 
 type InterestFinderProps = {
@@ -39,6 +39,7 @@ type InterestFinderProps = {
   onDecide: (eventId: string, decision: InterestDecision) => void;
   onReset: () => void;
   onOpenSaved: () => void;
+  onShare?: (event: Event) => void;
 };
 
 const SWIPE_THRESHOLD = 110;
@@ -93,6 +94,7 @@ type FinderDeckProps = {
   saveMark: string;
   saveLabel: string;
   onDecide: (eventId: string, decision: InterestDecision) => void;
+  onShare?: (event: Event) => void;
 };
 
 function FinderDeck({
@@ -102,6 +104,7 @@ function FinderDeck({
   saveMark,
   saveLabel,
   onDecide,
+  onShare,
 }: FinderDeckProps) {
   const [dragX, setDragX] = useState(0);
   const [dragY, setDragY] = useState(0);
@@ -353,7 +356,7 @@ function FinderDeck({
                     Keine weitere Beschreibung.
                   </p>
                 )}
-                <div className="mt-1 flex flex-wrap items-center gap-x-4">
+                <div className="mt-1 flex flex-wrap items-center gap-2">
                   <a
                     href={top.url}
                     target="_blank"
@@ -364,10 +367,9 @@ function FinderDeck({
                     Quelle
                     <ExternalLink className="size-3.5" aria-hidden />
                   </a>
-                  <EventShareButton
-                    event={top}
-                    className="min-h-0"
-                  />
+                  {onShare ? (
+                    <EventShareButton onShare={() => onShare(top)} />
+                  ) : null}
                 </div>
                 <button
                   type="button"
@@ -427,6 +429,7 @@ export function InterestFinder({
   onDecide,
   onReset,
   onOpenSaved,
+  onShare,
 }: InterestFinderProps) {
   const top = candidates[0] ?? null;
   const next = candidates[1] ?? null;
@@ -480,6 +483,7 @@ export function InterestFinder({
       saveMark={saveCountMark(topSaveCount)}
       saveLabel={saveCountLabel(topSaveCount)}
       onDecide={onDecide}
+      onShare={onShare}
     />
   );
 }

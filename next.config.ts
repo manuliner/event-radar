@@ -42,6 +42,10 @@ const nextConfig: NextConfig = {
       "./migrations/**/*",
     ],
     "/api/health": ["./migrations/**/*"],
+    "/og": [
+      "./src/app/og-fonts/**/*",
+      "./node_modules/next/dist/compiled/@vercel/og/**/*",
+    ],
     "/e/[id]": [
       "./node_modules/@electric-sql/pglite/**/*",
       "./migrations/**/*",
