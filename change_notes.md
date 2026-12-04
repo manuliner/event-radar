@@ -5,8 +5,7 @@
 
 ## 🎉 What's New
 
-- Einzelne Events teilen: der Link öffnet „{Name} schlägt die folgende Veranstaltung vor“ mit genau diesem Termin
-- Wer schon eine Merkliste hat, kann sich mit der teilenden Person verbinden; sonst wird eine Liste angelegt
+<!-- Add new features here -->
 
 ## 🐛 Bug Fixes
 
