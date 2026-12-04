@@ -1,6 +1,6 @@
 # Alle / Finder / Gemerkt — membership split
 
-**Status:** in progress
+**Status:** implemented
 
 Finder-Ablehnen und Alle-Ausblenden sind verschiedene Gesten. Merken bleibt global (eine **Merkliste**).
 
