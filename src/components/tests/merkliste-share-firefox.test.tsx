@@ -209,7 +209,7 @@ describe("MerklisteShare on mobile Chrome/Firefox share stack", () => {
     });
 
     expect(container.textContent).toMatch(/Eigene Merkliste starten/);
-    expect(container.textContent).toMatch(/Geräteschlüssel/);
+    expect(container.textContent).toMatch(/privaten Link|eigene Liste/i);
     expect(container.textContent).not.toMatch(
       /Einladung konnte nicht erstellt werden/,
     );

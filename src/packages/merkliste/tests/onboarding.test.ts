@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  deviceKeyFallbackCopy,
   deviceRestoreAbsoluteUrl,
+  deviceRestoreLinkLabel,
+  deviceRestoreMailLabel,
   deviceRestoreMailto,
   deviceRestorePath,
+  deviceTransferIntroCopy,
+  deviceTransferSectionTitle,
   onboardingDisplayNameToPersist,
   onboardingGreeting,
   onboardingIntroCopy,
@@ -91,7 +96,7 @@ describe("onboarding copy + mailto", () => {
     expect(onboardingPrimaryLabel(true)).toBe("Speichert…");
   });
 
-  it("builds a mailto for a valid email and rejects empty", () => {
+  it("builds a mailto with optional To and always opens a draft", () => {
     const href = deviceRestoreMailto({
       email: "ich@example.com",
       url: "https://radar.loco.vision/?liste=aa&write=bb",
@@ -100,12 +105,18 @@ describe("onboarding copy + mailto", () => {
     expect(href).toMatch(/^mailto:ich@example.com\?/);
     expect(href).toContain("subject=");
     expect(href).toContain("body=");
-    expect(
-      deviceRestoreMailto({
-        email: "not-an-email",
-        url: "https://x.test",
-        displayName: "X",
-      }),
-    ).toBeNull();
+    expect(decodeURIComponent(href)).toMatch(/anderes Gerät|gemerkten Termine/i);
+    const blankTo = deviceRestoreMailto({
+      email: "not-an-email",
+      url: "https://x.test/?liste=aa&write=bb",
+      displayName: "X",
+    });
+    expect(blankTo).toMatch(/^mailto:\?/);
+    expect(blankTo).toContain("body=");
+    expect(deviceRestoreLinkLabel()).toBe("Link kopieren");
+    expect(deviceRestoreMailLabel()).toMatch(/E-Mail/i);
+    expect(deviceTransferSectionTitle()).toBe("Auf einem anderen Gerät");
+    expect(deviceTransferIntroCopy()).toMatch(/Handy und Laptop/i);
+    expect(deviceKeyFallbackCopy()).toMatch(/Sicherungscode/i);
   });
 });

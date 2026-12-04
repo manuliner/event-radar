@@ -103,8 +103,8 @@ export function OnboardingDialog({
                 ) : null}
                 <p>{onboardingIntroCopy(entry)}</p>
                 <p>
-                  Einladung und Geräteschlüssel findest du später unter
-                  Gemeinsam.
+                  Freunde einladen und die Liste aufs Handy oder den Laptop
+                  mitnehmen findest du später unter Gemeinsam.
                 </p>
               </div>
             </AlertDialogDescription>

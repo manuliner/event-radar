@@ -4,7 +4,7 @@ Persönliche Übersicht kommender Veranstaltungen aus festen Karlsruhe-Venues (K
 
 **Source of truth: [GitHub `manuliner/event-radar`](https://github.com/manuliner/event-radar).** Cloud Agents, PRs und GitHub Actions gehören dorthin. Origin (`manulinger/event-radar`) ist kein zweites Original — zum Origin-Spiegel: [Sync from GitHub](https://cursor.com/docs/origin/mirror-github) auf [cursor.com/codebase](https://cursor.com/codebase).
 
-Jeder Besuch bekommt eine eigene **Merkliste** (Interessen-Finder), ein **Handle** (`Name#1234`) und kann unter Gemeinsam einen Link teilen. Öffnet jemand den Link, seid ihr beide als **Friends** verbunden — so entstehen **Matches**, ohne dass jemand die Liste überschreiben kann. **Share code** und Handle bleiben als manueller Fallback. Ein zweites eigenes Gerät braucht den Geräteschlüssel (nicht denselben Code). Wenn nach dem letzten Besuch neue Events im Feed landen, erscheint ein Hinweis zum erneuten Swipen.
+Jeder Besuch bekommt eine eigene **Merkliste** (Interessen-Finder), ein **Handle** (`Name#1234`) und kann unter Gemeinsam Freunde einladen. Öffnet jemand die Einladung, seid ihr verbunden — so entstehen **Matches**, ohne dass jemand die Liste überschreiben kann. Dieselbe Liste auf Handy und Laptop: unter Gemeinsam → „Auf einem anderen Gerät“ den Link kopieren oder per E-Mail an sich selbst schicken. Wenn nach dem letzten Besuch neue Events im Feed landen, erscheint ein Hinweis zum erneuten Swipen.
 
 ## Lokal starten
 

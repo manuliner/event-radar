@@ -299,14 +299,15 @@ export function useMerkliste() {
       }
 
       let credentials: MerklisteCredentials;
+      let hydrateNotice: string | null = null;
       if (deviceRestore) {
-        // Private owner link: adopt Write token without the Friend switch prompt.
+        // Private owner link (Geräte-Link): adopt Write token without the Friend switch prompt.
         memoryHandle = null;
         credentials = deviceRestore;
         writeMerklisteCredentials(credentials);
         markOnboardingCompleted();
         targetListId = credentials.listId;
-        setRestoreNotice("Liste wiederhergestellt.");
+        hydrateNotice = "Liste wiederhergestellt.";
       } else if (existing && targetListId && existing.listId !== targetListId) {
         const label = labelForIncomingMerkliste({
           handle: incoming?.handle ?? null,
@@ -323,9 +324,8 @@ export function useMerkliste() {
         });
         credentials = decided.credentials;
         if (adopt && decided.skippedUnwritableRemote) {
-          setRestoreNotice(
-            "Ohne Geräteschlüssel kein Schreibzugriff — Merkliste nicht gewechselt.",
-          );
+          hydrateNotice =
+            "Ohne deinen privaten Link kein Schreibzugriff — Liste nicht gewechselt.";
         } else if (adopt) {
           memoryHandle = null;
         }
@@ -337,9 +337,8 @@ export function useMerkliste() {
         });
         credentials = decided.credentials;
         if (decided.skippedUnwritableRemote) {
-          setRestoreNotice(
-            "Geteilte Merkliste ist nur lesend — eigene Liste wurde neu gestartet.",
-          );
+          hydrateNotice =
+            "Geteilte Liste ist nur zum Anschauen — deine eigene Liste wurde neu gestartet.";
         }
       } else {
         // Cookie / localStorage credentials are the durable identity — not a
@@ -376,7 +375,8 @@ export function useMerkliste() {
       setMemory(aligned, true);
 
       let pushOk = true;
-      if (shouldPush || !remote) {
+      const upgradingLocal = shouldPush || !remote;
+      if (upgradingLocal) {
         const saved = await pushMerkliste(aligned, credentials.writeToken);
         pushOk = Boolean(saved);
         if (saved) {
@@ -404,10 +404,17 @@ export function useMerkliste() {
               }
             }
           }
+          // Old local-only / richer local bag → now durable on the server.
+          if (!hydrateNotice) {
+            hydrateNotice = !remote
+              ? "Deine Liste ist jetzt auch online gespeichert."
+              : "Deine neueren Einträge sind jetzt online gespeichert.";
+          }
         }
       }
 
       if (cancelled) return;
+      if (hydrateNotice) setRestoreNotice(hydrateNotice);
 
       const params = new URLSearchParams(searchParams.toString());
       let urlDirty = false;

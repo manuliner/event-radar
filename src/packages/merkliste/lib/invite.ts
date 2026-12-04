@@ -93,7 +93,7 @@ export function inviteShareStatusMessage(
     return "Einladung konnte nicht erstellt werden.";
   }
   if (phase === "auth") {
-    return "Kein Schreibzugriff auf diese Merkliste. Geräteschlüssel von einem anderen Gerät einfügen — oder eigene Merkliste starten.";
+    return "Diese Liste kannst du hier nicht bearbeiten. Öffne deinen privaten Link von einem anderen Gerät — oder starte eine eigene Liste.";
   }
   if (phase === "manual") {
     return "Teilen hat nicht geklappt — nochmal tippen zum Kopieren.";

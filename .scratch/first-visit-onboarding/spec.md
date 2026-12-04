@@ -19,7 +19,7 @@ First-time visitors get a short modal that explains Event Radar, hands them a Fr
 ## Gemeinsam (post-onboarding)
 
 - Friend Einladung share with error/retry
-- Geräteschlüssel disclosure: masked on-screen preview; full block only on copy/import
+- Geräte-Link & Geräteschlüssel disclosure: private restore URL (copy + mailto-to-self); masked key preview; full block only on copy/import
 
 ## Persistence
 

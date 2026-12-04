@@ -9,13 +9,13 @@
 
 ## 🐛 Bug Fixes
 
-- Einladung: Write-Token-Mismatch (häufig nach fremdem `?liste=`-Link) zeigt jetzt „Eigene Merkliste starten“ statt totem „Einladung konnte nicht erstellt werden“
-- Hydrate mintet keinen toten Write-Token mehr für bereits belegte Remote-Merklisten
-- Gemeinsam-Leertext: kein Hinweis mehr auf manuelles Handle/Code-Add
+<!-- Add bug fixes here -->
 
 ## 🔧 Improvements
 
-<!-- Add improvements here -->
+- „Auf einem anderen Gerät“ unter Gemeinsam: Link kopieren oder per E-Mail an sich selbst; Sicherungscode als Fallback
+- Hydrate: lokale Liste wird bei Besitz online gespeichert (Toast in Alltagssprache)
+- Glossar: Geräte-Link (UI bleibt alltagssprachlich)
 
 ## 📚 Documentation
 

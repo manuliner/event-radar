@@ -14,6 +14,15 @@ import {
   type MerklisteHandle,
 } from "@/packages/merkliste/handle";
 import type { CreateInviteResult } from "@/packages/merkliste/invite";
+import {
+  deviceKeyFallbackCopy,
+  deviceRestoreAbsoluteUrl,
+  deviceRestoreLinkLabel,
+  deviceRestoreMailLabel,
+  deviceRestoreMailto,
+  deviceTransferIntroCopy,
+  deviceTransferSectionTitle,
+} from "@/packages/merkliste/onboarding";
 import type { FriendLoadState } from "@/hooks/use-friends";
 import type { Event } from "@/packages/events";
 import { filterOutPastEvents } from "@/packages/events/feed";
@@ -70,6 +79,7 @@ export function GemeinsamPanel({
     handle?.displayName ?? "",
   );
   const [importRaw, setImportRaw] = useState("");
+  const [mailToSelf, setMailToSelf] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [messageTone, setMessageTone] = useState<"ok" | "error">("ok");
   const [refreshing, setRefreshing] = useState(false);
@@ -140,23 +150,21 @@ export function GemeinsamPanel({
     event.preventDefault();
     const ok = await onImportCredentials(importRaw);
     if (ok) {
-      flashMessage(
-        "Liste wiederhergestellt — dieses Gerät nutzt dieselbe Merkliste.",
-      );
+      flashMessage("Liste wiederhergestellt — du machst hier weiter.");
       setImportRaw("");
     } else {
-      flashMessage("Geräteschlüssel ungültig.", "error");
+      flashMessage("Sicherungscode ungültig.", "error");
     }
   }
 
   async function handleRotate() {
     const ok = window.confirm(
-      "Alter Geräteschlüssel und alte Einladungen hören auf zu gelten. Freunde brauchen eine neue Einladung. Fortfahren?",
+      "Der alte Sicherungscode und bisherige Einladungen gelten danach nicht mehr. Freunde brauchen eine neue Einladung. Fortfahren?",
     );
     if (!ok) return;
     const rotated = await onRotateCredentials();
     flashMessage(
-      rotated ? "Neuer Geräteschlüssel ist aktiv." : "Hat nicht geklappt.",
+      rotated ? "Neuer Sicherungscode ist aktiv." : "Hat nicht geklappt.",
       rotated ? "ok" : "error",
     );
   }
@@ -172,6 +180,30 @@ export function GemeinsamPanel({
   const exportPreview = credentials
     ? formatCredentialExportPreview(credentials)
     : "";
+  const deviceLink =
+    credentials && typeof window !== "undefined"
+      ? deviceRestoreAbsoluteUrl(window.location.origin, credentials)
+      : null;
+
+  async function copyDeviceLink() {
+    if (!deviceLink) return;
+    try {
+      await navigator.clipboard.writeText(deviceLink);
+      flashMessage("Link kopiert.");
+    } catch {
+      window.prompt("Link kopieren:", deviceLink);
+    }
+  }
+
+  function mailDeviceLink() {
+    if (!deviceLink) return;
+    const href = deviceRestoreMailto({
+      email: mailToSelf,
+      url: deviceLink,
+      displayName: handle?.displayName ?? "du",
+    });
+    window.location.href = href;
+  }
 
   return (
     <div className="mt-8 space-y-10">
@@ -327,43 +359,113 @@ export function GemeinsamPanel({
 
       <details className="border-t border-[var(--ink-line)] pt-6">
         <summary className="cursor-pointer text-sm font-medium text-[var(--ink)]">
-          Geräteschlüssel
+          {deviceTransferSectionTitle()}
         </summary>
-        <div className="mt-3 space-y-3">
-          <p className="text-xs text-[var(--ink-muted)]">
-            Nur für dich: Schlüssel kopieren und auf Handy oder Laptop
-            einfügen. Nicht an Freunde schicken — dafür gibt es die Einladung.
-          </p>
-          {exportPreview ? (
-            <pre className="overflow-x-auto border border-[var(--ink-line)] bg-[color-mix(in_oklab,var(--canvas)_92%,#fff)] px-3 py-2 font-mono text-xs text-[var(--ink-muted)]">
-              {exportPreview}
-            </pre>
-          ) : null}
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              className="inline-flex min-h-11 items-center border border-[var(--ink-line)] px-3 text-sm hover:border-[var(--ink)]/40"
-              onClick={async () => {
-                if (!exportBlock) return;
-                try {
-                  await navigator.clipboard.writeText(exportBlock);
-                  flashMessage("Geräteschlüssel kopiert.");
-                } catch {
-                  window.prompt("Geräteschlüssel kopieren:", exportBlock);
-                }
-              }}
-            >
-              Geräteschlüssel kopieren
-            </button>
-            <button
-              type="button"
-              className="inline-flex min-h-11 items-center border border-[var(--ink-line)] px-3 text-sm hover:border-[var(--ink)]/40"
-              onClick={() => void handleRotate()}
-            >
-              Neuen Geräteschlüssel erzeugen
-            </button>
+        <div className="mt-3 space-y-4">
+          <div className="space-y-3">
+            <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
+              {deviceTransferIntroCopy()}
+            </p>
+            {deviceLink ? (
+              <button
+                type="button"
+                onClick={() => void copyDeviceLink()}
+                className="block w-full max-w-md select-all rounded-sm border border-[var(--ink-line)] bg-[color-mix(in_oklab,var(--canvas)_92%,#fff)] px-3 py-2 text-left font-mono text-xs break-all text-[var(--ink)] hover:border-[var(--ink)]/40"
+                aria-label={deviceRestoreLinkLabel()}
+              >
+                {deviceLink}
+              </button>
+            ) : null}
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                className="inline-flex min-h-11 items-center border border-[var(--ink)] bg-[var(--ink)] px-3 text-sm text-[var(--canvas)]"
+                onClick={() => void copyDeviceLink()}
+                disabled={!deviceLink}
+              >
+                {deviceRestoreLinkLabel()}
+              </button>
+              <button
+                type="button"
+                className="inline-flex min-h-11 items-center border border-[var(--ink-line)] px-3 text-sm hover:border-[var(--ink)]/40"
+                onClick={mailDeviceLink}
+                disabled={!deviceLink}
+              >
+                {deviceRestoreMailLabel()}
+              </button>
+            </div>
+            <label className="block text-xs text-[var(--ink-muted)]">
+              Deine E-Mail (optional)
+              <input
+                type="email"
+                value={mailToSelf}
+                onChange={(e) => setMailToSelf(e.target.value)}
+                autoComplete="email"
+                placeholder="ich@example.com"
+                className="mt-1 min-h-11 w-full max-w-md border border-[var(--ink-line)] bg-transparent px-3 text-sm text-[var(--ink)]"
+              />
+            </label>
           </div>
-          {message && message.startsWith("Geräteschlüssel") ? (
+
+          <div className="space-y-3 border-t border-[var(--ink-line)] pt-3">
+            <p className="text-xs text-[var(--ink-muted)]">
+              {deviceKeyFallbackCopy()}
+            </p>
+            {exportPreview ? (
+              <pre className="overflow-x-auto border border-[var(--ink-line)] bg-[color-mix(in_oklab,var(--canvas)_92%,#fff)] px-3 py-2 font-mono text-xs text-[var(--ink-muted)]">
+                {exportPreview}
+              </pre>
+            ) : null}
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                className="inline-flex min-h-11 items-center border border-[var(--ink-line)] px-3 text-sm hover:border-[var(--ink)]/40"
+                onClick={async () => {
+                  if (!exportBlock) return;
+                  try {
+                    await navigator.clipboard.writeText(exportBlock);
+                    flashMessage("Sicherungscode kopiert.");
+                  } catch {
+                    window.prompt("Sicherungscode kopieren:", exportBlock);
+                  }
+                }}
+              >
+                Sicherungscode kopieren
+              </button>
+              <button
+                type="button"
+                className="inline-flex min-h-11 items-center border border-[var(--ink-line)] px-3 text-sm hover:border-[var(--ink)]/40"
+                onClick={() => void handleRotate()}
+              >
+                Neuen Sicherungscode erzeugen
+              </button>
+            </div>
+            <form onSubmit={(e) => void handleImport(e)} className="space-y-2">
+              <label className="block text-xs text-[var(--ink-muted)]">
+                Sicherungscode von einem anderen Gerät
+                <textarea
+                  value={importRaw}
+                  onChange={(e) => setImportRaw(e.target.value)}
+                  rows={3}
+                  className="mt-1 w-full border border-[var(--ink-line)] bg-transparent p-2 font-mono text-xs text-[var(--ink)]"
+                  placeholder="Code hier einfügen…"
+                />
+              </label>
+              <button
+                type="submit"
+                className="inline-flex min-h-11 items-center border border-[var(--ink)] bg-[var(--ink)] px-3 text-sm text-[var(--canvas)]"
+              >
+                Übernehmen
+              </button>
+            </form>
+          </div>
+
+          {message &&
+          (message.startsWith("Sicherungscode") ||
+            message.startsWith("Link ") ||
+            message.startsWith("Geräteschlüssel") ||
+            message.startsWith("Neuer ") ||
+            message.startsWith("Alter ")) ? (
             <p
               className={`text-xs ${
                 messageTone === "error"
@@ -375,24 +477,6 @@ export function GemeinsamPanel({
               {message}
             </p>
           ) : null}
-          <form onSubmit={(e) => void handleImport(e)} className="space-y-2">
-            <label className="block text-xs text-[var(--ink-muted)]">
-              Geräteschlüssel von einem anderen Gerät
-              <textarea
-                value={importRaw}
-                onChange={(e) => setImportRaw(e.target.value)}
-                rows={3}
-                className="mt-1 w-full border border-[var(--ink-line)] bg-transparent p-2 font-mono text-xs text-[var(--ink)]"
-                placeholder={"event-radar-merkliste\nid: …\nwrite: …"}
-              />
-            </label>
-            <button
-              type="submit"
-              className="inline-flex min-h-11 items-center border border-[var(--ink)] bg-[var(--ink)] px-3 text-sm text-[var(--canvas)]"
-            >
-              Übernehmen
-            </button>
-          </form>
         </div>
       </details>
 

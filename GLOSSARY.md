@@ -73,8 +73,12 @@ Der Swipe-Deck-Modus zum Entscheiden über noch offene **Events** (merken / ausb
 _Avoid_: Onboarding, Tinder-feed
 
 **Write token**:
-Privates Secret zum Aktualisieren einer **Merkliste**. Bleibt auf dem Gerät (oder im Credential-Export); wird nie an Freunde gegeben. Die sharebare Merkliste-Id allein reicht nur zum Lesen.
+Privates Secret zum Aktualisieren einer **Merkliste**. Bleibt auf dem Gerät (oder im Credential-Export / **Geräte-Link**); wird nie an Freunde gegeben. Die sharebare Merkliste-Id allein reicht nur zum Lesen.
 _Avoid_: Password, API key (zu generisch), owner secret
+
+**Geräte-Link**:
+Privater Deep Link mit Merkliste-Id und **Write token** (`?liste=` + `?write=`). Auf einem anderen Gerät geöffnet, stellt er dieselbe **Merkliste** schreibend wieder her. Nur für den Besitzenden (z.B. per E-Mail an sich selbst) — nicht die **Einladung**. In der UI: Abschnitt „Auf einem anderen Gerät“ / „Link kopieren“.
+_Avoid_: Admin-Link, Magic link, Login-URL; Geräteschlüssel (UI sagt eher Sicherungscode)
 
 **Friend**:
 Gegenseitige Verbindung zweier **Merklisten** über eine angenommene **Einladung**: Anzeigename plus fremder **Share code**, serverseitig in beiden Friend-Büchern und als Connection. Lokal nur Cache. Kein einseitiges manuelles Add.
