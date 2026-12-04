@@ -1,4 +1,4 @@
-import { mkdir, readdir, readFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm } from "node:fs/promises";
 import path from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import pg from "pg";
@@ -55,15 +55,38 @@ export async function closeDbForTests(): Promise<void> {
   }
 }
 
-async function startLocal(): Promise<PGlite> {
-  const pgliteDir = path.join(dataDir(), "pglite");
-  await mkdir(pgliteDir, { recursive: true });
-  const db = new PGlite(pgliteDir);
+async function applyMigrations(db: PGlite): Promise<void> {
   const files = (await readdir("migrations").catch(() => []))
     .filter((file) => file.endsWith(".sql"))
     .sort();
   for (const file of files) {
     await db.exec(await readFile(`migrations/${file}`, "utf8"));
   }
-  return db;
+}
+
+async function openLocal(dataPath?: string): Promise<PGlite> {
+  const db = dataPath ? new PGlite(dataPath) : new PGlite();
+  try {
+    await applyMigrations(db);
+    return db;
+  } catch (error) {
+    await db.close().catch(() => undefined);
+    throw error;
+  }
+}
+
+async function startLocal(): Promise<PGlite> {
+  const pgliteDir = path.join(dataDir(), "pglite");
+  await mkdir(pgliteDir, { recursive: true });
+  try {
+    return await openLocal(pgliteDir);
+  } catch {
+    await rm(pgliteDir, { recursive: true, force: true });
+    await mkdir(pgliteDir, { recursive: true });
+    try {
+      return await openLocal(pgliteDir);
+    } catch {
+      return openLocal();
+    }
+  }
 }

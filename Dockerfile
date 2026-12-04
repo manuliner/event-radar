@@ -48,6 +48,8 @@ COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/migrations ./migrations
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+# NFT can miss PGlite WASM + FS blobs; copy the package next to standalone.
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules/@electric-sql/pglite ./node_modules/@electric-sql/pglite
 
 USER nextjs
 EXPOSE 3000
