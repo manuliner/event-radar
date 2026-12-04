@@ -5,11 +5,11 @@
 
 ## 🎉 What's New
 
-<!-- Add new features here -->
+- Geteilte Links zeigen in Messenger, WhatsApp und ähnlichen Vorschauen ein Bild: die Site-Karte, bei einem Event-Vorschlag das Veranstaltungsbild
 
 ## 🐛 Bug Fixes
 
-<!-- Add bug fixes here -->
+- Teilen lässt sich in derselben Sitzung erneut auslösen, auch wenn der erste Share nicht abschließt
 
 ## 🔧 Improvements
 
