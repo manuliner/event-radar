@@ -89,8 +89,7 @@ export function useEventShare({
 
   const shareEvent = useCallback(
     async (event: Event) => {
-      if (phase === "creating") return;
-      setPhase("creating");
+      if (!inviteRef.current?.ok) setPhase("creating");
       const invite = await ensureInvite();
       const origin = window.location.origin;
       const url = eventShareAbsoluteUrl(
@@ -101,9 +100,26 @@ export function useEventShare({
       const payload = sharePayload(event, url);
 
       const rotateInvite = () => {
-        inviteRef.current = null;
-        warmPromiseRef.current = null;
-        if (enabled) void ensureInvite();
+        if (!enabled) {
+          inviteRef.current = null;
+          warmPromiseRef.current = null;
+          return;
+        }
+        const used = inviteRef.current;
+        warmPromiseRef.current = (async () => {
+          try {
+            const next = await createInviteRef.current();
+            if (next.ok) {
+              inviteRef.current = next;
+              return next;
+            }
+            if (inviteRef.current === used) inviteRef.current = null;
+            return next;
+          } catch {
+            if (inviteRef.current === used) inviteRef.current = null;
+            return null;
+          }
+        })();
       };
 
       try {
@@ -135,7 +151,7 @@ export function useEventShare({
         onErrorRef.current?.();
       }
     },
-    [ensureInvite, phase, enabled],
+    [ensureInvite, enabled],
   );
 
   return { shareEvent, phase, manualUrl };

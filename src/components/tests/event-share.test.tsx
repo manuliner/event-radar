@@ -102,4 +102,168 @@ describe("useEventShare", () => {
     expect(payload.text).toContain(payload.url);
     expect(payload.text).not.toMatch(/schlägt die folgende Veranstaltung vor/i);
   });
+
+  it("shares again when the first navigator.share never settles", async () => {
+    const share = vi.fn(() => new Promise<void>(() => {}));
+    vi.stubGlobal("navigator", {
+      share,
+      canShare: vi.fn(() => true),
+      clipboard: { writeText: vi.fn(async () => undefined) },
+      userActivation: { isActive: true },
+    });
+    vi.stubGlobal("location", { origin: "https://radar.loco.vision" });
+
+    const onCreateInvite = vi.fn(async () => ({
+      ok: true as const,
+      id: INVITE,
+      path: `/?zusammen=${INVITE}`,
+      handle: "Lina#4821",
+      url: `https://radar.loco.vision/?zusammen=${INVITE}`,
+    }));
+
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+    await act(async () => {
+      root.render(<ShareProbe onCreateInvite={onCreateInvite} />);
+    });
+
+    const button = () => container.querySelector("button");
+
+    await act(async () => {
+      button()?.click();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(share).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      button()?.click();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(share).toHaveBeenCalledTimes(2);
+  });
+
+  it("shares a second time while the next Einladung is still minting", async () => {
+    const share = vi.fn<(payload: { text: string; url: string }) => Promise<void>>(
+      async () => undefined,
+    );
+    vi.stubGlobal("navigator", {
+      share,
+      canShare: vi.fn(() => true),
+      clipboard: { writeText: vi.fn(async () => undefined) },
+      userActivation: { isActive: true },
+    });
+    vi.stubGlobal("location", { origin: "https://radar.loco.vision" });
+
+    let mintCount = 0;
+    const onCreateInvite = vi.fn(
+      () =>
+        new Promise<{
+          ok: true;
+          id: string;
+          path: string;
+          handle: string;
+          url: string;
+        }>((resolve) => {
+          mintCount += 1;
+          const id = mintCount === 1 ? INVITE : "b".repeat(32);
+          const result = {
+            ok: true as const,
+            id,
+            path: `/?zusammen=${id}`,
+            handle: "Lina#4821",
+            url: `https://radar.loco.vision/?zusammen=${id}`,
+          };
+          if (mintCount === 1) {
+            resolve(result);
+            return;
+          }
+        }),
+    );
+
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+    await act(async () => {
+      root.render(<ShareProbe onCreateInvite={onCreateInvite} />);
+    });
+
+    const button = () => container.querySelector("button");
+
+    await act(async () => {
+      button()?.click();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(share).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      button()?.click();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(share).toHaveBeenCalledTimes(2);
+  });
+
+  it("uses a fresh Einladung once the rotated mint has finished", async () => {
+    const share = vi.fn<(payload: { text: string; url: string }) => Promise<void>>(
+      async () => undefined,
+    );
+    vi.stubGlobal("navigator", {
+      share,
+      canShare: vi.fn(() => true),
+      clipboard: { writeText: vi.fn(async () => undefined) },
+      userActivation: { isActive: true },
+    });
+    vi.stubGlobal("location", { origin: "https://radar.loco.vision" });
+
+    const secondId = "b".repeat(32);
+    const onCreateInvite = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true as const,
+        id: INVITE,
+        path: `/?zusammen=${INVITE}`,
+        handle: "Lina#4821",
+        url: `https://radar.loco.vision/?zusammen=${INVITE}`,
+      })
+      .mockResolvedValueOnce({
+        ok: true as const,
+        id: secondId,
+        path: `/?zusammen=${secondId}`,
+        handle: "Lina#4821",
+        url: `https://radar.loco.vision/?zusammen=${secondId}`,
+      });
+
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+    await act(async () => {
+      root.render(<ShareProbe onCreateInvite={onCreateInvite} />);
+    });
+
+    const button = () => container.querySelector("button");
+
+    await act(async () => {
+      button()?.click();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(share.mock.calls[0]?.[0].url).toContain(`zusammen=${INVITE}`);
+
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    await act(async () => {
+      button()?.click();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(share).toHaveBeenCalledTimes(2);
+    expect(share.mock.calls[1]?.[0].url).toContain(`zusammen=${secondId}`);
+  });
 });
