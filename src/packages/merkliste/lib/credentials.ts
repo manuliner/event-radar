@@ -274,3 +274,64 @@ export function ensureCredentialsForListId(
   writeMerklisteCredentials(next);
   return next;
 }
+
+export type HydrateCredentialResolution = {
+  credentials: MerklisteCredentials;
+  /**
+   * True when we refused to mint a Write token for a Merkliste that already
+   * exists remotely — doing so causes sync/Einladung 401s forever.
+   */
+  skippedUnwritableRemote: boolean;
+};
+
+/**
+ * Choose hydrate credentials without minting a dead Write token for an
+ * already-claimed remote Merkliste (`?liste=` deep link / Wechseln).
+ */
+export function resolveHydrateCredentials(options: {
+  existing: MerklisteCredentials | null;
+  targetListId: string | null;
+  remoteExists: boolean;
+  /** User confirmed Wechseln to targetListId (only consulted when existing differs). */
+  adoptIncoming?: boolean;
+}): HydrateCredentialResolution {
+  const { existing, targetListId, remoteExists, adoptIncoming = false } =
+    options;
+
+  if (existing && targetListId && existing.listId !== targetListId) {
+    if (!adoptIncoming) {
+      return { credentials: existing, skippedUnwritableRemote: false };
+    }
+    if (remoteExists) {
+      // Already claimed on the server — only ?write= / Geräteschlüssel can own it.
+      return { credentials: existing, skippedUnwritableRemote: true };
+    }
+    return {
+      credentials: ensureCredentialsForListId(targetListId),
+      skippedUnwritableRemote: false,
+    };
+  }
+
+  if (!existing && targetListId) {
+    if (remoteExists) {
+      // First visit via someone else's share link: start a personal Merkliste.
+      return {
+        credentials: getOrCreateMerklisteCredentials(),
+        skippedUnwritableRemote: true,
+      };
+    }
+    return {
+      credentials: getOrCreateMerklisteCredentials(targetListId),
+      skippedUnwritableRemote: false,
+    };
+  }
+
+  if (existing) {
+    return { credentials: existing, skippedUnwritableRemote: false };
+  }
+
+  return {
+    credentials: getOrCreateMerklisteCredentials(),
+    skippedUnwritableRemote: false,
+  };
+}

@@ -4,6 +4,10 @@
  * activation is gone. Prefetch the invite so a later tap can share with
  * activation intact; if deliver still fails, keep the URL on screen and
  * never claim „Einladung kopiert“ falsely.
+ *
+ * Write-token mismatch (401 on profile): surface auth recovery instead of a
+ * generic create failure — matches Android Firefox screenshots with
+ * „Einladung konnte nicht erstellt werden.“ + sync error.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act } from "react";
@@ -38,6 +42,9 @@ describe("MerklisteShare on mobile Chrome/Firefox share stack", () => {
     });
 
     const onCreateInvite = vi.fn(async () => ({
+      ok: true as const,
+      id: "a".repeat(32),
+      path: "/?zusammen=" + "a".repeat(32),
       url: inviteUrl,
       handle: "Lina#4821",
     }));
@@ -97,6 +104,9 @@ describe("MerklisteShare on mobile Chrome/Firefox share stack", () => {
     vi.stubGlobal("prompt", vi.fn(() => null));
 
     const onCreateInvite = vi.fn(async () => ({
+      ok: true as const,
+      id: "b".repeat(32),
+      path: "/?zusammen=" + "b".repeat(32),
       url: inviteUrl,
       handle: "Lina#4821",
     }));
@@ -123,7 +133,7 @@ describe("MerklisteShare on mobile Chrome/Firefox share stack", () => {
 
     const button = () =>
       Array.from(container.querySelectorAll("button")).find((el) =>
-        /Einladung/.test(el.textContent ?? ""),
+        /Einladung|Merkliste/.test(el.textContent ?? ""),
       );
 
     await act(async () => {
@@ -136,7 +146,6 @@ describe("MerklisteShare on mobile Chrome/Firefox share stack", () => {
     expect(container.textContent).toMatch(/Einladung kopieren/);
     expect(container.textContent).toContain(inviteUrl);
     expect(onCreateInvite).toHaveBeenCalledTimes(1);
-    // userActivation short-circuit — no dead share/clipboard attempts
     expect(share).not.toHaveBeenCalled();
     expect(writeText).not.toHaveBeenCalled();
 
@@ -163,5 +172,58 @@ describe("MerklisteShare on mobile Chrome/Firefox share stack", () => {
     expect(writeText2).toHaveBeenCalledWith(
       expect.stringContaining(inviteUrl),
     );
+  });
+
+  it("offers Merkliste recovery when Write token is rejected", async () => {
+    vi.stubGlobal("navigator", {
+      share: undefined,
+      clipboard: { writeText: vi.fn() },
+      userActivation: { isActive: true },
+    });
+
+    const onCreateInvite = vi.fn(async () => ({
+      ok: false as const,
+      reason: "auth" as const,
+    }));
+    const onRecoverWriteAccess = vi.fn(async () => true);
+
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+
+    await act(async () => {
+      root.render(
+        <MerklisteShare
+          shareCode="AB3K7N2Q"
+          handle={{ displayName: "manu", nameTag: "8956" }}
+          syncState="error"
+          onCreateInvite={onCreateInvite}
+          onRecoverWriteAccess={onRecoverWriteAccess}
+        />,
+      );
+    });
+
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(container.textContent).toMatch(/Eigene Merkliste starten/);
+    expect(container.textContent).toMatch(/Geräteschlüssel/);
+    expect(container.textContent).not.toMatch(
+      /Einladung konnte nicht erstellt werden/,
+    );
+
+    const button = Array.from(container.querySelectorAll("button")).find((el) =>
+      /Eigene Merkliste starten/.test(el.textContent ?? ""),
+    );
+
+    await act(async () => {
+      button?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(onRecoverWriteAccess).toHaveBeenCalledTimes(1);
   });
 });

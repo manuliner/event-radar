@@ -11,6 +11,7 @@ import {
   inviteShareButtonLabel,
   inviteShareStatusMessage,
   merklisteInviteShareText,
+  type CreateInviteResult,
   type InviteSharePhase,
 } from "@/packages/merkliste/invite";
 import {
@@ -22,10 +23,9 @@ type MerklisteShareProps = {
   shareCode: string | null;
   handle: MerklisteHandle | null;
   syncState: "idle" | "syncing" | "ready" | "error";
-  onCreateInvite: () => Promise<{
-    url: string;
-    handle: string;
-  } | null>;
+  onCreateInvite: () => Promise<CreateInviteResult>;
+  /** Mint a fresh personal Merkliste when Write auth is dead. */
+  onRecoverWriteAccess?: () => Promise<boolean>;
 };
 
 type PendingInvite = { text: string; url: string };
@@ -115,11 +115,14 @@ export function MerklisteShare({
   handle,
   syncState,
   onCreateInvite,
+  onRecoverWriteAccess,
 }: MerklisteShareProps) {
   const [copied, setCopied] = useState<"code" | null>(null);
   const [phase, setPhase] = useState<InviteSharePhase>("idle");
   const [pending, setPending] = useState<PendingInvite | null>(null);
+  const [recovering, setRecovering] = useState(false);
   const warmPromiseRef = useRef<Promise<PendingInvite | null> | null>(null);
+  const authBlockedRef = useRef(false);
   const onCreateInviteRef = useRef(onCreateInvite);
   const handleRef = useRef(handle);
   onCreateInviteRef.current = onCreateInvite;
@@ -135,12 +138,17 @@ export function MerklisteShare({
   }
 
   function ensureWarmPromise(): Promise<PendingInvite | null> {
+    if (authBlockedRef.current) return Promise.resolve(null);
     if (warmPromiseRef.current) return warmPromiseRef.current;
     warmPromiseRef.current = (async () => {
       try {
         const invite = await onCreateInviteRef.current();
-        if (!invite) {
+        if (!invite.ok) {
           warmPromiseRef.current = null;
+          if (invite.reason === "auth") {
+            authBlockedRef.current = true;
+            setPhase("auth");
+          }
           return null;
         }
         return buildPending(invite, handleRef.current);
@@ -155,7 +163,7 @@ export function MerklisteShare({
   // Prefetch so the share tap can call navigator.share with user activation
   // still intact (mobile Chrome + Firefox drop activation across await).
   useEffect(() => {
-    if (!shareReady) return;
+    if (!shareReady || authBlockedRef.current) return;
     let cancelled = false;
     void (async () => {
       const ready = await ensureWarmPromise();
@@ -175,15 +183,36 @@ export function MerklisteShare({
     return ready;
   }
 
+  async function recoverWriteAccess() {
+    if (!onRecoverWriteAccess || recovering) return;
+    setRecovering(true);
+    setPhase("creating");
+    const ok = await onRecoverWriteAccess();
+    setRecovering(false);
+    if (!ok) {
+      setPhase("auth");
+      return;
+    }
+    authBlockedRef.current = false;
+    warmPromiseRef.current = null;
+    setPending(null);
+    setPhase("idle");
+  }
+
   async function share() {
-    if (phase === "creating") return;
+    if (phase === "creating" || recovering) return;
+
+    if (phase === "auth") {
+      await recoverWriteAccess();
+      return;
+    }
 
     let ready = pending;
     if (!ready) {
       setPhase("creating");
       ready = await resolvePending();
       if (!ready) {
-        setPhase("error");
+        setPhase(authBlockedRef.current ? "auth" : "error");
         return;
       }
     }
@@ -248,8 +277,8 @@ export function MerklisteShare({
         <button
           type="button"
           onClick={() => void share()}
-          disabled={!shareReady || phase === "creating"}
-          aria-busy={phase === "creating"}
+          disabled={!shareReady || phase === "creating" || recovering}
+          aria-busy={phase === "creating" || recovering}
           className="inline-flex min-h-11 min-w-[12.5rem] items-center justify-center gap-2 border border-[var(--ink)] bg-[var(--ink)] px-4 text-sm text-[var(--canvas)] transition-colors hover:bg-[var(--signal)] hover:border-[var(--signal)] disabled:opacity-50"
         >
           <Share2 className="size-3.5" aria-hidden />

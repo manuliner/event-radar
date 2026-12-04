@@ -10,17 +10,19 @@ import {
 import { parseFriendAddInput } from "@/packages/merkliste/friend-book";
 
 describe("Einladung helpers", () => {
-  it("labels invite share phases including error retry and manual copy", () => {
+  it("labels invite share phases including auth recovery", () => {
     expect(inviteShareButtonLabel("idle")).toBe("Einladung teilen");
     expect(inviteShareButtonLabel("creating")).toBe(
       "Einladung wird erstellt…",
     );
     expect(inviteShareButtonLabel("copied")).toBe("Einladung kopiert");
     expect(inviteShareButtonLabel("error")).toBe("Erneut versuchen");
+    expect(inviteShareButtonLabel("auth")).toBe("Eigene Merkliste starten");
     expect(inviteShareButtonLabel("manual")).toBe("Einladung kopieren");
     expect(inviteShareStatusMessage("error")).toBe(
       "Einladung konnte nicht erstellt werden.",
     );
+    expect(inviteShareStatusMessage("auth")).toMatch(/Geräteschlüssel/i);
     expect(inviteShareStatusMessage("manual")).toMatch(/nochmal tippen/i);
     expect(inviteShareStatusMessage("idle")).toBeNull();
   });

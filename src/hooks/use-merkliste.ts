@@ -15,15 +15,16 @@ import {
 } from "@/packages/merkliste/document";
 import { isValidListId } from "@/packages/merkliste/list-id";
 import {
-  ensureCredentialsForListId,
   getOrCreateMerklisteCredentials,
   mintMerklisteCredentials,
   parseCredentialExport,
   readMerklisteCredentials,
+  resolveHydrateCredentials,
   withShareCode,
   writeMerklisteCredentials,
   type MerklisteCredentials,
 } from "@/packages/merkliste/credentials";
+import type { CreateInviteResult } from "@/packages/merkliste/invite";
 import {
   formatHandle,
   type MerklisteHandle,
@@ -314,14 +315,32 @@ export function useMerkliste() {
         const key = `${existing.listId}->${targetListId}`;
         const adopt = await askSwitch(label, key);
         if (cancelled) return;
-        if (adopt) {
+        const decided = resolveHydrateCredentials({
+          existing,
+          targetListId,
+          remoteExists: Boolean(incoming),
+          adoptIncoming: adopt,
+        });
+        credentials = decided.credentials;
+        if (adopt && decided.skippedUnwritableRemote) {
+          setRestoreNotice(
+            "Ohne Geräteschlüssel kein Schreibzugriff — Merkliste nicht gewechselt.",
+          );
+        } else if (adopt) {
           memoryHandle = null;
-          credentials = ensureCredentialsForListId(targetListId);
-        } else {
-          credentials = existing;
         }
       } else if (!existing && targetListId) {
-        credentials = getOrCreateMerklisteCredentials(targetListId);
+        const decided = resolveHydrateCredentials({
+          existing: null,
+          targetListId,
+          remoteExists: Boolean(incoming),
+        });
+        credentials = decided.credentials;
+        if (decided.skippedUnwritableRemote) {
+          setRestoreNotice(
+            "Geteilte Merkliste ist nur lesend — eigene Liste wurde neu gestartet.",
+          );
+        }
       } else {
         // Cookie / localStorage credentials are the durable identity — not a
         // newly minted document id from an empty localStorage bag.
@@ -703,17 +722,35 @@ export function useMerkliste() {
     [],
   );
 
-  const createInvite = useCallback(async (): Promise<{
-    id: string;
-    path: string;
-    handle: string;
-    url: string;
-  } | null> => {
+  const createInvite = useCallback(async (): Promise<CreateInviteResult> => {
     const credentials = memoryCredentials;
-    if (!credentials) return null;
-    const profile = await ensureProfile();
-    if (!profile) return null;
+    if (!credentials) return { ok: false, reason: "unavailable" };
     try {
+      const profileResponse = await fetch(
+        `/api/lists/${credentials.listId}/profile`,
+        {
+          method: "GET",
+          headers: {
+            Accept: "application/json",
+            [WRITE_TOKEN_HEADER]: credentials.writeToken,
+          },
+          cache: "no-store",
+        },
+      );
+      if (profileResponse.status === 401) {
+        return { ok: false, reason: "auth" };
+      }
+      if (!profileResponse.ok) {
+        return { ok: false, reason: "unavailable" };
+      }
+      const profilePayload: unknown = await profileResponse.json();
+      rememberProfilePayload(profilePayload);
+      const handle = handleFromPayload(profilePayload);
+      const shareCode = shareCodeFromPayload(profilePayload);
+      if (!handle || !shareCode) {
+        return { ok: false, reason: "unavailable" };
+      }
+
       const response = await fetch("/api/invites", {
         method: "POST",
         headers: {
@@ -723,7 +760,10 @@ export function useMerkliste() {
         },
         body: JSON.stringify({ listId: credentials.listId }),
       });
-      if (!response.ok) return null;
+      if (response.status === 401) {
+        return { ok: false, reason: "auth" };
+      }
+      if (!response.ok) return { ok: false, reason: "unavailable" };
       const payload = (await response.json()) as {
         id?: string;
         path?: string;
@@ -734,29 +774,27 @@ export function useMerkliste() {
         typeof payload.path !== "string" ||
         typeof payload.handle !== "string"
       ) {
-        return null;
+        return { ok: false, reason: "unavailable" };
       }
       const url = `${window.location.origin}${payload.path}`;
       return {
+        ok: true,
         id: payload.id,
         path: payload.path,
         handle: payload.handle,
         url,
       };
     } catch {
-      return null;
+      return { ok: false, reason: "unavailable" };
     }
-  }, [ensureProfile]);
+  }, []);
 
   const interests: InterestMap = hydrated ? document.interests : {};
   const knownEventIds = hydrated ? document.knownEventIds : [];
   const listId = hydrated ? document.id : null;
-  const credentials =
-    hydrated && memoryCredentials
-      ? memoryCredentials
-      : hydrated && listId
-        ? ensureCredentialsForListId(listId)
-        : null;
+  // Never mint in render — a missing memory credential after hydrate is an
+  // identity bug; reminting here caused Write-Token mismatches on remount.
+  const credentials = hydrated ? memoryCredentials : null;
   const shareCode = credentials?.shareCode ?? null;
   const handle = hydrated ? memoryHandle : null;
   const sharePath = handle

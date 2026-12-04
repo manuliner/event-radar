@@ -13,6 +13,7 @@ import {
   formatHandle,
   type MerklisteHandle,
 } from "@/packages/merkliste/handle";
+import type { CreateInviteResult } from "@/packages/merkliste/invite";
 import type { FriendLoadState } from "@/hooks/use-friends";
 import type { Event } from "@/packages/events";
 import { filterOutPastEvents } from "@/packages/events/feed";
@@ -39,7 +40,7 @@ type GemeinsamPanelProps = {
   onRemoveFriend: (listId: string) => Promise<boolean>;
   onRefreshFriends: () => Promise<void>;
   onMergeConnections: () => Promise<void>;
-  onCreateInvite: () => Promise<{ url: string; handle: string } | null>;
+  onCreateInvite: () => Promise<CreateInviteResult>;
   onRenameHandle: (displayName: string) => Promise<string | null>;
   onEnsureProfile: () => Promise<unknown>;
   onImportCredentials: (raw: string) => Promise<boolean>;
@@ -258,6 +259,7 @@ export function GemeinsamPanel({
           handle={handle}
           syncState={syncState}
           onCreateInvite={onCreateInvite}
+          onRecoverWriteAccess={onRotateCredentials}
         />
         <ul className="space-y-2">
           {friends.map((friend) => {

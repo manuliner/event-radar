@@ -54,8 +54,20 @@ export type InviteSharePhase =
   | "creating"
   | "copied"
   | "error"
+  /** Write token rejected — Geräteschlüssel / neue Merkliste needed. */
+  | "auth"
   /** Invite exists; mobile share/clipboard lacked user activation — need a fresh tap. */
   | "manual";
+
+export type CreateInviteResult =
+  | {
+      ok: true;
+      id: string;
+      path: string;
+      handle: string;
+      url: string;
+    }
+  | { ok: false; reason: "auth" | "unavailable" };
 
 export function inviteShareButtonLabel(phase: InviteSharePhase): string {
   switch (phase) {
@@ -65,6 +77,8 @@ export function inviteShareButtonLabel(phase: InviteSharePhase): string {
       return "Einladung kopiert";
     case "error":
       return "Erneut versuchen";
+    case "auth":
+      return "Eigene Merkliste starten";
     case "manual":
       return "Einladung kopieren";
     default:
@@ -77,6 +91,9 @@ export function inviteShareStatusMessage(
 ): string | null {
   if (phase === "error") {
     return "Einladung konnte nicht erstellt werden.";
+  }
+  if (phase === "auth") {
+    return "Kein Schreibzugriff auf diese Merkliste. Geräteschlüssel von einem anderen Gerät einfügen — oder eigene Merkliste starten.";
   }
   if (phase === "manual") {
     return "Teilen hat nicht geklappt — nochmal tippen zum Kopieren.";
