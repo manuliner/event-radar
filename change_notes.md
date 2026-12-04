@@ -13,9 +13,7 @@
 
 ## 🔧 Improvements
 
-- „Auf einem anderen Gerät“ unter Gemeinsam: Link kopieren oder per E-Mail an sich selbst; Sicherungscode als Fallback
-- Hydrate: lokale Liste wird bei Besitz online gespeichert (Toast in Alltagssprache)
-- Glossar: Geräte-Link (UI bleibt alltagssprachlich)
+<!-- Add improvements here -->
 
 ## 📚 Documentation
 
