@@ -22,7 +22,7 @@ describe("Einladung helpers", () => {
     expect(inviteShareStatusMessage("error")).toBe(
       "Einladung konnte nicht erstellt werden.",
     );
-    expect(inviteShareStatusMessage("auth")).toMatch(/Geräteschlüssel/i);
+    expect(inviteShareStatusMessage("auth")).toMatch(/Geräte-Link|Geräteschlüssel/i);
     expect(inviteShareStatusMessage("manual")).toMatch(/nochmal tippen/i);
     expect(inviteShareStatusMessage("idle")).toBeNull();
   });
