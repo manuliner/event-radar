@@ -52,7 +52,7 @@ function CountingHarness({
       onRemoveFriend={async () => true}
       onRefreshFriends={unstableRefresh}
       onMergeConnections={async () => {}}
-      onCreateInvite={async () => null}
+      onCreateInvite={async () => ({ ok: false, reason: "unavailable" })}
       onRenameHandle={async () => null}
       onEnsureProfile={async () => null}
       onImportCredentials={async () => false}
