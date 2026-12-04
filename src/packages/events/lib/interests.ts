@@ -1,129 +1,279 @@
 import type { Event } from "./types";
 
-/** User choice from the Interessen-Finder swipe deck. */
+/** Swipe direction in Alle / Finder UI (rechts merken, links weg). */
 export type InterestDecision = "saved" | "dismissed";
 
-/** Map of Event fingerprint → decision. */
-export type InterestMap = Record<string, InterestDecision>;
+/** Why Finder no longer shows this Event. Last write wins. */
+export type FinderCloseReason = "rejected" | "saved" | "hidden";
 
-function isInterestDecision(value: unknown): value is InterestDecision {
-  return value === "saved" || value === "dismissed";
-}
+/** Per-Event membership: Merkliste, Alle-hide, Finder-close. */
+export type InterestEntry = {
+  saved?: boolean;
+  hidden?: boolean;
+  finderClosed?: FinderCloseReason;
+};
+
+/** Map of Event fingerprint → membership. Missing key = open everywhere. */
+export type InterestMap = Record<string, InterestEntry>;
 
 /** Fingerprints / Event ids longer than this are dropped (DoS guard). */
 export const MAX_INTEREST_KEY_LENGTH = 200;
 
-/** Keep only valid fingerprint → saved/dismissed entries from unknown JSON. */
+const CLOSE_REASONS = new Set<FinderCloseReason>([
+  "rejected",
+  "saved",
+  "hidden",
+]);
+
+function isFinderCloseReason(value: unknown): value is FinderCloseReason {
+  return (
+    typeof value === "string" && CLOSE_REASONS.has(value as FinderCloseReason)
+  );
+}
+
+function compactEntry(entry: {
+  saved?: boolean;
+  hidden?: boolean;
+  finderClosed?: FinderCloseReason | null;
+}): InterestEntry | null {
+  const next: InterestEntry = {};
+  if (entry.saved) next.saved = true;
+  if (entry.hidden) next.hidden = true;
+  if (entry.finderClosed) next.finderClosed = entry.finderClosed;
+  if (!next.saved && !next.hidden && !next.finderClosed) return null;
+  return next;
+}
+
+function parseInterestEntry(value: unknown): InterestEntry | null {
+  if (value === "saved") {
+    return { saved: true, finderClosed: "saved" };
+  }
+  if (value === "dismissed") {
+    return { hidden: true, finderClosed: "hidden" };
+  }
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return null;
+  }
+  const record = value as Record<string, unknown>;
+  const saved = record.saved === true;
+  const hidden = record.hidden === true;
+  let finderClosed = isFinderCloseReason(record.finderClosed)
+    ? record.finderClosed
+    : undefined;
+  if (!finderClosed) {
+    if (hidden) finderClosed = "hidden";
+    else if (saved) finderClosed = "saved";
+  }
+  return compactEntry({ saved, hidden, finderClosed });
+}
+
+function currentEntry(
+  interests: InterestMap,
+  eventId: string,
+): InterestEntry {
+  return interests[eventId] ?? {};
+}
+
+/** Keep only valid fingerprint → membership entries from unknown JSON. */
 export function normalizeInterestMap(value: unknown): InterestMap {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     return {};
   }
   const result: InterestMap = {};
-  for (const [key, decision] of Object.entries(value)) {
-    if (
-      key.length > 0 &&
-      key.length <= MAX_INTEREST_KEY_LENGTH &&
-      isInterestDecision(decision)
-    ) {
-      result[key] = decision;
-    }
+  for (const [key, raw] of Object.entries(value)) {
+    if (key.length === 0 || key.length > MAX_INTEREST_KEY_LENGTH) continue;
+    const entry = parseInterestEntry(raw);
+    if (entry) result[key] = entry;
   }
   return result;
 }
 
-export function getInterestDecision(
+export function getInterestEntry(
   interests: InterestMap,
   eventId: string,
-): InterestDecision | null {
+): InterestEntry | null {
   return interests[eventId] ?? null;
 }
 
-/** Events the user marked (rechts swipen) — the gefilterte Feed view. */
+export function isEventSaved(
+  interests: InterestMap,
+  eventId: string,
+): boolean {
+  return interests[eventId]?.saved === true;
+}
+
+export function isEventHidden(
+  interests: InterestMap,
+  eventId: string,
+): boolean {
+  return interests[eventId]?.hidden === true;
+}
+
+export function setInterestEntry(
+  interests: InterestMap,
+  eventId: string,
+  entry: InterestEntry | null,
+): InterestMap {
+  const compact = entry ? compactEntry(entry) : null;
+  if (!compact) {
+    if (!(eventId in interests)) return interests;
+    const next = { ...interests };
+    delete next[eventId];
+    return next;
+  }
+  return { ...interests, [eventId]: compact };
+}
+
+function writeEntry(
+  interests: InterestMap,
+  eventId: string,
+  entry: {
+    saved?: boolean;
+    hidden?: boolean;
+    finderClosed?: FinderCloseReason | null;
+  },
+): InterestMap {
+  return setInterestEntry(interests, eventId, compactEntry(entry));
+}
+
+/** Events the user marked (rechts swipen) — the Gemerkt Feed. */
 export function filterSavedEvents(
   events: readonly Event[],
   interests: InterestMap,
 ): Event[] {
-  return events.filter((event) => interests[event.id] === "saved");
+  return events.filter((event) => interests[event.id]?.saved === true);
 }
 
 /**
- * Alle Feed: hide Events the visitor swiped „Weg“.
- * Keeps undecided and saved rows.
+ * Alle Feed: hide Events the visitor swiped „Ausblenden“.
+ * Keeps open, gemerkte, and Finder-rejected rows.
  */
 export function filterOutDismissedEvents(
   events: readonly Event[],
   interests: InterestMap,
 ): Event[] {
-  return events.filter((event) => interests[event.id] !== "dismissed");
+  return events.filter((event) => interests[event.id]?.hidden !== true);
 }
 
-/** Events the visitor dismissed — for an „Ausgeblendet“ restore list. */
+/** Events hidden from Alle — for the „Ausgeblendet“ restore list. */
 export function filterDismissedEvents(
   events: readonly Event[],
   interests: InterestMap,
 ): Event[] {
-  return events.filter((event) => interests[event.id] === "dismissed");
+  return events.filter((event) => interests[event.id]?.hidden === true);
 }
 
 /**
- * Events still open for the swipe deck: not yet saved or dismissed.
+ * Events still open for the swipe deck: Finder close reason is unset.
  * Keeps Feed chronology.
  */
 export function filterSwipeCandidates(
   events: readonly Event[],
   interests: InterestMap,
 ): Event[] {
-  return events.filter((event) => interests[event.id] == null);
+  return events.filter((event) => interests[event.id]?.finderClosed == null);
 }
 
-export function decideInterest(
-  interests: InterestMap,
-  eventId: string,
-  decision: InterestDecision,
-): InterestMap {
-  return { ...interests, [eventId]: decision };
-}
-
-/** Drop one fingerprint so the Event is open for the Finder again. */
-export function clearInterestDecision(
+export function saveInterest(
   interests: InterestMap,
   eventId: string,
 ): InterestMap {
-  if (!(eventId in interests)) return interests;
-  const next = { ...interests };
-  delete next[eventId];
-  return next;
+  const current = currentEntry(interests, eventId);
+  return writeEntry(interests, eventId, {
+    saved: true,
+    hidden: current.hidden === true,
+    finderClosed: "saved",
+  });
+}
+
+export function hideInterest(
+  interests: InterestMap,
+  eventId: string,
+): InterestMap {
+  const current = currentEntry(interests, eventId);
+  return writeEntry(interests, eventId, {
+    saved: current.saved === true,
+    hidden: true,
+    finderClosed: "hidden",
+  });
+}
+
+export function restoreHiddenInterest(
+  interests: InterestMap,
+  eventId: string,
+): InterestMap {
+  const current = currentEntry(interests, eventId);
+  return writeEntry(interests, eventId, {
+    saved: current.saved === true,
+    hidden: false,
+    finderClosed: current.finderClosed ?? "hidden",
+  });
+}
+
+export function rejectFinderInterest(
+  interests: InterestMap,
+  eventId: string,
+): InterestMap {
+  const current = currentEntry(interests, eventId);
+  if (current.finderClosed) return interests;
+  return writeEntry(interests, eventId, {
+    saved: current.saved === true,
+    hidden: current.hidden === true,
+    finderClosed: "rejected",
+  });
+}
+
+/** Drop Finder-Ablehnen only. Merken and Alle-hide stay closed. */
+export function reopenFinderRejects(interests: InterestMap): InterestMap {
+  let changed = false;
+  const next: InterestMap = { ...interests };
+  for (const [id, entry] of Object.entries(interests)) {
+    if (entry.finderClosed !== "rejected") continue;
+    const compact = compactEntry({
+      saved: entry.saved === true,
+      hidden: entry.hidden === true,
+      finderClosed: null,
+    });
+    if (compact) next[id] = compact;
+    else delete next[id];
+    changed = true;
+  }
+  return changed ? next : interests;
 }
 
 /**
  * Heart toggle for Alle / Gemerkt: save if not already saved,
- * otherwise clear (does not mark dismissed).
+ * otherwise clear saved without opening Finder or un-hiding.
  */
 export function toggleSavedInterest(
   interests: InterestMap,
   eventId: string,
 ): InterestMap {
-  if (interests[eventId] === "saved") {
-    return clearInterestDecision(interests, eventId);
+  const current = currentEntry(interests, eventId);
+  if (current.saved) {
+    return writeEntry(interests, eventId, {
+      saved: false,
+      hidden: current.hidden === true,
+      finderClosed: current.finderClosed ?? "saved",
+    });
   }
-  return decideInterest(interests, eventId, "saved");
-}
-
-export function clearInterestDecisions(): InterestMap {
-  return {};
+  return saveInterest(interests, eventId);
 }
 
 export function countInterestDecisions(interests: InterestMap): {
   saved: number;
-  dismissed: number;
+  hidden: number;
+  rejected: number;
 } {
   let saved = 0;
-  let dismissed = 0;
-  for (const decision of Object.values(interests)) {
-    if (decision === "saved") saved += 1;
-    else if (decision === "dismissed") dismissed += 1;
+  let hidden = 0;
+  let rejected = 0;
+  for (const entry of Object.values(interests)) {
+    if (entry.saved) saved += 1;
+    if (entry.hidden) hidden += 1;
+    if (entry.finderClosed === "rejected") rejected += 1;
   }
-  return { saved, dismissed };
+  return { saved, hidden, rejected };
 }
 
 export function savedFeedEmptyMessage(hasDecisions: boolean): string {
@@ -154,7 +304,8 @@ export function filterNewSwipeCandidates(
       ? knownEventIds
       : new Set(knownEventIds);
   return events.filter(
-    (event) => interests[event.id] == null && !known.has(event.id),
+    (event) =>
+      interests[event.id]?.finderClosed == null && !known.has(event.id),
   );
 }
 
@@ -197,15 +348,15 @@ export type SaveCountMap = Record<string, number>;
 
 /**
  * Tally saved Fingerprints across many Merklisten (one count per list).
- * Dismissed entries do not contribute.
+ * Hidden or Finder-rejected entries do not contribute unless also saved.
  */
 export function tallySavedCounts(
   maps: readonly InterestMap[],
 ): SaveCountMap {
   const counts: SaveCountMap = {};
   for (const map of maps) {
-    for (const [id, decision] of Object.entries(map)) {
-      if (decision !== "saved") continue;
+    for (const [id, entry] of Object.entries(map)) {
+      if (!entry.saved) continue;
       counts[id] = (counts[id] ?? 0) + 1;
     }
   }

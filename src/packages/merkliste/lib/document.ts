@@ -46,7 +46,7 @@ export function parseMerklisteDocument(
   };
 }
 
-/** Friend-facing view: saved Fingerprints only, never dismissed decisions. */
+/** Friend-facing view: saved Fingerprints only, never hidden-only or rejects. */
 export type MerklistePublicView = {
   savedIds: string[];
   shareCode: string | null;

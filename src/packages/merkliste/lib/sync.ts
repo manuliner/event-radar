@@ -43,7 +43,7 @@ export function resolveMerklisteSync(
 /**
  * After a Merkliste PUT returns, stamp `updatedAt` onto the *live* document.
  * Never re-apply the pre-await snapshot — a swipe during hydrate/push would
- * otherwise wipe `dismissed` / `saved` decisions from memory + localStorage,
+ * otherwise wipe saved / hidden / Finder decisions from memory + localStorage,
  * and the next push would replace the server copy with the emptied map.
  */
 export function stampLiveMerklisteAfterPush(
@@ -63,7 +63,16 @@ function interestMapsEqual(
   const rightKeys = Object.keys(right);
   if (leftKeys.length !== rightKeys.length) return false;
   for (const key of leftKeys) {
-    if (left[key] !== right[key]) return false;
+    const a = left[key];
+    const b = right[key];
+    if (!a || !b) return false;
+    if (
+      a.saved !== b.saved ||
+      a.hidden !== b.hidden ||
+      a.finderClosed !== b.finderClosed
+    ) {
+      return false;
+    }
   }
   return true;
 }

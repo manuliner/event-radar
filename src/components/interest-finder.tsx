@@ -33,6 +33,7 @@ import { cn } from "@/lib/utils";
 type InterestFinderProps = {
   candidates: Event[];
   savedCount: number;
+  rejectedCount?: number;
   saveCounts?: SaveCountMap;
   onDecide: (eventId: string, decision: InterestDecision) => void;
   onReset: () => void;
@@ -218,7 +219,7 @@ function FinderDeck({
         </p>
       </div>
       <p className="mt-2 max-w-md text-sm leading-relaxed text-[var(--ink-muted)]">
-        Tippen zeigt mehr Infos. Rechts merken · Links ausblenden.
+        Tippen zeigt mehr Infos. Rechts merken · Links ablehnen. Beides bleibt in Alle.
       </p>
 
       <div
@@ -414,6 +415,7 @@ function FinderDeck({
 export function InterestFinder({
   candidates,
   savedCount,
+  rejectedCount = 0,
   saveCounts,
   onDecide,
   onReset,
@@ -445,14 +447,16 @@ export function InterestFinder({
               Zu Gemerkt
             </button>
           ) : null}
-          <button
-            type="button"
-            onClick={onReset}
-            className="inline-flex min-h-10 items-center gap-2 border border-[var(--ink-line)] px-4 text-sm text-[var(--ink)] transition-colors hover:border-[var(--ink)]/40"
-          >
-            <RotateCcw className="size-3.5" aria-hidden />
-            Entscheidungen zurücksetzen
-          </button>
+          {rejectedCount > 0 ? (
+            <button
+              type="button"
+              onClick={onReset}
+              className="inline-flex min-h-10 items-center gap-2 border border-[var(--ink-line)] px-4 text-sm text-[var(--ink)] transition-colors hover:border-[var(--ink)]/40"
+            >
+              <RotateCcw className="size-3.5" aria-hidden />
+              Finder erneut durchgehen
+            </button>
+          ) : null}
         </div>
       </div>
     );

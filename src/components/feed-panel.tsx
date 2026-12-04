@@ -44,9 +44,11 @@ import {
   filterOutDismissedEvents,
   filterSavedEvents,
   filterSwipeCandidates,
-  getInterestDecision,
+  getInterestEntry,
+  isEventSaved,
   savedFeedEmptyMessage,
   type InterestDecision,
+  type InterestEntry,
   type SaveCountMap,
 } from "@/packages/events/finder";
 import { findMatches } from "@/packages/events/matches";
@@ -115,10 +117,13 @@ function FeedPanelInner({
     clearRestoreNotice,
     switchPrompt,
     resolveSwitchPrompt,
-    decide,
-    undecide,
+    save,
+    hide,
+    reject,
+    restoreHidden,
+    replaceInterest,
     toggleSaved,
-    reset,
+    reopenFinder,
     ensureFeedBaseline,
     acknowledgeFeed,
     importCredentials,
@@ -161,7 +166,10 @@ function FeedPanelInner({
     null,
   );
   const [inviteAccepting, setInviteAccepting] = useState(false);
-  const [undoEventId, setUndoEventId] = useState<string | null>(null);
+  const [undoSnapshot, setUndoSnapshot] = useState<{
+    eventId: string;
+    entry: InterestEntry | null;
+  } | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [showDismissed, setShowDismissed] = useState(false);
 
@@ -180,7 +188,7 @@ function FeedPanelInner({
     interests,
     knownEventIds,
   );
-  const hasAnyDecisions = counts.saved + counts.dismissed > 0;
+  const hasAnyDecisions = counts.saved > 0;
   const dismissedEvents = filterDismissedEvents(upcoming, interests);
   const feedIds = events.map((event) => event.id);
   const filtersActive =
@@ -492,51 +500,56 @@ function FeedPanelInner({
   }
 
   function handleToggleSaved(eventId: string) {
-    const wasSaved = getInterestDecision(interests, eventId) === "saved";
+    const wasSaved = isEventSaved(interests, eventId);
     toggleSaved(eventId);
     setSaveCounts((current) =>
       adjustSaveCount(current, eventId, wasSaved ? -1 : 1),
     );
   }
 
-  function handleDecide(eventId: string, decision: InterestDecision) {
-    const wasSaved = getInterestDecision(interests, eventId) === "saved";
-    const event = events.find((entry) => entry.id === eventId);
-    decide(eventId, decision);
-    if (decision === "saved" && !wasSaved) {
+  function handleSave(eventId: string) {
+    const wasSaved = isEventSaved(interests, eventId);
+    save(eventId);
+    if (!wasSaved) {
       setSaveCounts((current) => adjustSaveCount(current, eventId, 1));
-    } else if (decision === "dismissed" && wasSaved) {
-      setSaveCounts((current) => adjustSaveCount(current, eventId, -1));
-    }
-    if (decision === "dismissed") {
-      setUndoEventId(eventId);
-      setToastMessage(
-        event
-          ? `„${displayEventTitle(event.title)}“ ausgeblendet`
-          : "Termin ausgeblendet",
-      );
     }
   }
 
+  function handleAlleDecide(eventId: string, decision: InterestDecision) {
+    if (decision === "saved") {
+      handleSave(eventId);
+      return;
+    }
+    const event = events.find((entry) => entry.id === eventId);
+    setUndoSnapshot({
+      eventId,
+      entry: getInterestEntry(interests, eventId),
+    });
+    hide(eventId);
+    setToastMessage(
+      event
+        ? `„${displayEventTitle(event.title)}“ ausgeblendet`
+        : "Termin ausgeblendet",
+    );
+  }
+
+  function handleFinderDecide(eventId: string, decision: InterestDecision) {
+    if (decision === "saved") {
+      handleSave(eventId);
+      return;
+    }
+    reject(eventId);
+  }
+
   function handleUndoDismiss() {
-    if (!undoEventId) return;
-    undecide(undoEventId);
-    setUndoEventId(null);
+    if (!undoSnapshot) return;
+    replaceInterest(undoSnapshot.eventId, undoSnapshot.entry);
+    setUndoSnapshot(null);
     setToastMessage("Wieder sichtbar.");
   }
 
   function handleReset() {
-    const savedIds = Object.entries(interests)
-      .filter(([, decision]) => decision === "saved")
-      .map(([id]) => id);
-    reset();
-    setSaveCounts((current) => {
-      let next = current;
-      for (const id of savedIds) {
-        next = adjustSaveCount(next, id, -1);
-      }
-      return next;
-    });
+    reopenFinder();
   }
 
   return (
@@ -578,11 +591,11 @@ function FeedPanelInner({
 
       <StatusToast
         message={toastMessage}
-        actionLabel={undoEventId ? "Rückgängig" : undefined}
-        onAction={undoEventId ? handleUndoDismiss : undefined}
+        actionLabel={undoSnapshot ? "Rückgängig" : undefined}
+        onAction={undoSnapshot ? handleUndoDismiss : undefined}
         onDismiss={() => {
           setToastMessage(null);
-          setUndoEventId(null);
+          setUndoSnapshot(null);
         }}
       />
 
@@ -648,8 +661,9 @@ function FeedPanelInner({
             <InterestFinder
               candidates={swipeCandidates}
               savedCount={counts.saved}
+              rejectedCount={counts.rejected}
               saveCounts={saveCounts}
-              onDecide={handleDecide}
+              onDecide={handleFinderDecide}
               onReset={handleReset}
               onOpenSaved={() => setMode("saved")}
             />
@@ -679,7 +693,7 @@ function FeedPanelInner({
                 )}
                 interests={interests}
                 onToggleSaved={handleToggleSaved}
-                onDecide={handleDecide}
+                onDecide={handleAlleDecide}
                 saveCounts={saveCounts}
               />
               {canLoadLater ? (
@@ -692,7 +706,7 @@ function FeedPanelInner({
                   }
                 />
               ) : null}
-              {counts.dismissed > 0 ? (
+              {counts.hidden > 0 ? (
                 <div className="mt-8 border-t border-[var(--ink-line)] pt-6">
                   <button
                     type="button"
@@ -701,13 +715,13 @@ function FeedPanelInner({
                   >
                     {showDismissed ? "Ausgeblendete ausblenden" : "Ausgeblendete anzeigen"}
                     {" · "}
-                    {counts.dismissed}
+                    {counts.hidden}
                   </button>
                   {showDismissed ? (
                     <div className="mt-4 space-y-3">
                       <p className="text-sm text-[var(--ink-muted)]">
                         Tippe „Wiederherstellen“, um einen Termin wieder in Alle
-                        und den Finder zu bringen.
+                        zu bringen. Im Finder bleibt er zu.
                       </p>
                       <ul className="space-y-2">
                         {dismissedEvents.map((event) => (
@@ -721,8 +735,8 @@ function FeedPanelInner({
                             <button
                               type="button"
                               onClick={() => {
-                                undecide(event.id);
-                                setToastMessage("Wieder sichtbar.");
+                                restoreHidden(event.id);
+                                setToastMessage("Wieder in Alle.");
                               }}
                               className="inline-flex min-h-11 shrink-0 items-center border border-[var(--ink-line)] px-3 text-sm hover:border-[var(--ink)]/40"
                             >

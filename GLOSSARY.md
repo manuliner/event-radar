@@ -25,7 +25,7 @@ Die stabile Identität eines **Events**, abgeleitet aus **Venue**, Kalendertag u
 _Avoid_: Hash, Id allein
 
 **Feed**:
-Die chronologische, nach Kalendertag gruppierbare Liste kommender **Events** (heute und Zukunft; bereits begonnene Termine mit bekannter Uhrzeit entfallen), filterbar nach **Venue**(s), **Tag**(s) (Art) und Datum (Presets / Von–Bis). Zeigt pro Event mindestens Zeitpunkt, Titel, Venue und Link zur **Source page**.
+Die chronologische, nach Kalendertag gruppierbare Liste kommender **Events** (heute und Zukunft; bereits begonnene Termine mit bekannter Uhrzeit entfallen), filterbar nach **Venue**(s), **Tag**(s) (Art) und Datum (Presets / Von–Bis). Zeigt pro Event mindestens Zeitpunkt, Titel, Venue und Link zur **Source page**. Die Ansicht **Alle** lässt ausgeblendete Events weg; Wiederherstellen holt sie nur nach Alle, nicht in den **Finder**.
 _Avoid_: Timeline, Dashboard, Kalender (kein Monats-Kalender in v1)
 
 **Tag**:
@@ -49,7 +49,7 @@ Zwei **Listings** derselben **Venue** am selben Tag mit sehr ähnlichem Titel, d
 _Avoid_: Collision, Clash
 
 **Merkliste**:
-Die persönliche, sharebare Sammlung gemerkter **Events** eines Besuchers (**Finder**: rechts swipen). Intern eine unguessbare 32-hex-Id plus **Write token**; für **Friends** ein kurzer **Share code** und ein **Handle**. Deep link `?liste=` akzeptiert Hex-Id, Share code oder Handle (`Name%231234`). Lokal und serverseitig gespeichert — kein Login (ADR-0010 / 0012 / 0013).
+Die persönliche, sharebare Sammlung gemerkter **Events** eines Besuchers (rechts swipen in **Finder** oder **Alle**, oder Herz in **Alle**). Intern eine unguessbare 32-hex-Id plus **Write token**; für **Friends** ein kurzer **Share code** und ein **Handle**. Deep link `?liste=` akzeptiert Hex-Id, Share code oder Handle (`Name%231234`). Lokal und serverseitig gespeichert — kein Login (ADR-0010 / 0012 / 0013).
 _Avoid_: Wishlist, Favorites-Account, Bookmark-Sync; Interest list
 
 **Merk-Zähler**:
@@ -69,7 +69,7 @@ Einmaliger, unguessbarer Share-Link (`?zusammen=`), der Absender-**Handle** und 
 _Avoid_: Invite code, Friend request (kein Account-Graph), Deep link `?liste=`
 
 **Finder**:
-Der Swipe-Deck-Modus zum Entscheiden über noch offene **Events** (merken / ausblenden). Neue, noch nicht anerkannte Events lösen einen Hinweis aus.
+Der Swipe-Deck-Modus zum Entscheiden über noch offene **Events** (merken / ablehnen). Ablehnen nimmt das Event nur aus dem Deck, nicht aus **Alle**. Merken schreibt in die **Merkliste**. Wer merkt oder in **Alle** ausblendet, sieht das Event im Finder nicht wieder. Bloßes Anzeigen ohne Swipe/Button zählt nicht als Entscheidung. Neue, noch nicht anerkannte Events lösen einen Hinweis aus.
 _Avoid_: Onboarding, Tinder-feed
 
 **Write token**:

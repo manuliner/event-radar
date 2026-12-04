@@ -2,27 +2,32 @@ import { describe, expect, it } from "vitest";
 import type { Event } from "@/packages/events";
 import {
   adjustSaveCount,
-  clearInterestDecision,
-  clearInterestDecisions,
-  filterDismissedEvents,
   countInterestDecisions,
-  decideInterest,
+  filterDismissedEvents,
   filterNewSwipeCandidates,
   filterOutDismissedEvents,
   filterSavedEvents,
   filterSwipeCandidates,
+  hideInterest,
+  isEventSaved,
   mergeKnownEventIds,
   newSwipeHintMessage,
   normalizeInterestMap,
   normalizeKnownEventIds,
+  rejectFinderInterest,
+  reopenFinderRejects,
+  restoreHiddenInterest,
   saveCountLabel,
   saveCountMark,
+  saveInterest,
   savedFeedEmptyMessage,
+  setInterestEntry,
   swipeDeckEmptyMessage,
   tallySavedCounts,
   toggleSavedInterest,
   type InterestMap,
 } from "@/packages/events/finder";
+
 function event(partial: Pick<Event, "id" | "venueId" | "title">): Event {
   return {
     fingerprint: partial.id,
@@ -40,78 +45,158 @@ const feed: Event[] = [
   event({ id: "c", venueId: "zkm", title: "Gamma" }),
 ];
 
-describe("interest decisions", () => {
-  it("filters the gemerkte Feed to saved Events only", () => {
-    const interests: InterestMap = {
-      a: "saved",
-      b: "dismissed",
-    };
-    expect(filterSavedEvents(feed, interests).map((e) => e.id)).toEqual(["a"]);
-  });
+function ids(events: readonly Event[]): string[] {
+  return events.map((entry) => entry.id);
+}
 
-  it("keeps undecided Events in the swipe deck", () => {
-    const interests: InterestMap = {
-      a: "saved",
-      b: "dismissed",
-    };
-    expect(filterSwipeCandidates(feed, interests).map((e) => e.id)).toEqual([
-      "c",
-    ]);
-  });
-
-  it("hides dismissed Events from Alle while keeping saved and open ones", () => {
-    const interests: InterestMap = {
-      a: "saved",
-      b: "dismissed",
-    };
-    expect(filterOutDismissedEvents(feed, interests).map((e) => e.id)).toEqual([
+describe("interest membership", () => {
+  it("keeps a Finder-rejected Event in Alle and Gemerkt-off, out of Finder", () => {
+    const interests = rejectFinderInterest({}, "b");
+    expect(ids(filterOutDismissedEvents(feed, interests))).toEqual([
       "a",
+      "b",
       "c",
     ]);
-    expect(filterDismissedEvents(feed, interests).map((e) => e.id)).toEqual([
+    expect(ids(filterSwipeCandidates(feed, interests))).toEqual(["a", "c"]);
+    expect(ids(filterSavedEvents(feed, interests))).toEqual([]);
+    expect(ids(filterDismissedEvents(feed, interests))).toEqual([]);
+  });
+
+  it("hides Alle-hidden Events from Alle and Finder, including gemerkte", () => {
+    let interests = saveInterest({}, "a");
+    interests = hideInterest(interests, "a");
+    interests = hideInterest(interests, "b");
+    expect(ids(filterOutDismissedEvents(feed, interests))).toEqual(["c"]);
+    expect(ids(filterSwipeCandidates(feed, interests))).toEqual(["c"]);
+    expect(ids(filterSavedEvents(feed, interests))).toEqual(["a"]);
+    expect(ids(filterDismissedEvents(feed, interests))).toEqual(["a", "b"]);
+    expect(isEventSaved(interests, "a")).toBe(true);
+  });
+
+  it("keeps gemerkte Events in Alle until they are hidden", () => {
+    const interests = saveInterest({}, "a");
+    expect(ids(filterOutDismissedEvents(feed, interests))).toEqual([
+      "a",
       "b",
+      "c",
     ]);
+    expect(ids(filterSwipeCandidates(feed, interests))).toEqual(["b", "c"]);
+    expect(ids(filterSavedEvents(feed, interests))).toEqual(["a"]);
+  });
+});
+
+describe("interest mutations", () => {
+  it("does not reopen Finder after unsave", () => {
+    const saved = saveInterest({}, "a");
+    const unsaved = toggleSavedInterest(saved, "a");
+    expect(isEventSaved(unsaved, "a")).toBe(false);
+    expect(ids(filterSwipeCandidates(feed, unsaved))).toEqual(["b", "c"]);
   });
 
-  it("records a decision immutably", () => {
-    const before: InterestMap = { a: "saved" };
-    const after = decideInterest(before, "c", "dismissed");
-    expect(after).toEqual({ a: "saved", c: "dismissed" });
-    expect(before).toEqual({ a: "saved" });
+  it("does not reopen Finder after restoring an Alle-hidden Event", () => {
+    const hidden = hideInterest({}, "b");
+    const restored = restoreHiddenInterest(hidden, "b");
+    expect(ids(filterOutDismissedEvents(feed, restored))).toEqual([
+      "a",
+      "b",
+      "c",
+    ]);
+    expect(ids(filterSwipeCandidates(feed, restored))).toEqual(["a", "c"]);
+    expect(ids(filterDismissedEvents(feed, restored))).toEqual([]);
   });
 
-  it("clears a single decision without touching others", () => {
-    const before: InterestMap = { a: "saved", b: "dismissed" };
-    expect(clearInterestDecision(before, "a")).toEqual({ b: "dismissed" });
-    expect(clearInterestDecision(before, "missing")).toBe(before);
-    expect(before).toEqual({ a: "saved", b: "dismissed" });
+  it("lets merken overwrite a Finder reject, and unsave still keeps Finder closed", () => {
+    const rejected = rejectFinderInterest({}, "c");
+    const saved = saveInterest(rejected, "c");
+    expect(isEventSaved(saved, "c")).toBe(true);
+    const unsaved = toggleSavedInterest(saved, "c");
+    expect(ids(filterSwipeCandidates(feed, unsaved))).toEqual(["a", "b"]);
   });
 
-  it("toggles Herz save from Alle: save, then clear (not dismiss)", () => {
-    const empty: InterestMap = {};
-    const saved = toggleSavedInterest(empty, "a");
-    expect(saved).toEqual({ a: "saved" });
-    expect(toggleSavedInterest(saved, "a")).toEqual({});
-    expect(toggleSavedInterest({ a: "dismissed" }, "a")).toEqual({
-      a: "saved",
+  it("reopens only Finder rejects, not merken or Alle-hide", () => {
+    let interests: InterestMap = saveInterest({}, "a");
+    interests = hideInterest(interests, "b");
+    interests = rejectFinderInterest(interests, "c");
+    const reopened = reopenFinderRejects(interests);
+    expect(ids(filterSwipeCandidates(feed, reopened))).toEqual(["c"]);
+    expect(ids(filterSavedEvents(feed, reopened))).toEqual(["a"]);
+    expect(ids(filterDismissedEvents(feed, reopened))).toEqual(["b"]);
+  });
+
+  it("restores a hide undo snapshot including a previous Finder reject", () => {
+    const rejected = rejectFinderInterest({}, "a");
+    const hidden = hideInterest(rejected, "a");
+    const undone = setInterestEntry(hidden, "a", rejected.a ?? null);
+    expect(ids(filterOutDismissedEvents(feed, undone))).toEqual([
+      "a",
+      "b",
+      "c",
+    ]);
+    expect(ids(filterSwipeCandidates(feed, undone))).toEqual(["b", "c"]);
+  });
+
+  it("records merken immutably", () => {
+    const before: InterestMap = {};
+    const after = saveInterest(before, "c");
+    expect(isEventSaved(after, "c")).toBe(true);
+    expect(before).toEqual({});
+  });
+});
+
+describe("interest persistence", () => {
+  it("migrates legacy saved/dismissed strings", () => {
+    expect(
+      normalizeInterestMap({
+        a: "saved",
+        b: "dismissed",
+        c: "maybe",
+        d: 1,
+        ["x".repeat(201)]: "saved",
+      }),
+    ).toEqual({
+      a: { saved: true, finderClosed: "saved" },
+      b: { hidden: true, finderClosed: "hidden" },
     });
   });
 
-  it("counts saved and dismissed decisions", () => {
+  it("keeps the object shape and infers a close reason when missing", () => {
+    expect(
+      normalizeInterestMap({
+        a: { saved: true },
+        b: { hidden: true, finderClosed: "hidden" },
+        c: { finderClosed: "rejected" },
+        d: { saved: false },
+      }),
+    ).toEqual({
+      a: { saved: true, finderClosed: "saved" },
+      b: { hidden: true, finderClosed: "hidden" },
+      c: { finderClosed: "rejected" },
+    });
+  });
+
+  it("drops unknown persisted shapes", () => {
+    expect(normalizeInterestMap(null)).toEqual({});
+    expect(normalizeInterestMap([])).toEqual({});
+  });
+});
+
+describe("interest counts and copy", () => {
+  it("counts saved and hidden separately from Finder rejects", () => {
     expect(
       countInterestDecisions({
-        a: "saved",
-        b: "dismissed",
-        c: "saved",
+        a: { saved: true, finderClosed: "saved" },
+        b: { hidden: true, finderClosed: "hidden" },
+        c: { finderClosed: "rejected" },
+        d: {
+          saved: true,
+          hidden: true,
+          finderClosed: "hidden",
+        },
       }),
-    ).toEqual({ saved: 2, dismissed: 1 });
+    ).toEqual({ saved: 2, hidden: 2, rejected: 1 });
   });
 
-  it("clears all decisions", () => {
-    expect(clearInterestDecisions()).toEqual({});
-  });
-
-  it("explains empty gemerkte Feed before and after decisions", () => {
+  it("explains empty gemerkte Feed before and after merken", () => {
     expect(savedFeedEmptyMessage(false)).toMatch(/Alle/);
     expect(savedFeedEmptyMessage(true)).toMatch(/gemerkt/);
   });
@@ -122,25 +207,10 @@ describe("interest decisions", () => {
     expect(swipeDeckEmptyMessage(3)).toMatch(/3 Termine/);
   });
 
-  it("normalizes unknown persisted shapes to a safe InterestMap", () => {
-    expect(normalizeInterestMap(null)).toEqual({});
-    expect(normalizeInterestMap([])).toEqual({});
+  it("finds unacknowledged Events that are still open in Finder", () => {
+    const interests = saveInterest({}, "a");
     expect(
-      normalizeInterestMap({
-        a: "saved",
-        b: "dismissed",
-        c: "maybe",
-        d: 1,
-        ["x".repeat(201)]: "saved",
-      }),
-    ).toEqual({ a: "saved", b: "dismissed" });
-  });
-
-  it("finds undecided Events that are not yet acknowledged", () => {
-    const interests: InterestMap = { a: "saved" };
-    const known = ["b"];
-    expect(
-      filterNewSwipeCandidates(feed, interests, known).map((e) => e.id),
+      ids(filterNewSwipeCandidates(feed, interests, ["b"])),
     ).toEqual(["c"]);
   });
 
@@ -169,9 +239,18 @@ describe("interest decisions", () => {
   it("tallies how often each Event is gemerkt across Merklisten", () => {
     expect(
       tallySavedCounts([
-        { a: "saved", b: "dismissed" },
-        { a: "saved", c: "saved" },
-        { a: "dismissed", b: "saved" },
+        {
+          a: { saved: true, finderClosed: "saved" },
+          b: { hidden: true, finderClosed: "hidden" },
+        },
+        {
+          a: { saved: true, finderClosed: "saved" },
+          c: { saved: true, finderClosed: "saved" },
+        },
+        {
+          a: { finderClosed: "rejected" },
+          b: { saved: true, finderClosed: "saved" },
+        },
       ]),
     ).toEqual({ a: 2, b: 1, c: 1 });
   });

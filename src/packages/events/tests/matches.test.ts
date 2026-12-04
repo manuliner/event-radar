@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Event } from "@/packages/events";
+import { normalizeInterestMap } from "@/packages/events/finder";
 import {
   filterEventsBySavedIds,
   findMatches,
@@ -23,7 +24,11 @@ function event(id: string, title = id): Event {
 describe("Match helper", () => {
   it("returns only Events saved by me and at least one Friend", () => {
     const events = [event("a"), event("b"), event("c")];
-    const mine = { a: "saved" as const, b: "saved" as const, c: "dismissed" as const };
+    const mine = normalizeInterestMap({
+      a: "saved",
+      b: "saved",
+      c: "dismissed",
+    });
     const matches = findMatches(events, mine, [
       { name: "Ada", savedIds: new Set(["a", "c"]) },
       { name: "Bea", savedIds: new Set(["b"]) },
@@ -35,7 +40,7 @@ describe("Match helper", () => {
 
   it("ignores dismissed-only Fingerprints on my side", () => {
     const events = [event("x")];
-    const matches = findMatches(events, { x: "dismissed" }, [
+    const matches = findMatches(events, normalizeInterestMap({ x: "dismissed" }), [
       { name: "Ada", savedIds: new Set(["x"]) },
     ]);
     expect(matches).toEqual([]);
@@ -43,7 +48,11 @@ describe("Match helper", () => {
 
   it("builds a saved-only Fingerprint set", () => {
     expect(
-      [...savedFingerprintSet({ a: "saved", b: "dismissed", c: "saved" })].sort(),
+      [
+        ...savedFingerprintSet(
+          normalizeInterestMap({ a: "saved", b: "dismissed", c: "saved" }),
+        ),
+      ].sort(),
     ).toEqual(["a", "c"]);
   });
 

@@ -34,7 +34,7 @@ describe("merkliste id + document", () => {
     });
     expect(parsed).toEqual({
       id,
-      interests: { x: "saved" },
+      interests: { x: { saved: true, finderClosed: "saved" } },
       knownEventIds: ["x"],
       updatedAt: "2026-12-02T12:00:00.000Z",
     });
@@ -42,7 +42,10 @@ describe("merkliste id + document", () => {
 
   it("hides dismissed Finder decisions from the Friend-facing view", () => {
     const view = publicMerklisteView({
-      interests: { keep: "saved", skip: "dismissed" },
+      interests: {
+        keep: { saved: true, finderClosed: "saved" },
+        skip: { hidden: true, finderClosed: "hidden" },
+      },
       shareCode: "ABCD2345",
       handle: { displayName: "Lina", nameTag: "4821" },
     });
@@ -64,7 +67,7 @@ describe("merkliste id + document", () => {
     const id = "c".repeat(32);
     const remote = {
       id,
-      interests: { evt: "saved" as const },
+      interests: { evt: { saved: true, finderClosed: "saved" as const } },
       knownEventIds: ["a", "b"],
       updatedAt: "2026-01-01T00:00:00.000Z",
     };
@@ -89,7 +92,10 @@ describe("merkliste id + document", () => {
     };
     const liveAfterSwipe = {
       id,
-      interests: { a: "dismissed" as const, b: "saved" as const },
+      interests: {
+        a: { hidden: true, finderClosed: "hidden" as const },
+        b: { saved: true, finderClosed: "saved" as const },
+      },
       knownEventIds: ["a", "b"],
       updatedAt: "2026-12-03T15:00:01.000Z",
     };

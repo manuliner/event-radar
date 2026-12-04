@@ -22,7 +22,12 @@ import {
   isValidWriteToken,
 } from "./write-token";
 import { parseFriendBook, removeFriend, upsertFriend } from "./friend-book";
-import { MAX_INTEREST_KEY_LENGTH, type SaveCountMap } from "@/packages/events/finder";
+import {
+  MAX_INTEREST_KEY_LENGTH,
+  normalizeInterestMap,
+  normalizeKnownEventIds,
+  type SaveCountMap,
+} from "@/packages/events/finder";
 import type { FriendRef } from "@/packages/events/matches";
 
 export type MerklisteProfile = {
@@ -323,6 +328,8 @@ export async function writeMerklisteAuthorized(
 
   const next: MerklisteDocument = {
     ...document,
+    interests: normalizeInterestMap(document.interests),
+    knownEventIds: normalizeKnownEventIds(document.knownEventIds),
     updatedAt: new Date().toISOString(),
   };
 
@@ -674,8 +681,15 @@ export async function countSavedFingerprints(
   const rows = await sql<{ fingerprint: string; save_count: string | number }>(
     `select kv.key as fingerprint, count(*)::int as save_count
      from merklisten m
-     cross join lateral jsonb_each_text(m.interests) as kv
-     where kv.value = 'saved' and kv.key = any($1::text[])
+     cross join lateral jsonb_each(m.interests) as kv
+     where kv.key = any($1::text[])
+       and (
+         kv.value = '"saved"'::jsonb
+         or (
+           jsonb_typeof(kv.value) = 'object'
+           and coalesce(kv.value ->> 'saved', '') = 'true'
+         )
+       )
      group by kv.key`,
     [wanted],
   );
