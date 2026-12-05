@@ -52,6 +52,14 @@ _Avoid_: Crawl (impliziert offene Websuche), Sync, Import
 Die konkrete URL, die für eine **Venue** oder einen **Aggregator** gescannt wird (Home, `/program`, `/veranstaltungen`, JSON-API, …). Nicht die **Quelle** eines einzelnen Events.
 _Avoid_: Endpoint, Feed-URL, Quelle
 
+**Parser-Familie**:
+Gemeinsames Markup-Muster über mehrere **Source pages** (Gancio, Tribe, JSON-Liste, HTML-Karte, JSON-LD, ICS, Next-Data). Kleine Feldkarte statt Spezial-Adapter; neuer Code nur, wenn keine Familie greift (ADR-0018).
+_Avoid_: generic CSS engine, Autodetect-Parser
+
+**Venue-Probe**:
+Operator-Analyse einer **Source page**, die **Parser-Familien** an Beispiel-**Listings** rankt. Speichert kein Profil von allein; fremde Hosts werden nicht geholt.
+_Avoid_: Autodetect, scrape wizard, open crawl
+
 **Duplicate**:
 Zwei **Listings** derselben **Venue** am selben Tag mit sehr ähnlichem Titel, die zu einem **Event** zusammenfallen müssen. Dieselbe Show an zwei Venues ist **kein** Duplicate — das sind zwei Events.
 _Avoid_: Collision, Clash
