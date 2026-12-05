@@ -1,0 +1,39 @@
+{
+  "business_discovery": {
+    "id": "17841400000000000",
+    "media": {
+      "data": [
+        {
+          "id": "17858843269216389",
+          "caption": "ROTAG WINTERGARTEN\n\nSamstag, 5.12. 16–23 Uhr\nVorweihnachtlicher Markt mit Kunsthandwerk, Glühwein, Punsch, Lagerfeuer und Open Decks.\nEintritt frei",
+          "timestamp": "2026-11-28T18:12:00+0000",
+          "permalink": "https://www.instagram.com/p/CxyzWintergarten/",
+          "media_type": "IMAGE",
+          "media_url": "https://scontent.cdninstagram.com/wintergarten.jpg"
+        },
+        {
+          "id": "17894036119131554",
+          "caption": "Heute ab 18 Uhr wieder für euch da — krosse Fritten und kalte Drinks.",
+          "timestamp": "2026-12-05T10:00:00+0000",
+          "permalink": "https://www.instagram.com/p/CxyzHeuteAuf/",
+          "media_type": "IMAGE",
+          "media_url": "https://scontent.cdninstagram.com/heute.jpg"
+        },
+        {
+          "id": "17894449363137701",
+          "caption": "#rotag #sommer\nWir planen wieder für Sommer 27. Folgt uns für Updates.",
+          "timestamp": "2026-10-12T09:00:00+0000",
+          "permalink": "https://www.instagram.com/p/CxyzSommer/",
+          "media_type": "IMAGE"
+        },
+        {
+          "id": "17844278716241265",
+          "caption": "Open Decks\n5.12. und 12.12. ab 18 Uhr",
+          "timestamp": "2026-12-01T12:00:00+0000",
+          "permalink": "https://www.instagram.com/p/CxyzOpenDecks/",
+          "media_url": "https://scontent.cdninstagram.com/decks.jpg"
+        }
+      ]
+    }
+  }
+}

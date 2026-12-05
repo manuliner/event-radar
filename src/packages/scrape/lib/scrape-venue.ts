@@ -1,8 +1,9 @@
 import type { Listing } from "@/packages/events";
 import { FEED_WINDOW_DAYS, toBerlinWallClock } from "@/packages/events/dates";
-import type { Venue } from "@/packages/venues";
+import { venueScanVia, type Venue } from "@/packages/venues";
 import { fetchHtml } from "./fetch-html";
 import { fetchText } from "./fetch-text";
+import { scrapeInstagram } from "./instagram";
 import {
   parseKarlsruherKind,
   parseKeepBoring,
@@ -67,8 +68,11 @@ async function scrapeKarlsruherKind(baseUrl: string): Promise<Listing[]> {
   return out;
 }
 
-/** Fetch + parse one catalog Venue / Aggregator Source page. */
+/** Fetch + parse one catalog Venue / Aggregator programme source. */
 export async function scrapeVenue(venue: Venue): Promise<Listing[]> {
+  if (venueScanVia(venue) === "instagram") {
+    return scrapeInstagram(venue);
+  }
   switch (venue.id) {
     case "p8":
       // Homepage __NEXT_DATA__ omits flyer URLs; GraphQL includes image.url.

@@ -37,6 +37,30 @@ describe("eventQuelle", () => {
     });
   });
 
+  it("uses an Instagram permalink as Quelle for a Venue listing", () => {
+    const listed = event({
+      venueId: "rotag",
+      url: "https://www.instagram.com/p/CxyzWintergarten/",
+      sources: [
+        {
+          venueId: "rotag",
+          url: "https://www.instagram.com/p/CxyzWintergarten/",
+        },
+        {
+          venueId: "keepboring",
+          url: "https://keepkarlsruheboring.org/event/wintergarten",
+        },
+      ],
+    });
+    expect(eventQuelle(listed)).toEqual({
+      venueId: "rotag",
+      url: "https://www.instagram.com/p/CxyzWintergarten/",
+    });
+    expect(eventBewerbungen(listed).map((entry) => entry.venueId)).toEqual([
+      "keepboring",
+    ]);
+  });
+
   it("is null when only Aggregators listed the Event", () => {
     const listed = event({
       venueId: "keepboring",

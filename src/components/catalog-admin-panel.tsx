@@ -15,6 +15,8 @@ type CodeVenueRow = {
   shortName: string;
   role: "venue" | "aggregator";
   sourcePageUrl: string;
+  scanVia?: "website" | "instagram";
+  instagramUsername?: string | null;
 };
 
 type CatalogPayload = {
@@ -266,7 +268,9 @@ export function CatalogAdminPanel({ revision }: { revision: number }) {
                 <span className="text-[var(--ink-muted)]">
                   {" "}
                   · {venue.role === "aggregator" ? "Aggregator" : "Venue"} ·{" "}
-                  {venue.sourcePageUrl}
+                  {venue.scanVia === "instagram"
+                    ? `Instagram @${venue.instagramUsername ?? ""}`
+                    : venue.sourcePageUrl}
                 </span>
               </li>
             ))}

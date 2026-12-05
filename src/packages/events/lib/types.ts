@@ -10,7 +10,7 @@ export type Listing = {
   description?: string | null;
   category?: string | null;
   locationHint?: string | null;
-  /** Optional teaser image from the Venue Source page (https only). */
+  /** Optional teaser image from the Venue programme source (https only). */
   imageUrl?: string | null;
   /** Short price cue when the Source page states it cleanly (e.g. „Eintritt frei“, „VVK 18 €“). */
   priceHint?: string | null;
