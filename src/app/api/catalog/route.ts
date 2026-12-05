@@ -19,6 +19,8 @@ export async function GET(request: Request) {
       shortName: venue.shortName,
       role: venue.role,
       sourcePageUrl: venue.sourcePageUrl,
+      scanVia: venue.scanVia ?? "website",
+      instagramUsername: venue.instagramUsername ?? null,
     })),
     places,
     suggestions,

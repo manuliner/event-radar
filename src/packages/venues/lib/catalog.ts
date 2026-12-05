@@ -16,6 +16,9 @@ export type VenueId = CodeVenueId | `c:${string}`;
 
 export type VenueRole = "venue" | "aggregator";
 
+/** How the Scan fetches this Venue's programme. Default: website Source page. */
+export type VenueScanVia = "website" | "instagram";
+
 export type Venue = {
   id: CodeVenueId;
   name: string;
@@ -24,7 +27,14 @@ export type Venue = {
   sourcePageUrl: string;
   color: string;
   role: VenueRole;
+  scanVia?: VenueScanVia;
+  /** Instagram username without @; required when scanVia is instagram. */
+  instagramUsername?: string;
 };
+
+export function venueScanVia(venue: Pick<Venue, "scanVia">): VenueScanVia {
+  return venue.scanVia ?? "website";
+}
 
 export const VENUES: readonly Venue[] = [
   {
@@ -62,6 +72,8 @@ export const VENUES: readonly Venue[] = [
     sourcePageUrl: "https://rotag-garten.de/",
     color: "#2f6b4f",
     role: "venue",
+    scanVia: "instagram",
+    instagramUsername: "rotag_garten",
   },
   {
     id: "kohi",

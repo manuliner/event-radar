@@ -5,10 +5,12 @@ export {
   codeVenue,
   isAggregatorVenue,
   isCodeVenueId,
+  venueScanVia,
   type CodeVenueId,
   type Venue,
   type VenueId,
   type VenueRole,
+  type VenueScanVia,
 } from "./lib/catalog";
 export {
   catalogPlaceId,

@@ -9,6 +9,7 @@ export {
   parseP8Graphql,
   parseVenueHtml,
 } from "./lib/parsers";
+export { parseInstagramDiscovery, scrapeInstagram } from "./lib/instagram";
 export { scrapeKulturkueche } from "./lib/scrape-kulturkueche";
 export { scrapeP8 } from "./lib/scrape-p8";
 export { scrapeVenue } from "./lib/scrape-venue";

@@ -5,7 +5,7 @@
 
 ## 🎉 What's New
 
-<!-- Add new features here -->
+- ROTAG Garten kommt aus Instagram (Business Discovery), nicht mehr von der Website; der Post-Permalink ist die Quelle
 
 ## 🐛 Bug Fixes
 

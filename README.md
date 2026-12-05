@@ -17,6 +17,15 @@ Dev-Server: [http://127.0.0.1:3847](http://127.0.0.1:3847)
 
 Ohne `DATABASE_URL` laufen Merkliste und Feed-Snapshot auf **PGlite** unter `.data/pglite` (persistiert lokal). Mit `DATABASE_URL` (Postgres) gilt `scripts/migrate.mjs` beim Build. Der **Scan** läuft serverseitig (Boot + ca. alle 6h); Clients lesen nur `/api/events` bzw. die Startseite.
 
+Instagram-Venues (aktuell ROTAG) brauchen auf dem Server:
+
+```bash
+INSTAGRAM_ACCESS_TOKEN=...
+INSTAGRAM_BUSINESS_ACCOUNT_ID=...
+```
+
+Das Token kommt von einem Instagram-Geschäftskonto des Operators (Graph API, Business Discovery). Es liegt nur in der Umgebung, nicht in der App-UI.
+
 ## Docker
 
 Standalone-Image (`output: "standalone"`), Port **3000**, Daten unter `/data` (`EVENT_RADAR_DATA_DIR`):
@@ -66,4 +75,4 @@ Deep modules unter `src/packages/`:
 - **db** — SQL (Postgres oder PGlite)
 - **merkliste** — Merkliste, Write token, Friends, Einladungen, Venue-Inbox
 
-Instagram wird in v1 nicht gescannt. Spec und Tickets: `.scratch/event-radar/`.
+ROTAG Garten wird über Instagram (Business Discovery) gescannt, die übrigen Venues über ihre Website. Dafür `INSTAGRAM_ACCESS_TOKEN` und `INSTAGRAM_BUSINESS_ACCOUNT_ID` auf dem Scan-Server setzen; ohne Token ist der ROTAG-Scan fehlgeschlagen, der restliche Feed bleibt. Spec und Tickets: `.scratch/event-radar/`.

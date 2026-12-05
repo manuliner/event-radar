@@ -1,11 +1,11 @@
 # Event Radar (Karlsruhe)
 
-Persönliches Aggregator-Tool (**Event Radar**, UI auf Deutsch): liest die Programme fester Karlsruher **Venues** und zeigt einen deduplizierten **Feed** kommender **Events**. Die **Merkliste** ist sharebar; mit **Friends** entstehen **Matches**. Neue Orte landen in der **Katalogverwaltung**. Instagram ist **keine** Scan-Quelle.
+Persönliches Aggregator-Tool (**Event Radar**, UI auf Deutsch): liest die Programme fester Karlsruher **Venues** und zeigt einen deduplizierten **Feed** kommender **Events**. Die **Merkliste** ist sharebar; mit **Friends** entstehen **Matches**. Neue Orte landen in der **Katalogverwaltung**. Die Programmquelle einer Venue ist deren Website oder Instagram, nie beides.
 
 ## Language
 
 **Venue**:
-Ein fester Veranstaltungsort, dessen öffentliche Website die **Quelle** und das Scan-Ziel ist (z.B. KOHI, P8, ZKM, TOLLHAUS, SUBSTAGE). Die Menge der Venues ist fest, nicht vom Nutzer editierbar. Ein **Aggregator** ist keine Venue.
+Ein fester Veranstaltungsort mit genau einer Programmquelle: öffentliche Website-**Source page** oder Instagram-Handle (z.B. KOHI, P8, ZKM, TOLLHAUS, SUBSTAGE, ROTAG Garten). Die Menge der Venues ist fest, nicht vom Nutzer editierbar. Ein **Aggregator** ist keine Venue.
 _Avoid_: Location (mehrdeutig mit Raum-innerhalb-Venue), Club, Site
 
 **Aggregator**:
@@ -13,7 +13,7 @@ Eine Programm-Sammlung vieler Orte (Keep Karlsruhe Boring, Karlsruher Kind, Loka
 _Avoid_: Meta-source, Crawl-Index, Venue
 
 **Listing**:
-Ein einzelner Programmeintrag, extrahiert von einer **Venue**-**Source page** oder einem **Aggregator**, noch vor der Deduplizierung.
+Ein einzelner Programmeintrag, extrahiert von der Programmquelle einer **Venue** (Website-**Source page** oder Instagram-Caption) oder einem **Aggregator**, noch vor der Deduplizierung.
 _Avoid_: Raw event, scrape result, row
 
 **Event**:
@@ -21,8 +21,8 @@ Ein einzigartiger, **datierter** Termin im **Feed** (Konzert, Talk, Brunch, …)
 _Avoid_: Show, Gig (zu genrespezifisch), Item; Dauerausstellung (nur wenn die Quelle sie als datierten Termin führt)
 
 **Quelle**:
-Die ausgehende Seite des **Events** auf der Website seiner **Venue** (Detail, Ticket, Programmzeile). Fehlt ein Venue-**Listing**, gibt es keine Quelle — nur **Bewerbung**(en).
-_Avoid_: Source page (Scan-Ziel der ganzen Venue), Aggregator-URL
+Die ausgehende Originalseite des **Events** bei seiner **Venue**: Website (Detail, Ticket, Programmzeile) oder Instagram-Permalink, je nach Programmquelle. Fehlt ein Venue-**Listing**, gibt es keine Quelle — nur **Bewerbung**(en).
+_Avoid_: Source page (Scan-Ziel der ganzen Venue), Aggregator-URL, Bewerbung
 
 **Bewerbung**:
 Der Hinweis, dass ein **Aggregator** dasselbe **Event** listet. Am Event als „auch beworben bei“, nie als **Venue** und nie als **Quelle**.
@@ -45,7 +45,7 @@ Pro-**Venue**-Ergebnis eines **Scans** (ok / fehlgeschlagen, Anzahl Listings). F
 _Avoid_: Health check, monitor
 
 **Scan**:
-Ein periodischer serverseitiger Durchlauf (~6h), der die konfigurierten **Venue**- und **Aggregator**-**Source pages** holt, **Listings** extrahiert und den **Feed** neu aufbaut. Kann manuell erzwungen werden. Clients lesen nur den gespeicherten Feed — sie scrapen nicht.
+Ein periodischer serverseitiger Durchlauf (~6h), der die konfigurierten **Venue**-Programmquellen (Website-**Source page** oder Instagram via Business Discovery) und **Aggregator**-**Source pages** holt, **Listings** extrahiert und den **Feed** neu aufbaut. Kann manuell erzwungen werden. Clients lesen nur den gespeicherten Feed — sie scrapen nicht.
 _Avoid_: Crawl (impliziert offene Websuche), Sync, Import
 
 **Source page**:
