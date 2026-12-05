@@ -66,6 +66,23 @@ describe("Event link preview copy", () => {
     );
   });
 
+  it("names an Aggregator-only Event by its location hint, not the Aggregator", () => {
+    const listed = event({
+      venueId: "keepboring",
+      locationHint: "Rotes Haus Karlsruhe",
+      title: "SpürRaum",
+      sources: [
+        {
+          venueId: "keepboring",
+          url: "https://keepkarlsruheboring.org/event/spuer",
+        },
+      ],
+    });
+    expect(eventPreviewDescription(listed)).toBe(
+      "Rotes Haus Karlsruhe · Di 01.12.2026 · 20:00",
+    );
+  });
+
   it("keeps only https Veranstaltungsbilder", () => {
     expect(eventPreviewImageUrl(event())).toBe(
       "https://p-acht.org/img/jazz.jpg",

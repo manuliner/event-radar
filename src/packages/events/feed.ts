@@ -33,3 +33,11 @@ export {
   decodeHtmlEntities,
   displayEventTitle,
 } from "./lib/display-text";
+export {
+  aggregatorShortName,
+  eventBewerbungen,
+  eventPlace,
+  eventQuelle,
+  type EventPlace,
+  type EventSourceRef,
+} from "./lib/quelle";

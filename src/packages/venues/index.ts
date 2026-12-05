@@ -1,4 +1,5 @@
 export {
+  FEED_VENUES,
   VENUE_BY_ID,
   VENUES,
   isAggregatorVenue,

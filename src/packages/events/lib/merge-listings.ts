@@ -5,6 +5,7 @@ import {
   type VenueId,
 } from "@/packages/venues";
 import { dateKey } from "./dates";
+import { preferVenueQuelleUrl } from "./quelle";
 import { stampEventsTags } from "./tags";
 import type { Event, Listing } from "./types";
 
@@ -236,6 +237,10 @@ export function mergeListings(raw: Listing[]): Event[] {
 
     used.add(survivor.id);
     merged.push(survivor);
+  }
+
+  for (const event of merged) {
+    preferVenueQuelleUrl(event);
   }
 
   return stampEventsTags(
