@@ -27,4 +27,6 @@ export type ProbeCandidate = {
   samples: ProbeSample[];
   profile: ParserProfile;
   reason: string;
+  /** URL whose body produced this candidate (Source page or same-origin well-known). */
+  fetchedUrl?: string;
 };

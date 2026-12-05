@@ -32,6 +32,7 @@ import {
   type OnboardingEntry,
 } from "@/packages/merkliste/onboarding";
 import type { Event } from "@/packages/events";
+import type { CatalogChip } from "@/packages/venues";
 import {
   FEED_HORIZON_MAX_DAYS,
   FEED_WINDOW_DAYS,
@@ -116,6 +117,7 @@ type FeedPanelProps = {
   saveCounts?: SaveCountMap;
   beyondWindowCount?: number;
   scannedAt?: string | null;
+  places?: CatalogChip[];
 };
 
 function FeedPanelInner({
@@ -123,6 +125,7 @@ function FeedPanelInner({
   saveCounts: initialSaveCounts = EMPTY_SAVE_COUNTS,
   beyondWindowCount = 0,
   scannedAt = null,
+  places: initialPlaces = [],
 }: FeedPanelProps) {
   const [mode, setMode] = useState<FeedMode>("raw");
   const [venueFilter, setVenueFilter] = useState<VenueFilter>("alle");
@@ -182,6 +185,7 @@ function FeedPanelInner({
   );
   const [onboardingDisplayName, setOnboardingDisplayName] = useState("du");
   const [loadedEvents, setLoadedEvents] = useState<Event[] | null>(null);
+  const [places, setPlaces] = useState<CatalogChip[]>(initialPlaces);
   const [throughDays, setThroughDays] = useState(FEED_WINDOW_DAYS);
   const [remainingBeyond, setRemainingBeyond] = useState(beyondWindowCount);
   const [horizonStatus, setHorizonStatus] = useState<
@@ -597,8 +601,10 @@ function FeedPanelInner({
       const body = (await response.json()) as {
         events?: Event[];
         beyondWindowCount?: number;
+        places?: CatalogChip[];
       };
       if (!Array.isArray(body.events)) throw new Error("horizon fetch failed");
+      if (Array.isArray(body.places)) setPlaces(body.places);
       const found = body.events.some((entry) => entry.id === eventId);
       if (found) {
         setLoadedEvents(body.events);
@@ -635,8 +641,10 @@ function FeedPanelInner({
       const body = (await response.json()) as {
         events?: Event[];
         beyondWindowCount?: number;
+        places?: CatalogChip[];
       };
       if (!Array.isArray(body.events)) throw new Error("horizon fetch failed");
+      if (Array.isArray(body.places)) setPlaces(body.places);
       setLoadedEvents(body.events);
       setThroughDays(nextThroughDays);
       setRemainingBeyond(
@@ -924,6 +932,7 @@ function FeedPanelInner({
               venueFilter={venueFilter}
               tagFilter={tagFilter}
               dateFilter={dateFilter}
+              places={places}
               resultCount={
                 mode === "saved" ? savedEvents.length : alleEvents.length
               }
@@ -1067,6 +1076,7 @@ export function FeedPanel({
   saveCounts,
   beyondWindowCount,
   scannedAt,
+  places,
 }: FeedPanelProps) {
   return (
     <Suspense fallback={null}>
@@ -1075,6 +1085,7 @@ export function FeedPanel({
         saveCounts={saveCounts}
         beyondWindowCount={beyondWindowCount}
         scannedAt={scannedAt}
+        places={places}
       />
     </Suspense>
   );

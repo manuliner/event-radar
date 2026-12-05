@@ -1,37 +1,46 @@
 "use client";
 
 import { toggleVenueFilter, type VenueFilter } from "@/packages/events/feed";
-import { FEED_VENUES, type VenueId } from "@/packages/venues";
+import { FEED_VENUES } from "@/packages/venues";
+import type { CatalogChip } from "@/packages/venues";
 import { cn } from "@/lib/utils";
 
 type VenueFilterProps = {
   value: VenueFilter;
   onChange: (next: VenueFilter) => void;
+  extraVenues?: readonly CatalogChip[];
 };
 
-const OPTIONS: Array<{ id: VenueId | "alle"; label: string; color?: string }> =
-  [
+function isSelected(value: VenueFilter, id: string): boolean {
+  if (id === "alle") return value === "alle";
+  return value !== "alle" && value.includes(id);
+}
+
+export function VenueFilterControl({
+  value,
+  onChange,
+  extraVenues = [],
+}: VenueFilterProps) {
+  const options: Array<{ id: string; label: string; color?: string }> = [
     { id: "alle", label: "Alle" },
     ...FEED_VENUES.map((venue) => ({
       id: venue.id,
       label: venue.shortName,
       color: venue.color,
     })),
+    ...extraVenues.map((place) => ({
+      id: place.id,
+      label: place.shortName,
+      color: place.color,
+    })),
   ];
-
-function isSelected(value: VenueFilter, id: VenueId | "alle"): boolean {
-  if (id === "alle") return value === "alle";
-  return value !== "alle" && value.includes(id);
-}
-
-export function VenueFilterControl({ value, onChange }: VenueFilterProps) {
   return (
     <div className="mt-0" role="group" aria-label="Venue-Filter">
       <p className="mb-2 text-xs tracking-[0.14em] text-[var(--ink-muted)] uppercase">
         Venue
       </p>
       <div className="flex flex-wrap gap-2">
-        {OPTIONS.map((option) => {
+        {options.map((option) => {
           const selected = isSelected(value, option.id);
           return (
             <button

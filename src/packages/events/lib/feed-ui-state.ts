@@ -1,4 +1,4 @@
-import { VENUE_BY_ID, type VenueId } from "@/packages/venues";
+import { codeVenue } from "@/packages/venues";
 import type { DateFilter } from "./filter-by-date";
 import { resolveDateFilterRange } from "./filter-by-date";
 import type { VenueFilter } from "./filter-by-venue";
@@ -34,7 +34,7 @@ function venueFilterLabel(venueFilter: VenueFilter): string | null {
   if (venueFilter === "alle" || venueFilter.length === 0) return null;
   if (venueFilter.length === 1) {
     const id = venueFilter[0]!;
-    return VENUE_BY_ID[id as VenueId]?.shortName ?? id;
+    return codeVenue(id)?.shortName ?? id;
   }
   return "ausgewählten Venues";
 }

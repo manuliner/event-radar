@@ -1,4 +1,4 @@
-import { isAggregatorVenue, VENUE_BY_ID } from "@/packages/venues";
+import { codeVenue, isAggregatorVenue } from "@/packages/venues";
 import type { Event } from "./types";
 
 export type EventSourceRef = Event["sources"][number];
@@ -14,8 +14,20 @@ const OTHER_PLACE_COLOR = "#5c5c5c";
 
 /** Venue listing URL for the outbound Quelle, if we scanned one. */
 export function eventQuelle(
-  event: Pick<Event, "sources">,
+  event: Pick<Event, "sources" | "url" | "catalogPlace" | "venueId">,
 ): EventSourceRef | null {
+  if (event.catalogPlace) {
+    const aggregatorUrls = new Set(
+      event.sources
+        .filter((source) => isAggregatorVenue(source.venueId))
+        .map((source) => source.url),
+    );
+    const url =
+      event.url && !aggregatorUrls.has(event.url)
+        ? event.url
+        : event.catalogPlace.sourcePageUrl;
+    return { venueId: event.venueId, url };
+  }
   return (
     event.sources.find((source) => !isAggregatorVenue(source.venueId)) ?? null
   );
@@ -39,7 +51,7 @@ export function eventBewerbungen(
 export function aggregatorShortName(
   venueId: EventSourceRef["venueId"],
 ): string {
-  return VENUE_BY_ID[venueId]?.shortName ?? venueId;
+  return codeVenue(venueId)?.shortName ?? venueId;
 }
 
 /**
@@ -47,8 +59,16 @@ export function aggregatorShortName(
  * when the Event has no Venue listing.
  */
 export function eventPlace(
-  event: Pick<Event, "venueId" | "locationHint">,
+  event: Pick<Event, "venueId" | "locationHint" | "catalogPlace">,
 ): EventPlace {
+  if (event.catalogPlace) {
+    return {
+      name: event.catalogPlace.name,
+      shortName: event.catalogPlace.shortName,
+      color: event.catalogPlace.color,
+      locationHint: null,
+    };
+  }
   const hint = event.locationHint?.trim() || null;
   if (isAggregatorVenue(event.venueId)) {
     const name = hint ?? "Anderer Ort";
@@ -59,7 +79,7 @@ export function eventPlace(
       locationHint: null,
     };
   }
-  const venue = VENUE_BY_ID[event.venueId];
+  const venue = codeVenue(event.venueId);
   return {
     name: venue?.name ?? event.venueId,
     shortName: venue?.shortName ?? event.venueId,
