@@ -2,7 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Trash2 } from "lucide-react";
-import { OPERATOR_SECRET_HEADER } from "@/packages/merkliste/operator-auth";
+import {
+  DEFAULT_OPERATOR_SECRET,
+  OPERATOR_SECRET_HEADER,
+} from "@/packages/merkliste/operator-auth";
 import type { VenueSuggestion } from "@/packages/merkliste/suggestions";
 import type { ProbeCandidate } from "@/packages/scrape/probe";
 import type { CatalogPlace } from "@/packages/venues/place-store";
@@ -26,11 +29,13 @@ type CatalogPayload = {
 };
 
 function readOperatorSecret(): string {
-  if (typeof window === "undefined") return "";
+  if (typeof window === "undefined") return DEFAULT_OPERATOR_SECRET;
   try {
-    return window.localStorage.getItem(OPERATOR_SECRET_KEY) ?? "";
+    return (
+      window.localStorage.getItem(OPERATOR_SECRET_KEY) || DEFAULT_OPERATOR_SECRET
+    );
   } catch {
-    return "";
+    return DEFAULT_OPERATOR_SECRET;
   }
 }
 
@@ -54,7 +59,7 @@ function authHeaders(secret: string): Record<string, string> {
 }
 
 export function CatalogAdminPanel({ revision }: { revision: number }) {
-  const [secret, setSecret] = useState("");
+  const [secret, setSecret] = useState(DEFAULT_OPERATOR_SECRET);
   const [needsSecret, setNeedsSecret] = useState(false);
   const [payload, setPayload] = useState<CatalogPayload | null>(null);
   const [message, setMessage] = useState<string | null>(null);

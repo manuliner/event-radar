@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  DEFAULT_OPERATOR_SECRET,
   OPERATOR_SECRET_HEADER,
   authorizeOperator,
-  operatorBypassAllowed,
 } from "@/packages/merkliste/operator-auth";
 
 const ORIGINAL_SECRET = process.env.EVENT_RADAR_OPERATOR_SECRET;
@@ -22,21 +22,22 @@ function request(secret?: string): Request {
 }
 
 describe("operator auth", () => {
-  it("fails closed in production when no operator secret is configured", () => {
-    expect(operatorBypassAllowed("production")).toBe(false);
+  it("accepts the interim default password when no env secret is set", () => {
     delete process.env.EVENT_RADAR_OPERATOR_SECRET;
-    process.env.EVENT_RADAR_OPERATOR_SECRET = "";
-    expect(operatorBypassAllowed("production")).toBe(false);
+    expect(authorizeOperator(request())).toBe(false);
+    expect(authorizeOperator(request("wrong"))).toBe(false);
+    expect(authorizeOperator(request(DEFAULT_OPERATOR_SECRET))).toBe(true);
   });
 
-  it("stays open outside production when no operator secret is configured", () => {
-    expect(operatorBypassAllowed("development")).toBe(true);
-    expect(operatorBypassAllowed("test")).toBe(true);
+  it("treats a blank env secret as the interim default", () => {
+    process.env.EVENT_RADAR_OPERATOR_SECRET = "   ";
+    expect(authorizeOperator(request(DEFAULT_OPERATOR_SECRET))).toBe(true);
   });
 
-  it("requires the configured operator secret", () => {
+  it("requires the configured operator secret instead of the default", () => {
     process.env.EVENT_RADAR_OPERATOR_SECRET = "inbox-secret";
     expect(authorizeOperator(request())).toBe(false);
+    expect(authorizeOperator(request(DEFAULT_OPERATOR_SECRET))).toBe(false);
     expect(authorizeOperator(request("inbox-secret"))).toBe(true);
   });
 });

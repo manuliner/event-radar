@@ -13,7 +13,8 @@
 
 ## 🔧 Improvements
 
-<!-- Add improvements here -->
+- Katalogverwaltung öffnet ohne Env-Secret: festes Passwort `hadwald12`, die UI sendet es selbst
+- Vitest-Timeout 15s, damit PGlite-Cold-Start in CI nicht flake't
 
 ## 📚 Documentation
 

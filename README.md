@@ -26,6 +26,8 @@ INSTAGRAM_BUSINESS_ACCOUNT_ID=...
 
 Das Token kommt von einem Instagram-Geschäftskonto des Operators (Graph API, Business Discovery). Es liegt nur in der Umgebung, nicht in der App-UI.
 
+Katalogverwaltung (unten auf der Startseite, „Katalog (Operator)“) sendet vorerst das feste Passwort `hadwald12` (`X-Operator-Secret`). Ohne `EVENT_RADAR_OPERATOR_SECRET` gilt dieses Default auch in Produktion; ein gesetztes Env überschreibt es. Die Venue-Probe bleibt hinter dem Header.
+
 ## Docker
 
 Standalone-Image (`output: "standalone"`), Port **3000**, Daten unter `/data` (`EVENT_RADAR_DATA_DIR`):
