@@ -5,7 +5,8 @@
 
 ## 🎉 What's New
 
-<!-- Add new features here -->
+- Bestätigte Katalog-Orte lassen sich in derselben Zeile weiter pflegen: Source page, Probe, Familie übernehmen oder nur Quelle
+- Die Zeile nennt die Parser-Familie und das letzte Scan-Ergebnis (Anzahl Listings, noch kein Scan, oder den Fehler)
 
 ## 🐛 Bug Fixes
 
