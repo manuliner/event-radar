@@ -10,6 +10,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { createEventMetadata } from "@/lib/site-metadata";
 import { getFeed, getFeedEvent } from "@/lib/store";
 import type { Event, VenueScanStatus } from "@/packages/events";
+import type { CatalogChip } from "@/packages/venues";
 import { parseEventShareParams } from "@/packages/merkliste/event-share";
 
 type HomeProps = {
@@ -80,6 +81,7 @@ async function FeedSection() {
   let beyondWindowCount = 0;
   let scannedAt: string | null = null;
   let statuses: VenueScanStatus[] = [];
+  let feedPlaces: CatalogChip[] = [];
   let error: string | null = null;
 
   try {
@@ -88,6 +90,7 @@ async function FeedSection() {
     beyondWindowCount = feed.beyondWindowCount;
     scannedAt = feed.scannedAt || null;
     statuses = feed.statuses;
+    feedPlaces = feed.places ?? [];
   } catch (err) {
     unstable_rethrow(err);
     error = err instanceof Error ? err.message : "Feed konnte nicht geladen werden";
@@ -116,6 +119,7 @@ async function FeedSection() {
             events={events}
             beyondWindowCount={beyondWindowCount}
             scannedAt={scannedAt}
+            places={feedPlaces}
           />
         )}
       </section>

@@ -8,7 +8,7 @@ import { VenueFilterControl } from "@/components/venue-filter";
 import type { DateFilter, VenueFilter } from "@/packages/events/feed";
 import type { TagFilter } from "@/packages/events/tags";
 import { TAG_BY_ID } from "@/packages/events/tags";
-import { VENUE_BY_ID, type VenueId } from "@/packages/venues";
+import { codeVenue, type CatalogChip } from "@/packages/venues";
 import { cn } from "@/lib/utils";
 
 type FeedFilterBarProps = {
@@ -16,17 +16,25 @@ type FeedFilterBarProps = {
   tagFilter: TagFilter;
   dateFilter: DateFilter;
   resultCount: number;
+  places?: readonly CatalogChip[];
   onVenueChange: (next: VenueFilter) => void;
   onTagChange: (next: TagFilter) => void;
   onDateChange: (next: DateFilter) => void;
   onClear: () => void;
 };
 
-function venueSummary(filter: VenueFilter): string | null {
+function venueSummary(
+  filter: VenueFilter,
+  places: readonly CatalogChip[] = [],
+): string | null {
   if (filter === "alle" || filter.length === 0) return null;
   if (filter.length === 1) {
-    const id = filter[0] as VenueId;
-    return VENUE_BY_ID[id]?.shortName ?? id;
+    const id = filter[0]!;
+    return (
+      places.find((place) => place.id === id)?.shortName ??
+      codeVenue(id)?.shortName ??
+      id
+    );
   }
   return `${filter.length} Venues`;
 }
@@ -53,6 +61,7 @@ export function FeedFilterBar({
   tagFilter,
   dateFilter,
   resultCount,
+  places = [],
   onVenueChange,
   onTagChange,
   onDateChange,
@@ -60,7 +69,7 @@ export function FeedFilterBar({
 }: FeedFilterBarProps) {
   const [open, setOpen] = useState(false);
   const chips = [
-    venueSummary(venueFilter),
+    venueSummary(venueFilter, places),
     tagSummary(tagFilter),
     dateSummary(dateFilter),
   ].filter((value): value is string => Boolean(value));
@@ -111,7 +120,11 @@ export function FeedFilterBar({
 
       {open ? (
         <div className="mt-3 border border-[var(--ink-line)] bg-[color-mix(in_oklab,var(--canvas)_92%,#fff)] px-4 py-3">
-          <VenueFilterControl value={venueFilter} onChange={onVenueChange} />
+          <VenueFilterControl
+            value={venueFilter}
+            onChange={onVenueChange}
+            extraVenues={places}
+          />
           <TagFilterControl value={tagFilter} onChange={onTagChange} />
           <DateFilterControl value={dateFilter} onChange={onDateChange} />
         </div>

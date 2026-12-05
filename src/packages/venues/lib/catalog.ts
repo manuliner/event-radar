@@ -1,4 +1,4 @@
-export type VenueId =
+export type CodeVenueId =
   | "kulturkueche"
   | "p8"
   | "electriceel"
@@ -11,10 +11,13 @@ export type VenueId =
   | "keepboring"
   | "karlsruherkind";
 
+/** Code catalog plus operator-confirmed places (`c:…`). */
+export type VenueId = CodeVenueId | `c:${string}`;
+
 export type VenueRole = "venue" | "aggregator";
 
 export type Venue = {
-  id: VenueId;
+  id: CodeVenueId;
   name: string;
   shortName: string;
   url: string;
@@ -127,9 +130,17 @@ export const VENUES: readonly Venue[] = [
   },
 ] as const;
 
-export const VENUE_BY_ID: Record<VenueId, Venue> = Object.fromEntries(
+export const VENUE_BY_ID: Record<CodeVenueId, Venue> = Object.fromEntries(
   VENUES.map((v) => [v.id, v]),
-) as Record<VenueId, Venue>;
+) as Record<CodeVenueId, Venue>;
+
+export function isCodeVenueId(venueId: string): venueId is CodeVenueId {
+  return Object.prototype.hasOwnProperty.call(VENUE_BY_ID, venueId);
+}
+
+export function codeVenue(venueId: string): Venue | undefined {
+  return isCodeVenueId(venueId) ? VENUE_BY_ID[venueId] : undefined;
+}
 
 /** Venues in the Feed filter — Aggregators are Bewerbungen, not Venues. */
 export const FEED_VENUES: readonly Venue[] = VENUES.filter(
@@ -137,5 +148,5 @@ export const FEED_VENUES: readonly Venue[] = VENUES.filter(
 );
 
 export function isAggregatorVenue(venueId: VenueId): boolean {
-  return VENUE_BY_ID[venueId]?.role === "aggregator";
+  return codeVenue(venueId)?.role === "aggregator";
 }

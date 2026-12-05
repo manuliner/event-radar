@@ -1,4 +1,5 @@
-import type { Event, ScanSnapshot } from "@/packages/events";
+import type { Event, Listing, ScanSnapshot } from "@/packages/events";
+import { applyCatalogListingUrls, overlayCatalogPlaces } from "@/packages/events/feed";
 import {
   findEventByPermalinkId,
   isEventPermalinkId,
@@ -10,7 +11,21 @@ import {
   scanFeedStorage,
 } from "@/packages/scan";
 import { scrapeVenue } from "@/packages/scrape";
-import { VENUES } from "@/packages/venues";
+import {
+  parseCatalogProfile,
+  scrapeCatalogPlace,
+} from "@/packages/scrape/catalog-scan";
+import {
+  isAggregatorVenue,
+  isCatalogPlaceId,
+  pendingPlaceName,
+  VENUES,
+} from "@/packages/venues";
+import {
+  listCatalogChips,
+  listCatalogPlaces,
+  recordPendingPlaces,
+} from "@/packages/venues/place-store";
 
 /** How often the server re-checks whether a Scan is due. */
 const SCAN_TICK_MS = 60_000;
@@ -22,6 +37,75 @@ type ScanRuntime = {
 
 const runtime = globalThis as typeof globalThis & ScanRuntime;
 
+async function finishCatalogScan(snapshot: ScanSnapshot): Promise<ScanSnapshot> {
+  const names = snapshot.events.flatMap((event) => {
+    if (!isAggregatorVenue(event.venueId)) return [];
+    const name = pendingPlaceName(event.locationHint);
+    return name ? [name] : [];
+  });
+  try {
+    await recordPendingPlaces(names);
+  } catch {
+    // Pending places are best-effort; the Feed still stands.
+  }
+
+  let places: Awaited<ReturnType<typeof listCatalogPlaces>> = [];
+  try {
+    places = await listCatalogPlaces();
+  } catch {
+    return snapshot;
+  }
+
+  const listings: Listing[] = [];
+  const statuses = [...snapshot.statuses];
+  for (const place of places) {
+    if (
+      place.status !== "confirmed" ||
+      !place.sourcePageUrl ||
+      !place.profileJson ||
+      !isCatalogPlaceId(place.id)
+    ) {
+      continue;
+    }
+    let profile = null;
+    try {
+      profile = parseCatalogProfile(JSON.parse(place.profileJson));
+    } catch {
+      profile = null;
+    }
+    if (!profile) continue;
+    const started = Date.now();
+    try {
+      const found = await scrapeCatalogPlace({
+        id: place.id,
+        sourcePageUrl: place.sourcePageUrl,
+        profile,
+      });
+      listings.push(...found);
+      statuses.push({
+        venueId: place.id,
+        ok: true,
+        count: found.length,
+        durationMs: Date.now() - started,
+      });
+    } catch (err) {
+      statuses.push({
+        venueId: place.id,
+        ok: false,
+        count: 0,
+        error: err instanceof Error ? err.message : String(err),
+        durationMs: Date.now() - started,
+      });
+    }
+  }
+
+  return {
+    ...snapshot,
+    events: applyCatalogListingUrls(snapshot.events, listings, places),
+    statuses,
+  };
+}
+
 function createAppScan() {
   return createScanService({
     runners: VENUES.map((venue) => ({
@@ -31,6 +115,7 @@ function createAppScan() {
     ttlMs: SCAN_TTL_MS,
     venueBudgetMs: SCAN_VENUE_BUDGET_MS,
     storage: scanFeedStorage,
+    finishScan: finishCatalogScan,
   });
 }
 
@@ -43,7 +128,17 @@ export async function getFeed(options?: {
   force?: boolean;
   throughDays?: number;
 }): Promise<ScanSnapshot> {
-  return scan.getFeed(options);
+  const snapshot = await scan.getFeed(options);
+  try {
+    const places = await listCatalogChips();
+    return {
+      ...snapshot,
+      events: overlayCatalogPlaces(snapshot.events, places),
+      places,
+    };
+  } catch {
+    return { ...snapshot, places: [] };
+  }
 }
 
 /** Upcoming Feed Event for an Event-Vorschlag / OG image, or null if unknown. */

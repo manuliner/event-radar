@@ -177,7 +177,10 @@ export function probeSourceBody(input: {
     }
   }
 
-  return mergeCandidates(found);
+  return mergeCandidates(found).map((item) => ({
+    ...item,
+    fetchedUrl: pageUrl,
+  }));
 }
 
 /**

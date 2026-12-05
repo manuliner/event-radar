@@ -7,7 +7,7 @@ import {
   toBerlinWallClock,
   toIsoLocal,
 } from "@/packages/events/dates";
-import type { VenueId } from "@/packages/venues";
+import { isCodeVenueId, type CodeVenueId, type VenueId } from "@/packages/venues";
 
 function decodeScrapedEntities(value: string): string {
   return value
@@ -1187,7 +1187,7 @@ export function parseSubstage(html: string): Listing[] {
   return out;
 }
 
-const PARSERS: Record<VenueId, (html: string) => Listing[]> = {
+const PARSERS: Record<CodeVenueId, (html: string) => Listing[]> = {
   kulturkueche: parseKulturkueche,
   p8: parseP8,
   electriceel: parseElectricEel,
@@ -1202,5 +1202,6 @@ const PARSERS: Record<VenueId, (html: string) => Listing[]> = {
 };
 
 export function parseVenueHtml(venueId: VenueId, html: string): Listing[] {
+  if (!isCodeVenueId(venueId)) return [];
   return PARSERS[venueId](html);
 }

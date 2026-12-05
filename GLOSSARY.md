@@ -1,6 +1,6 @@
 # Event Radar (Karlsruhe)
 
-Persönliches Aggregator-Tool (**Event Radar**, UI auf Deutsch): liest die Programme fester Karlsruher **Venues** und zeigt einen deduplizierten **Feed** kommender **Events**. Die **Merkliste** ist sharebar; mit **Friends** entstehen **Matches**. Neue Orte landen nur als **Venue suggestion** in einer Inbox. Instagram ist **keine** Scan-Quelle.
+Persönliches Aggregator-Tool (**Event Radar**, UI auf Deutsch): liest die Programme fester Karlsruher **Venues** und zeigt einen deduplizierten **Feed** kommender **Events**. Die **Merkliste** ist sharebar; mit **Friends** entstehen **Matches**. Neue Orte landen in der **Katalogverwaltung**. Instagram ist **keine** Scan-Quelle.
 
 ## Language
 
@@ -109,5 +109,9 @@ Ein kommendes **Event**, das in der eigenen gemerkten Menge und in mindestens ei
 _Avoid_: Overlap, hit, common event
 
 **Venue suggestion**:
-Vorschlag für eine künftige **Venue** (Name, Programm-/Website-URL, optionale Notiz) als Rohmaterial für einen Parser — nicht Teil des Scan-Katalogs, bis jemand sie per Code aufnimmt.
+Vorschlag für eine künftige **Venue** (Name, Programm-/Website-URL, optionale Notiz). Landet in der **Katalogverwaltung**, nicht im Scan, bis der Operator Source page und ggf. **Parser-Familie** bestätigt.
 _Avoid_: Venue request, crawl target, user venue
+
+**Katalogverwaltung**:
+Operator-Ansicht für Code-**Venues** (nur lesen), vom **Scan** entdeckte Orte, **Venue suggestions** und bestätigte Orte. Bestätigen setzt die Original-**Source page** und optional ein Probe-Profil. Kein Auto-Scan einer frei getippten URL (ADR-0019).
+_Avoid_: Inbox, CMS, offener Crawl

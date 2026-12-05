@@ -1,4 +1,4 @@
-import type { VenueId } from "@/packages/venues";
+import type { CatalogChip, VenueId } from "@/packages/venues";
 import type { TagId } from "./tags";
 
 export type Listing = {
@@ -22,6 +22,11 @@ export type Event = Listing & {
   sources: Array<{ venueId: VenueId; url: string }>;
   /** Controlled kinds (0–2); assigned after merge, not scraped. */
   tags: TagId[];
+  /**
+   * Operator-confirmed place for an Aggregator-only Event.
+   * Display and filter only — fingerprint stays on the Aggregator until Slice C.
+   */
+  catalogPlace?: CatalogChip;
 };
 
 export type VenueScanStatus = {
@@ -40,4 +45,6 @@ export type ScanSnapshot = {
   nextScanAfter: string;
   /** Upcoming Events past the presented window, omitted from `events`. */
   beyondWindowCount: number;
+  /** Confirmed Katalog chips. Attached on Feed reads, not stored with the Scan. */
+  places?: CatalogChip[];
 };

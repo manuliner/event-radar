@@ -58,6 +58,12 @@ export type CreateScanServiceOptions = {
   now?: () => Date;
   /** Abort a Venue runner that outlives this many ms. Default 8s. */
   venueBudgetMs?: number;
+  /**
+   * After the code catalog is merged, before the snapshot is stored.
+   * Used for pending places and confirmed-profile enrichment.
+   * Must not throw away the code-catalog statuses.
+   */
+  finishScan?: (snapshot: ScanSnapshot) => Promise<ScanSnapshot>;
 };
 
 export type ScanService = {
@@ -186,13 +192,21 @@ export function createScanService(
         isBeyondFeedHorizon(event.startsAt, stamped),
       ).length,
     };
-    memory = snapshot;
+    let finished = snapshot;
+    if (options.finishScan) {
+      try {
+        finished = await options.finishScan(snapshot);
+      } catch {
+        finished = snapshot;
+      }
+    }
+    memory = finished;
     try {
-      await storage.write(snapshot);
+      await storage.write(finished);
     } catch {
       // best-effort persistence
     }
-    return snapshot;
+    return finished;
   }
 
   function startRebuild(): Promise<ScanSnapshot> {

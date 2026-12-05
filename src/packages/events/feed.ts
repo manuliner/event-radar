@@ -34,6 +34,10 @@ export {
   displayEventTitle,
 } from "./lib/display-text";
 export {
+  applyCatalogListingUrls,
+  overlayCatalogPlaces,
+} from "./lib/catalog-overlay";
+export {
   aggregatorShortName,
   eventBewerbungen,
   eventPlace,

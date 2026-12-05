@@ -1,12 +1,12 @@
 import type { VenueScanStatus } from "@/packages/events";
-import { VENUE_BY_ID } from "@/packages/venues";
+import { codeVenue } from "@/packages/venues";
 
 type ScanStatusProps = {
   statuses: VenueScanStatus[];
 };
 
 function venueName(venueId: VenueScanStatus["venueId"]): string {
-  return VENUE_BY_ID[venueId]?.shortName ?? venueId;
+  return codeVenue(venueId)?.shortName ?? venueId;
 }
 
 /** Call out failed Venues near the Feed so a hole stays explainable. */
