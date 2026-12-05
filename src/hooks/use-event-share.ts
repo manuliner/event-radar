@@ -11,7 +11,7 @@ import {
   eventShareWhenLine,
 } from "@/packages/merkliste/event-share";
 import type { CreateInviteResult } from "@/packages/merkliste/invite";
-import { VENUE_BY_ID } from "@/packages/venues";
+import { eventPlace } from "@/packages/events/feed";
 
 export type EventSharePhase = "idle" | "creating" | "copied" | "manual" | "error";
 
@@ -24,13 +24,12 @@ type UseEventShareOptions = {
 };
 
 function sharePayload(event: Event, url: string): { text: string; url: string } {
-  const venue = VENUE_BY_ID[event.venueId];
   return {
     url,
     text: eventShareText({
       title: displayEventTitle(event.title),
       whenLine: eventShareWhenLine(formatEventWhen(event.startsAt)),
-      venueName: venue?.name ?? event.venueId,
+      venueName: eventPlace(event).name,
       url,
     }),
   };

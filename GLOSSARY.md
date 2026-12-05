@@ -5,27 +5,35 @@ Persönliches Aggregator-Tool (**Event Radar**, UI auf Deutsch): liest die Progr
 ## Language
 
 **Venue**:
-Ein fester Veranstaltungsort, dessen öffentliche Website als Scan-Ziel konfiguriert ist (z.B. KOHI, P8, ZKM, TOLLHAUS, SUBSTAGE). Die Menge der Venues ist fest, nicht vom Nutzer editierbar.
+Ein fester Veranstaltungsort, dessen öffentliche Website die **Quelle** und das Scan-Ziel ist (z.B. KOHI, P8, ZKM, TOLLHAUS, SUBSTAGE). Die Menge der Venues ist fest, nicht vom Nutzer editierbar. Ein **Aggregator** ist keine Venue.
 _Avoid_: Location (mehrdeutig mit Raum-innerhalb-Venue), Club, Site
 
 **Aggregator**:
-Eine Katalog-Quelle mit `role: "aggregator"` (Keep Karlsruhe Boring, Karlsruher Kind), die Programme vieler Orte bündelt. Kein eigener Club — dient vor allem der Anreicherung (Beschreibung, Bild) und dem Auffinden von Terminen außerhalb der Kern-Venues. Ort-Aliase können ein Listing auf eine bekannte Venue umbiegen.
-_Avoid_: Meta-source, Crawl-Index
+Eine Programm-Sammlung vieler Orte (Keep Karlsruhe Boring, Karlsruher Kind, Lokalapp Karlsruhe). Kein **Venue** — wird gescannt, um **Listings** zu finden und **Events** anzureichern, erscheint am Event aber nur als **Bewerbung**.
+_Avoid_: Meta-source, Crawl-Index, Venue
 
 **Listing**:
-Ein einzelner Programmeintrag, der von einer **Venue**-Seite extrahiert wurde, noch vor der Deduplizierung.
+Ein einzelner Programmeintrag, extrahiert von einer **Venue**-**Source page** oder einem **Aggregator**, noch vor der Deduplizierung.
 _Avoid_: Raw event, scrape result, row
 
 **Event**:
-Ein einzigartiger, **datierter** Termin im **Feed** (Konzert, Talk, Brunch, …). Entsteht durch Zusammenführen von einem oder mehreren **Listings**, die dieselbe Nacht/denselben Act beschreiben. Keine reinen News- oder Öffnungszeiten-Texte ohne konkretes Datum.
+Ein einzigartiger, **datierter** Termin im **Feed** (Konzert, Talk, Brunch, …). Entsteht durch Zusammenführen von einem oder mehreren **Listings**, die dieselbe Nacht/denselben Act beschreiben. Gehört einer **Venue** (oder einem freien Ort, wenn nur ein **Aggregator** ihn nennt). Keine reinen News- oder Öffnungszeiten-Texte ohne konkretes Datum.
 _Avoid_: Show, Gig (zu genrespezifisch), Item; Dauerausstellung (nur wenn die Quelle sie als datierten Termin führt)
+
+**Quelle**:
+Die ausgehende Seite des **Events** auf der Website seiner **Venue** (Detail, Ticket, Programmzeile). Fehlt ein Venue-**Listing**, gibt es keine Quelle — nur **Bewerbung**(en).
+_Avoid_: Source page (Scan-Ziel der ganzen Venue), Aggregator-URL
+
+**Bewerbung**:
+Der Hinweis, dass ein **Aggregator** dasselbe **Event** listet. Am Event als „auch beworben bei“, nie als **Venue** und nie als **Quelle**.
+_Avoid_: Secondary source, Mirror, Cross-post, Aggregator-Venue
 
 **Fingerprint**:
 Die stabile Identität eines **Events**, abgeleitet aus **Venue**, Kalendertag und normalisiertem Titel.
 _Avoid_: Hash, Id allein
 
 **Feed**:
-Die chronologische, nach Kalendertag gruppierbare Liste kommender **Events** (heute und Zukunft; bereits begonnene Termine mit bekannter Uhrzeit entfallen), filterbar nach **Venue**(s), **Tag**(s) (Art) und Datum (Presets / Von–Bis). Zeigt pro Event mindestens Zeitpunkt, Titel, Venue und Link zur **Source page**. Die Ansicht **Alle** lässt ausgeblendete Events weg; Wiederherstellen holt sie nur nach Alle, nicht in den **Finder**.
+Die chronologische, nach Kalendertag gruppierbare Liste kommender **Events** (heute und Zukunft; bereits begonnene Termine mit bekannter Uhrzeit entfallen), filterbar nach **Venue**(s), **Tag**(s) (Art) und Datum (Presets / Von–Bis). Zeigt pro Event mindestens Zeitpunkt, Titel, Venue, **Quelle** und ggf. **Bewerbung**(en). Die Ansicht **Alle** lässt ausgeblendete Events weg; Wiederherstellen holt sie nur nach Alle, nicht in den **Finder**.
 _Avoid_: Timeline, Dashboard, Kalender (kein Monats-Kalender in v1)
 
 **Tag**:
@@ -37,12 +45,12 @@ Pro-**Venue**-Ergebnis eines **Scans** (ok / fehlgeschlagen, Anzahl Listings). F
 _Avoid_: Health check, monitor
 
 **Scan**:
-Ein periodischer serverseitiger Durchlauf (~6h), der alle konfigurierten **Venue**-Seiten holt, **Listings** extrahiert und den **Feed** neu aufbaut. Kann manuell erzwungen werden. Clients lesen nur den gespeicherten Feed — sie scrapen nicht.
+Ein periodischer serverseitiger Durchlauf (~6h), der die konfigurierten **Venue**- und **Aggregator**-**Source pages** holt, **Listings** extrahiert und den **Feed** neu aufbaut. Kann manuell erzwungen werden. Clients lesen nur den gespeicherten Feed — sie scrapen nicht.
 _Avoid_: Crawl (impliziert offene Websuche), Sync, Import
 
 **Source page**:
-Die konkrete URL, die für ein **Venue** gescannt wird (Home, `/program`, `/veranstaltungen`, …).
-_Avoid_: Endpoint, Feed-URL
+Die konkrete URL, die für eine **Venue** oder einen **Aggregator** gescannt wird (Home, `/program`, `/veranstaltungen`, JSON-API, …). Nicht die **Quelle** eines einzelnen Events.
+_Avoid_: Endpoint, Feed-URL, Quelle
 
 **Duplicate**:
 Zwei **Listings** derselben **Venue** am selben Tag mit sehr ähnlichem Titel, die zu einem **Event** zusammenfallen müssen. Dieselbe Show an zwei Venues ist **kein** Duplicate — das sind zwei Events.

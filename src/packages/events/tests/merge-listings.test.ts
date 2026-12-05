@@ -133,6 +133,31 @@ describe("mergeListings", () => {
       "keepboring",
       "zkm",
     ]);
+    expect(events[0]?.url).toBe("https://zkm.de/de/event/zeichnen");
+  });
+
+  it("keeps the Venue Quelle url when the Aggregator Listing arrives first", () => {
+    const input = [
+      listing({
+        venueId: "keepboring",
+        title: "Mittwochstreff: Zeichnen",
+        startsAt: "2026-12-02T15:00:00",
+        url: "https://keepkarlsruheboring.org/event/mittwochstreff",
+        locationHint: "ZKM",
+      }),
+      listing({
+        venueId: "zkm",
+        title: "Mittwochstreff: Zeichnen",
+        startsAt: "2026-12-02T15:00:00",
+        url: "https://zkm.de/de/event/zeichnen",
+      }),
+    ];
+
+    const events = mergeListings(input);
+
+    expect(events).toHaveLength(1);
+    expect(events[0]?.venueId).toBe("zkm");
+    expect(events[0]?.url).toBe("https://zkm.de/de/event/zeichnen");
   });
 
   it("keeps Aggregator-only places as Aggregator Events", () => {

@@ -1,7 +1,7 @@
-import { VENUE_BY_ID } from "@/packages/venues";
 import { formatEventWhen } from "./dates";
 import { displayEventTitle } from "./display-text";
 import { isValidEventFingerprint } from "./merge-listings";
+import { eventPlace } from "./quelle";
 import { teaserDescription } from "./teaser";
 import type { Event } from "./types";
 
@@ -44,9 +44,9 @@ export function eventPreviewWhenLabel(
 }
 
 export function eventPreviewVenueName(
-  event: Pick<Event, "venueId">,
+  event: Pick<Event, "venueId" | "locationHint">,
 ): string {
-  return VENUE_BY_ID[event.venueId]?.name ?? event.venueId;
+  return eventPlace(event).name;
 }
 
 export function eventPreviewDescription(event: Event): string {

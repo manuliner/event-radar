@@ -131,6 +131,11 @@ export const VENUE_BY_ID: Record<VenueId, Venue> = Object.fromEntries(
   VENUES.map((v) => [v.id, v]),
 ) as Record<VenueId, Venue>;
 
+/** Venues in the Feed filter — Aggregators are Bewerbungen, not Venues. */
+export const FEED_VENUES: readonly Venue[] = VENUES.filter(
+  (venue) => venue.role === "venue",
+);
+
 export function isAggregatorVenue(venueId: VenueId): boolean {
   return VENUE_BY_ID[venueId]?.role === "aggregator";
 }

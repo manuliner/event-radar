@@ -1,7 +1,7 @@
 "use client";
 
 import { toggleVenueFilter, type VenueFilter } from "@/packages/events/feed";
-import { VENUES, type VenueId } from "@/packages/venues";
+import { FEED_VENUES, type VenueId } from "@/packages/venues";
 import { cn } from "@/lib/utils";
 
 type VenueFilterProps = {
@@ -12,7 +12,7 @@ type VenueFilterProps = {
 const OPTIONS: Array<{ id: VenueId | "alle"; label: string; color?: string }> =
   [
     { id: "alle", label: "Alle" },
-    ...VENUES.map((venue) => ({
+    ...FEED_VENUES.map((venue) => ({
       id: venue.id,
       label: venue.shortName,
       color: venue.color,

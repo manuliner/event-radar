@@ -15,6 +15,7 @@ import { eventKindLabel } from "@/packages/events/tags";
 import {
   calendarDayKey,
   displayEventTitle,
+  eventPlace,
   feedDayMarkers,
   resolveJumpDayKey,
   teaserDescription,
@@ -27,7 +28,7 @@ import {
   type InterestMap,
   type SaveCountMap,
 } from "@/packages/events/finder";
-import { VENUE_BY_ID } from "@/packages/venues";
+import { EventOutboundLinks } from "@/components/event-outbound-links";
 import { cn } from "@/lib/utils";
 
 const LIST_SWIPE_THRESHOLD = 96;
@@ -289,7 +290,6 @@ function DayHeader({
 type EventRowProps = {
   event: Event;
   when: ReturnType<typeof formatEventWhen>;
-  venue: (typeof VENUE_BY_ID)[keyof typeof VENUE_BY_ID] | undefined;
   expanded: boolean;
   onToggle: () => void;
   subtitle: string | null;
@@ -302,7 +302,6 @@ type EventRowProps = {
 function EventRow({
   event,
   when,
-  venue,
   expanded,
   onToggle,
   subtitle,
@@ -320,13 +319,14 @@ function EventRow({
   const showActions = showHeart || showShare;
   const countMark = saveCountMark(saveCount);
   const countLabel = saveCountLabel(saveCount);
+  const place = eventPlace(event);
 
   return (
       <article
         className={`group grid gap-3 border-b border-[var(--ink-line)] py-5 sm:gap-5 sm:py-6 ${
           showActions
             ? "grid-cols-[5.5rem_minmax(0,1fr)_auto] sm:grid-cols-[7.5rem_minmax(0,1fr)_auto]"
-            : "grid-cols-[5.5rem_minmax(0,1fr)] sm:grid-cols-[7.5rem_minmax(0,1fr)_auto]"
+            : "grid-cols-[5.5rem_minmax(0,1fr)] sm:grid-cols-[7.5rem_minmax(0,1fr)]"
         } ${
           hasDescription
             ? "cursor-pointer transition-colors hover:bg-[color-mix(in_oklab,var(--canvas)_82%,#fff)]"
@@ -337,8 +337,8 @@ function EventRow({
         <div className="relative aspect-[4/5] overflow-hidden rounded-sm bg-[var(--ink)]/5 sm:aspect-[5/6]">
           <EventPreviewImage
             src={event.imageUrl}
-            alt={venue?.shortName ?? event.venueId}
-            color={venue?.color ?? "#1a1a1a"}
+            alt={place.shortName}
+            color={place.color}
           />
         </div>
 
@@ -365,14 +365,14 @@ function EventRow({
             <span className="inline-flex items-center gap-1.5">
               <span
                 className="inline-block h-2 w-2 rounded-full"
-                style={{ backgroundColor: venue?.color ?? "#1a1a1a" }}
+                style={{ backgroundColor: place.color }}
                 aria-hidden
               />
-              {venue?.name ?? event.venueId}
+              {place.name}
             </span>
-            {event.locationHint ? (
+            {place.locationHint ? (
               <span className="inline-flex items-center gap-1">
-                {event.locationHint}
+                {place.locationHint}
               </span>
             ) : null}
             {event.priceHint ? (
@@ -420,20 +420,12 @@ function EventRow({
             </>
           ) : null}
 
-          <a
-            href={event.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={(e) => e.stopPropagation()}
-            className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-[var(--signal)] underline-offset-4 transition-colors hover:text-[var(--ink)] hover:underline sm:hidden"
-          >
-            Quelle
-          </a>
+          <EventOutboundLinks event={event} className="mt-3" />
         </div>
 
         <div
           className={`flex-col items-end gap-3 self-start ${
-            showActions ? "flex" : "hidden sm:flex"
+            showActions ? "flex" : "hidden"
           }`}
         >
           {showShare ? (
@@ -487,15 +479,6 @@ function EventRow({
               )}
             </div>
           ) : null}
-          <a
-            href={event.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={(e) => e.stopPropagation()}
-            className="hidden items-center gap-1.5 text-sm font-medium text-[var(--signal)] underline-offset-4 transition-colors hover:text-[var(--ink)] hover:underline sm:inline-flex"
-          >
-            Quelle
-          </a>
         </div>
       </article>
   );
@@ -624,7 +607,6 @@ export function FeedList({
       day,
       dayKey,
       showDay: dayKey !== previousDay,
-      venue: VENUE_BY_ID[event.venueId],
     };
   });
 
@@ -645,7 +627,7 @@ export function FeedList({
             : "mt-8 flex flex-col gap-0 sm:mt-10"
         }
       >
-        {rows.map(({ event, when, day, dayKey, showDay, venue }) => (
+        {rows.map(({ event, when, day, dayKey, showDay }) => (
           <li key={event.id}>
             {showDay && !hideDayHeaders ? (
               <DayHeader dayKey={dayKey} day={day} when={when} />
@@ -661,7 +643,6 @@ export function FeedList({
               <EventRow
                 event={event}
                 when={when}
-                venue={venue}
                 expanded={expandedId === event.id}
                 subtitle={subtitleFor?.(event) ?? null}
                 saved={interests ? isEventSaved(interests, event.id) : false}

@@ -9,17 +9,21 @@ import {
 } from "react";
 import {
   ChevronDown,
-  ExternalLink,
   Heart,
   MapPin,
   RotateCcw,
   Ticket,
   X,
 } from "lucide-react";
+import { EventOutboundLinks } from "@/components/event-outbound-links";
 import { EventShareButton } from "@/components/event-share-button";
 import type { Event } from "@/packages/events";
 import { formatEventWhen } from "@/packages/events/dates";
-import { displayEventTitle, teaserDescription } from "@/packages/events/feed";
+import {
+  displayEventTitle,
+  eventPlace,
+  teaserDescription,
+} from "@/packages/events/feed";
 import { eventKindLabel } from "@/packages/events/tags";
 import {
   saveCountLabel,
@@ -28,7 +32,6 @@ import {
   type InterestDecision,
   type SaveCountMap,
 } from "@/packages/events/finder";
-import { VENUE_BY_ID } from "@/packages/venues";
 import { cn } from "@/lib/utils";
 
 type InterestFinderProps = {
@@ -195,9 +198,9 @@ function FinderDeck({
   }, [commit, detailOpen, exiting]);
 
   const when = formatEventWhen(top.startsAt);
-  const venue = VENUE_BY_ID[top.venueId];
-  const venueColor = venue?.color ?? "#1a1a1a";
-  const venueLabel = venue?.shortName ?? top.venueId;
+  const place = eventPlace(top);
+  const venueColor = place.color;
+  const venueLabel = place.shortName;
   const kindLabel = eventKindLabel(top);
   const rotate = dragX / 18;
   const likeOpacity = Math.min(1, Math.max(0, dragX / SWIPE_THRESHOLD));
@@ -320,7 +323,7 @@ function FinderDeck({
                   style={{ backgroundColor: venueColor }}
                   aria-hidden
                 />
-                {venue?.name ?? top.venueId}
+                {place.name}
               </span>
               {saveMark ? (
                 <span
@@ -335,10 +338,10 @@ function FinderDeck({
 
             {detailOpen ? (
               <>
-                {top.locationHint ? (
+                {place.locationHint ? (
                   <p className="inline-flex items-center gap-1.5 text-sm text-[var(--ink-muted)]">
                     <MapPin className="size-3.5 opacity-70" aria-hidden />
-                    {top.locationHint}
+                    {place.locationHint}
                   </p>
                 ) : null}
                 {top.priceHint ? (
@@ -357,16 +360,7 @@ function FinderDeck({
                   </p>
                 )}
                 <div className="mt-1 flex flex-wrap items-center gap-2">
-                  <a
-                    href={top.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onPointerDown={(e) => e.stopPropagation()}
-                    className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--signal)] underline-offset-4 hover:underline"
-                  >
-                    Quelle
-                    <ExternalLink className="size-3.5" aria-hidden />
-                  </a>
+                  <EventOutboundLinks event={top} />
                   {onShare ? (
                     <EventShareButton onShare={() => onShare(top)} />
                   ) : null}

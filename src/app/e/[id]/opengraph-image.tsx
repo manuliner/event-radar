@@ -6,7 +6,6 @@ import { EventOgMarkup, SiteOgMarkup } from "../../og-markup";
 import {
   SITE_OG_IMAGE_SIZE,
   SITE_OG_IMAGE_TYPE,
-  SITE_SIGNAL,
 } from "@/lib/site-metadata";
 import { getFeedEvent } from "@/lib/store";
 import {
@@ -15,7 +14,7 @@ import {
   eventPreviewVenueName,
   eventPreviewWhenLabel,
 } from "@/packages/events/permalink";
-import { VENUE_BY_ID } from "@/packages/venues";
+import { eventPlace } from "@/packages/events/feed";
 
 export const alt = "Veranstaltungsbild auf Event Radar";
 export const size = SITE_OG_IMAGE_SIZE;
@@ -35,7 +34,7 @@ export default async function EventOpenGraphImage({
   }
 
   const imageSrc = await loadEventPreviewImage(eventPreviewImageUrl(event));
-  const venue = VENUE_BY_ID[event.venueId];
+  const place = eventPlace(event);
 
   return new ImageResponse(
     (
@@ -44,7 +43,7 @@ export default async function EventOpenGraphImage({
         venue={eventPreviewVenueName(event)}
         when={eventPreviewWhenLabel(event)}
         imageSrc={imageSrc}
-        venueColor={venue?.color ?? SITE_SIGNAL}
+        venueColor={place.color}
       />
     ),
     { ...size, fonts },
