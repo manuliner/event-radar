@@ -5,7 +5,7 @@
 
 ## 🎉 What's New
 
-- ROTAG Garten kommt aus Instagram (Business Discovery), nicht mehr von der Website; der Post-Permalink ist die Quelle
+<!-- Add new features here -->
 
 ## 🐛 Bug Fixes
 
@@ -13,8 +13,7 @@
 
 ## 🔧 Improvements
 
-- Katalogverwaltung öffnet ohne Env-Secret: festes Passwort `hadwald12`, die UI sendet es selbst
-- Vitest-Timeout 15s, damit PGlite-Cold-Start in CI nicht flake't
+<!-- Add improvements here -->
 
 ## 📚 Documentation
 
