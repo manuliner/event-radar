@@ -1,5 +1,5 @@
 import type { Event, Listing, ScanSnapshot } from "@/packages/events";
-import { applyCatalogListingUrls, overlayCatalogPlaces } from "@/packages/events/feed";
+import { includeCatalogEvents, overlayCatalogPlaces } from "@/packages/events/feed";
 import {
   findEventByPermalinkId,
   isEventPermalinkId,
@@ -101,7 +101,7 @@ async function finishCatalogScan(snapshot: ScanSnapshot): Promise<ScanSnapshot> 
 
   return {
     ...snapshot,
-    events: applyCatalogListingUrls(snapshot.events, listings, places),
+    events: includeCatalogEvents(snapshot.events, listings, places),
     statuses,
   };
 }

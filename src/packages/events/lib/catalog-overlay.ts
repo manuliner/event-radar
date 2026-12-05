@@ -1,4 +1,6 @@
 import { dateKey } from "./dates";
+import { fingerprintFor, similarTitles } from "./merge-listings";
+import { stampEventTags } from "./tags";
 import {
   isAggregatorVenue,
   normalizePlaceName,
@@ -15,7 +17,10 @@ export function overlayCatalogPlaces(
   const byName = new Map(
     chips.map((chip) => [normalizePlaceName(chip.name), chip]),
   );
+  const byId = new Map(chips.map((chip) => [chip.id, chip]));
   return events.map((event) => {
+    const own = byId.get(event.venueId);
+    if (own) return { ...event, catalogPlace: own };
     if (!isAggregatorVenue(event.venueId)) return event;
     const chip = byName.get(normalizePlaceName(event.locationHint ?? ""));
     if (!chip) return event;
@@ -71,4 +76,76 @@ export function applyCatalogListingUrls(
     }
   }
   return next;
+}
+
+function attachCatalogListing(event: Event, listing: Listing): void {
+  const aggregatorUrls = event.sources
+    .filter((source) => isAggregatorVenue(source.venueId))
+    .map((source) => source.url);
+  if (aggregatorUrls.includes(event.url)) event.url = listing.url;
+  if (!event.sources.some((source) => source.url === listing.url)) {
+    event.sources.push({ venueId: listing.venueId, url: listing.url });
+  }
+  if (!event.description && listing.description) {
+    event.description = listing.description;
+  }
+  if (!event.imageUrl && listing.imageUrl) {
+    event.imageUrl = listing.imageUrl;
+  }
+}
+
+function sameCatalogNight(
+  event: Event,
+  listing: Listing,
+  placeName: string,
+): boolean {
+  if (!isAggregatorVenue(event.venueId)) return false;
+  if (normalizePlaceName(event.locationHint ?? "") !== placeName) return false;
+  if (dateKey(event.startsAt) !== dateKey(listing.startsAt)) return false;
+  return similarTitles(event.title, listing.title);
+}
+
+/**
+ * Confirmed-place listings join the Feed.
+ * The same night as an Aggregator Event keeps that fingerprint and gains the
+ * Venue URL; everything else becomes its own Event.
+ */
+export function includeCatalogEvents(
+  events: readonly Event[],
+  listings: readonly Listing[],
+  places: readonly { id: string; name: string }[],
+): Event[] {
+  const placeById = new Map(places.map((place) => [place.id, place]));
+  const next = events.map((event) => ({ ...event, sources: [...event.sources] }));
+  const seen = new Set(next.map((event) => event.fingerprint));
+  const fresh: Event[] = [];
+
+  for (const listing of listings) {
+    const place = placeById.get(listing.venueId);
+    if (!place) continue;
+    const placeName = normalizePlaceName(place.name);
+    let matched = false;
+    for (const event of next) {
+      if (!sameCatalogNight(event, listing, placeName)) continue;
+      attachCatalogListing(event, listing);
+      matched = true;
+    }
+    if (matched) continue;
+    const fingerprint = fingerprintFor(listing);
+    if (seen.has(fingerprint)) continue;
+    seen.add(fingerprint);
+    fresh.push(
+      stampEventTags({
+        ...listing,
+        id: fingerprint,
+        fingerprint,
+        sources: [{ venueId: listing.venueId, url: listing.url }],
+        tags: [],
+      }),
+    );
+  }
+
+  return [...next, ...fresh].sort((a, b) =>
+    a.startsAt.localeCompare(b.startsAt),
+  );
 }

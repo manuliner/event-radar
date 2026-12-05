@@ -72,7 +72,7 @@ function compactTitleKey(title: string): string {
   return softTitleKey(title).replace(/\s+/g, "");
 }
 
-function similarTitles(a: string, b: string): boolean {
+export function similarTitles(a: string, b: string): boolean {
   const na = softTitleKey(a);
   const nb = softTitleKey(b);
   if (!na || !nb) return false;

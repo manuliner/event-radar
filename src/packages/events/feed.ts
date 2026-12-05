@@ -35,6 +35,7 @@ export {
 } from "./lib/display-text";
 export {
   applyCatalogListingUrls,
+  includeCatalogEvents,
   overlayCatalogPlaces,
 } from "./lib/catalog-overlay";
 export {
