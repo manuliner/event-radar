@@ -1,25 +1,22 @@
 /**
- * Optional operator gate for inbox list/delete.
- * When EVENT_RADAR_OPERATOR_SECRET is unset, reads/deletes stay open in
- * development only. Production fails closed.
- * When set, require matching X-Operator-Secret header.
+ * Operator gate for Katalogverwaltung and Venue-suggestion list/delete.
+ * `X-Operator-Secret` must match EVENT_RADAR_OPERATOR_SECRET, or the
+ * interim default when that env is unset — so production works before
+ * mockingbird has a dedicated secret. Probe stays behind the header.
  */
 export const OPERATOR_SECRET_HEADER = "x-operator-secret";
 
-export function operatorSecretConfigured(): boolean {
-  return Boolean(process.env.EVENT_RADAR_OPERATOR_SECRET?.trim());
-}
+/** Shared until EVENT_RADAR_OPERATOR_SECRET is set on the host. */
+export const DEFAULT_OPERATOR_SECRET = "hadwald12";
 
-/** Production requires a configured secret; local/dev may stay open. */
-export function operatorBypassAllowed(
-  nodeEnv = process.env.NODE_ENV,
-): boolean {
-  return nodeEnv !== "production";
+export function expectedOperatorSecret(): string {
+  return (
+    process.env.EVENT_RADAR_OPERATOR_SECRET?.trim() || DEFAULT_OPERATOR_SECRET
+  );
 }
 
 export function authorizeOperator(request: Request): boolean {
-  const expected = process.env.EVENT_RADAR_OPERATOR_SECRET?.trim() ?? "";
-  if (!expected) return operatorBypassAllowed();
+  const expected = expectedOperatorSecret();
   const provided = request.headers.get(OPERATOR_SECRET_HEADER)?.trim() ?? "";
   return provided.length > 0 && provided === expected;
 }
