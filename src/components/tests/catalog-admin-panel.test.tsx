@@ -50,6 +50,7 @@ describe("CatalogAdminPanel", () => {
   it("loads the catalog with the interim password and skips the prompt", async () => {
     const fetchMock = vi.fn(
       async (input: RequestInfo | URL, init?: RequestInit) => {
+        void init;
         expect(String(input)).toBe("/api/catalog");
         return jsonResponse(catalogPayload);
       },
@@ -91,5 +92,70 @@ describe("CatalogAdminPanel", () => {
     });
 
     expect(container.textContent).toContain("Katalog ist geschützt");
+  });
+
+  it("lets a confirmed place be probed again and shows the last scan", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        jsonResponse({
+          ...catalogPayload,
+          places: [
+            {
+              id: "c:nun-kulturraum",
+              name: "NUN Kulturraum",
+              normalizedName: "nun kulturraum",
+              status: "confirmed",
+              origin: "scan",
+              sourcePageUrl: "https://nun.cafe/events/",
+              profileJson: JSON.stringify({ family: "tribe" }),
+              note: "",
+              createdAt: "2026-12-05T00:00:00.000Z",
+              updatedAt: "2026-12-05T00:00:00.000Z",
+              scan: { ok: true, count: 13 },
+            },
+            {
+              id: "c:nur-quelle",
+              name: "Nurquelle",
+              normalizedName: "nurquelle",
+              status: "confirmed",
+              origin: "suggestion",
+              sourcePageUrl: "https://nur.example/",
+              profileJson: null,
+              note: "",
+              createdAt: "2026-12-05T00:00:00.000Z",
+              updatedAt: "2026-12-05T00:00:00.000Z",
+              scan: null,
+            },
+          ],
+        }),
+      ),
+    );
+
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+    await act(async () => {
+      root.render(<CatalogAdminPanel revision={0} />);
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(container.textContent).toContain("tribe · 13 Listings");
+    expect(container.textContent).toContain("nur Quelle");
+    expect(container.textContent).not.toContain("nur Quelle ·");
+    const nunInput = container.querySelector(
+      "input[aria-label='Source page NUN Kulturraum']",
+    ) as HTMLInputElement | null;
+    expect(nunInput?.value).toBe("https://nun.cafe/events/");
+    expect(container.textContent).not.toContain("Familie übernehmen");
+    const buttons = [...container.querySelectorAll("button")].map(
+      (button) => button.textContent,
+    );
+    expect(buttons.some((label) => label?.includes("Probe"))).toBe(true);
+    expect(buttons.filter((label) => label?.includes("Aus dem Katalog"))).toHaveLength(
+      2,
+    );
   });
 });

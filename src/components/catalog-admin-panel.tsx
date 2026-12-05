@@ -1,12 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Children, useCallback, useEffect, useState, type ReactNode } from "react";
 import { Trash2 } from "lucide-react";
 import {
   DEFAULT_OPERATOR_SECRET,
   OPERATOR_SECRET_HEADER,
 } from "@/packages/merkliste/operator-auth";
 import type { VenueSuggestion } from "@/packages/merkliste/suggestions";
+import {
+  catalogScanLabel,
+  type CatalogScanStatus,
+} from "@/lib/catalog-place-scan";
 import type { ProbeCandidate } from "@/packages/scrape/probe";
 import type { CatalogPlace } from "@/packages/venues/place-store";
 
@@ -22,9 +26,13 @@ type CodeVenueRow = {
   instagramUsername?: string | null;
 };
 
+type CatalogPlaceRow = CatalogPlace & {
+  scan?: CatalogScanStatus | null;
+};
+
 type CatalogPayload = {
   codeVenues: CodeVenueRow[];
-  places: CatalogPlace[];
+  places: CatalogPlaceRow[];
   suggestions: VenueSuggestion[];
 };
 
@@ -282,145 +290,52 @@ export function CatalogAdminPanel({ revision }: { revision: number }) {
           </ul>
         </section>
 
-        <section>
-          <h3 className="text-xs tracking-[0.14em] text-[var(--ink-muted)] uppercase">
-            Bestätigt
-          </h3>
-          {confirmed.length === 0 ? (
-            <p className="mt-2 text-sm text-[var(--ink-muted)]">Keine.</p>
-          ) : (
-            <ul className="mt-2 space-y-3">
-              {confirmed.map((place) => (
-                <li
-                  key={place.id}
-                  className="border-b border-[var(--ink-line)] pb-3 text-sm"
-                >
-                  <p className="font-medium text-[var(--ink)]">{place.name}</p>
-                  <p className="break-all text-xs text-[var(--ink-muted)]">
-                    {place.sourcePageUrl}
-                    {place.profileJson ? " · Scan-Profil" : " · nur Quelle"}
-                  </p>
-                  <button
-                    type="button"
-                    className="mt-2 inline-flex min-h-11 items-center gap-1 text-xs text-[var(--ink-muted)]"
-                    onClick={() => void dismiss(place.id)}
-                  >
-                    <Trash2 className="size-3.5" aria-hidden />
-                    Aus dem Katalog
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+        <PlaceSection title="Bestätigt" empty="Keine.">
+          {confirmed.map((place) => (
+            <PlaceEditor
+              key={place.id}
+              place={place}
+              url={urls[place.id] ?? ""}
+              ranked={probes[place.id]}
+              busy={busy === place.id}
+              statusLine={
+                catalogScanLabel(place.profileJson, place.scan ?? null) ??
+                "nur Quelle"
+              }
+              onUrl={(value) =>
+                setUrls((current) => ({ ...current, [place.id]: value }))
+              }
+              onProbe={() => void probe(place.id)}
+              onQuelle={() => void confirm(place.id, null, urls[place.id] ?? "")}
+              onAdopt={(profile, sourcePageUrl) =>
+                void confirm(place.id, profile, sourcePageUrl)
+              }
+              onDismiss={() => void dismiss(place.id)}
+            />
+          ))}
+        </PlaceSection>
 
-        <section>
-          <h3 className="text-xs tracking-[0.14em] text-[var(--ink-muted)] uppercase">
-            Entdeckt
-          </h3>
-          {pending.length === 0 ? (
-            <p className="mt-2 text-sm text-[var(--ink-muted)]">Keine.</p>
-          ) : (
-            <ul className="mt-2 space-y-4">
-              {pending.map((place) => {
-                const url = urls[place.id] ?? "";
-                const ranked = probes[place.id];
-                return (
-                  <li
-                    key={place.id}
-                    className="border-b border-[var(--ink-line)] pb-3"
-                  >
-                    <p className="text-sm font-medium text-[var(--ink)]">
-                      {place.name}
-                    </p>
-                    <p className="text-xs text-[var(--ink-muted)]">
-                      {place.origin === "suggestion" ? "Vorschlag" : "Scan"}
-                    </p>
-                    <input
-                      value={url}
-                      onChange={(event) =>
-                        setUrls((current) => ({
-                          ...current,
-                          [place.id]: event.target.value,
-                        }))
-                      }
-                      placeholder="Original-Source page https://…"
-                      className="mt-2 min-h-11 w-full border border-[var(--ink-line)] bg-transparent px-3 text-sm"
-                    />
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        disabled={busy === place.id}
-                        className="inline-flex min-h-11 items-center border border-[var(--ink-line)] px-3 text-sm disabled:opacity-50"
-                        onClick={() => void probe(place.id)}
-                      >
-                        Probe
-                      </button>
-                      <button
-                        type="button"
-                        disabled={busy === place.id}
-                        className="inline-flex min-h-11 items-center border border-[var(--ink)] px-3 text-sm disabled:opacity-50"
-                        onClick={() => void confirm(place.id, null, url)}
-                      >
-                        Nur Quelle
-                      </button>
-                      <button
-                        type="button"
-                        className="inline-flex min-h-11 items-center px-2 text-[var(--ink-muted)]"
-                        aria-label={`${place.name} verwerfen`}
-                        onClick={() => void dismiss(place.id)}
-                      >
-                        <Trash2 className="size-4" aria-hidden />
-                      </button>
-                    </div>
-                    {ranked && ranked.length === 0 ? (
-                      <p className="mt-2 text-xs text-[var(--ink-muted)]">
-                        Keine Familie.
-                      </p>
-                    ) : null}
-                    {ranked && ranked.length > 0 ? (
-                      <ul className="mt-2 space-y-2">
-                        {ranked.map((candidate) => (
-                          <li
-                            key={`${candidate.family}-${candidate.profile.itemSelector ?? ""}-${candidate.fetchedUrl ?? ""}`}
-                            className="text-xs text-[var(--ink-muted)]"
-                          >
-                            <p className="text-sm text-[var(--ink)]">
-                              {candidate.family}
-                              {candidate.profile.itemSelector
-                                ? ` · ${candidate.profile.itemSelector}`
-                                : ""}
-                            </p>
-                            <p>{candidate.reason}</p>
-                            <p>
-                              {candidate.samples
-                                .map((sample) => sample.title)
-                                .join(" · ")}
-                            </p>
-                            <button
-                              type="button"
-                              disabled={busy === place.id}
-                              className="mt-1 inline-flex min-h-11 items-center border border-[var(--ink)] px-3 text-sm text-[var(--ink)] disabled:opacity-50"
-                              onClick={() =>
-                                void confirm(
-                                  place.id,
-                                  candidate.profile,
-                                  candidate.fetchedUrl || url,
-                                )
-                              }
-                            >
-                              Familie übernehmen
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : null}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
+        <PlaceSection title="Entdeckt" empty="Keine.">
+          {pending.map((place) => (
+            <PlaceEditor
+              key={place.id}
+              place={place}
+              url={urls[place.id] ?? ""}
+              ranked={probes[place.id]}
+              busy={busy === place.id}
+              statusLine={place.origin === "suggestion" ? "Vorschlag" : "Scan"}
+              onUrl={(value) =>
+                setUrls((current) => ({ ...current, [place.id]: value }))
+              }
+              onProbe={() => void probe(place.id)}
+              onQuelle={() => void confirm(place.id, null, urls[place.id] ?? "")}
+              onAdopt={(profile, sourcePageUrl) =>
+                void confirm(place.id, profile, sourcePageUrl)
+              }
+              onDismiss={() => void dismiss(place.id)}
+            />
+          ))}
+        </PlaceSection>
 
         <section>
           <h3 className="text-xs tracking-[0.14em] text-[var(--ink-muted)] uppercase">
@@ -453,5 +368,125 @@ export function CatalogAdminPanel({ revision }: { revision: number }) {
         </section>
       </div>
     </details>
+  );
+}
+
+function PlaceSection({
+  title,
+  empty,
+  children,
+}: {
+  title: string;
+  empty: string;
+  children: ReactNode;
+}) {
+  return (
+    <section>
+      <h3 className="text-xs tracking-[0.14em] text-[var(--ink-muted)] uppercase">
+        {title}
+      </h3>
+      {Children.count(children) === 0 ? (
+        <p className="mt-2 text-sm text-[var(--ink-muted)]">{empty}</p>
+      ) : (
+        <ul className="mt-2 space-y-4">{children}</ul>
+      )}
+    </section>
+  );
+}
+
+function PlaceEditor({
+  place,
+  url,
+  ranked,
+  busy,
+  statusLine,
+  onUrl,
+  onProbe,
+  onQuelle,
+  onAdopt,
+  onDismiss,
+}: {
+  place: CatalogPlaceRow;
+  url: string;
+  ranked: ProbeCandidate[] | undefined;
+  busy: boolean;
+  statusLine: string;
+  onUrl: (value: string) => void;
+  onProbe: () => void;
+  onQuelle: () => void;
+  onAdopt: (profile: ProbeCandidate["profile"], sourcePageUrl: string) => void;
+  onDismiss: () => void;
+}) {
+  return (
+    <li className="border-b border-[var(--ink-line)] pb-3">
+      <p className="text-sm font-medium text-[var(--ink)]">{place.name}</p>
+      <p className="text-xs text-[var(--ink-muted)]">{statusLine}</p>
+      <input
+        value={url}
+        onChange={(event) => onUrl(event.target.value)}
+        placeholder="Original-Source page https://…"
+        aria-label={`Source page ${place.name}`}
+        className="mt-2 min-h-11 w-full border border-[var(--ink-line)] bg-transparent px-3 text-sm"
+      />
+      <div className="mt-2 flex flex-wrap gap-2">
+        <button
+          type="button"
+          disabled={busy}
+          className="inline-flex min-h-11 items-center border border-[var(--ink-line)] px-3 text-sm disabled:opacity-50"
+          onClick={onProbe}
+        >
+          Probe
+        </button>
+        <button
+          type="button"
+          disabled={busy}
+          className="inline-flex min-h-11 items-center border border-[var(--ink)] px-3 text-sm disabled:opacity-50"
+          onClick={onQuelle}
+        >
+          Nur Quelle
+        </button>
+        <button
+          type="button"
+          disabled={busy}
+          className="inline-flex min-h-11 items-center gap-1 px-2 text-xs text-[var(--ink-muted)] disabled:opacity-50"
+          onClick={onDismiss}
+        >
+          <Trash2 className="size-3.5" aria-hidden />
+          Aus dem Katalog
+        </button>
+      </div>
+      {ranked && ranked.length === 0 ? (
+        <p className="mt-2 text-xs text-[var(--ink-muted)]">Keine Familie.</p>
+      ) : null}
+      {ranked && ranked.length > 0 ? (
+        <ul className="mt-2 space-y-2">
+          {ranked.map((candidate) => (
+            <li
+              key={`${candidate.family}-${candidate.profile.itemSelector ?? ""}-${candidate.fetchedUrl ?? ""}`}
+              className="text-xs text-[var(--ink-muted)]"
+            >
+              <p className="text-sm text-[var(--ink)]">
+                {candidate.family}
+                {candidate.profile.itemSelector
+                  ? ` · ${candidate.profile.itemSelector}`
+                  : ""}
+              </p>
+              <p>{candidate.reason}</p>
+              <p>{candidate.samples.map((sample) => sample.title).join(" · ")}</p>
+              <button
+                type="button"
+                disabled={busy}
+                className="mt-1 inline-flex min-h-11 items-center border border-[var(--ink)] px-3 text-sm text-[var(--ink)] disabled:opacity-50"
+                onClick={() =>
+                  onAdopt(candidate.profile, candidate.fetchedUrl || url)
+                }
+              >
+                Familie übernehmen
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </li>
   );
 }
