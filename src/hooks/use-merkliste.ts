@@ -16,6 +16,7 @@ import {
 import { isValidListId } from "@/packages/merkliste/list-id";
 import {
   getOrCreateMerklisteCredentials,
+  merklisteRemoteClaimed,
   mintMerklisteCredentials,
   parseCredentialExport,
   readMerklisteCredentials,
@@ -44,6 +45,7 @@ import {
 } from "@/packages/merkliste/sync";
 import {
   labelForIncomingMerkliste,
+  merklisteClaimedForeignNotice,
   parseListeQueryParam,
 } from "@/packages/merkliste/switch";
 import { WRITE_TOKEN_HEADER } from "@/packages/merkliste/write-token";
@@ -340,27 +342,31 @@ export function useMerkliste() {
           handle: incoming?.handle ?? null,
           shareCode: incoming?.shareCode ?? null,
         });
-        const key = `${existing.listId}->${targetListId}`;
-        const adopt = await askSwitch(label, key);
-        if (cancelled) return;
-        const decided = resolveHydrateCredentials({
-          existing,
-          targetListId,
-          remoteExists: Boolean(incoming),
-          adoptIncoming: adopt,
-        });
-        credentials = decided.credentials;
-        if (adopt && decided.skippedUnwritableRemote) {
-          hydrateNotice =
-            "Ohne deinen privaten Link kein Schreibzugriff — Liste nicht gewechselt.";
-        } else if (adopt) {
-          memoryHandle = null;
+        const remoteClaimed = merklisteRemoteClaimed(incoming);
+        if (remoteClaimed) {
+          // Claimed foreign list without Write: refuse honestly — no false Wechseln.
+          credentials = existing;
+          hydrateNotice = merklisteClaimedForeignNotice(label);
+        } else {
+          const key = `${existing.listId}->${targetListId}`;
+          const adopt = await askSwitch(label, key);
+          if (cancelled) return;
+          const decided = resolveHydrateCredentials({
+            existing,
+            targetListId,
+            remoteExists: false,
+            adoptIncoming: adopt,
+          });
+          credentials = decided.credentials;
+          if (adopt) {
+            memoryHandle = null;
+          }
         }
       } else if (!existing && targetListId) {
         const decided = resolveHydrateCredentials({
           existing: null,
           targetListId,
-          remoteExists: Boolean(incoming),
+          remoteExists: merklisteRemoteClaimed(incoming),
         });
         credentials = decided.credentials;
         if (decided.skippedUnwritableRemote) {

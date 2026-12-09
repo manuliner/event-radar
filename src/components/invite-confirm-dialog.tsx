@@ -14,6 +14,8 @@ import { Button } from "@/components/ui/button";
 type InviteConfirmDialogProps = {
   open: boolean;
   friendLabel: string | null;
+  /** Existing Handle tip — stay on your Merkliste; invite only links friends. */
+  ownHandleTip?: string | null;
   loading: boolean;
   onConfirm: () => void;
   onDecline: () => void;
@@ -22,6 +24,7 @@ type InviteConfirmDialogProps = {
 export function InviteConfirmDialog({
   open,
   friendLabel,
+  ownHandleTip = null,
   loading,
   onConfirm,
   onDecline,
@@ -40,6 +43,12 @@ export function InviteConfirmDialog({
             {friendLabel
               ? `Mit ${friendLabel} als Freunde verbinden? Dann seht ihr unter Gemeinsam, wohin ihr beide wollt.`
               : "Diese Einladung annehmen und als Freunde verbinden?"}
+            {ownHandleTip ? (
+              <>
+                {" "}
+                {ownHandleTip}
+              </>
+            ) : null}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

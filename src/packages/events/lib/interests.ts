@@ -163,6 +163,34 @@ export function filterDismissedEvents(
   return events.filter((event) => interests[event.id]?.hidden === true);
 }
 
+/** Alle feed rows: optionally keep hidden Events inline (filters already applied). */
+export function filterAlleFeedEvents(
+  events: readonly Event[],
+  interests: InterestMap,
+  options: { includeHidden: boolean },
+): Event[] {
+  if (options.includeHidden) return [...events];
+  return filterOutDismissedEvents(events, interests);
+}
+
+/**
+ * True when Alle looks empty only because hidden rows are filtered out
+ * (toggle still off).
+ */
+export function alleEmptyOnlyDueToHides(
+  events: readonly Event[],
+  interests: InterestMap,
+  includeHidden: boolean,
+): boolean {
+  if (includeHidden) return false;
+  if (filterOutDismissedEvents(events, interests).length > 0) return false;
+  return filterDismissedEvents(events, interests).length > 0;
+}
+
+export function alleHiddenEmptyHint(): string {
+  return "Keine sichtbaren Termine — ggf. Ausgeblendete anzeigen.";
+}
+
 /**
  * Events still open for the swipe deck: Finder close reason is unset.
  * Keeps Feed chronology.

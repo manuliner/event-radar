@@ -53,3 +53,13 @@ export function merklisteSwitchPrompt(label: string | null): string {
   }
   return `Zu ${trimmed} wechseln? Die Merkliste auf diesem Gerät wird ersetzt.`;
 }
+
+/**
+ * Honest refusal when `?liste=` points at a claimed foreign Merkliste without
+ * Write — Wechseln cannot take ownership; only the Geräte-Link can.
+ */
+export function merklisteClaimedForeignNotice(label: string | null): string {
+  const trimmed = label?.trim() ?? "";
+  const who = trimmed ? `${trimmed} ` : "";
+  return `${who}ist schon vergeben — ohne deinen Geräte-Link kein Schreibzugriff. Liste nicht gewechselt. Unter Gemeinsam → „Auf einem anderen Gerät“ findest du den privaten Link.`;
+}

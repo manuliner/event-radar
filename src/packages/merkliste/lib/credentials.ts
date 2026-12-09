@@ -1,3 +1,4 @@
+import type { MerklisteHandle } from "./handle";
 import { isValidListId, createListId } from "./list-id";
 import {
   isValidShareCode,
@@ -283,6 +284,21 @@ export type HydrateCredentialResolution = {
    */
   skippedUnwritableRemote: boolean;
 };
+
+/**
+ * Whether a lists GET payload represents a claimed Merkliste.
+ * Empty hex shells (`shareCode`/`handle` null) are unclaimed — do not treat
+ * them as `remoteExists` for hydrate.
+ */
+export function merklisteRemoteClaimed(
+  payload: {
+    shareCode: string | null;
+    handle: MerklisteHandle | null;
+  } | null,
+): boolean {
+  if (!payload) return false;
+  return Boolean(payload.shareCode || payload.handle);
+}
 
 /**
  * Choose hydrate credentials without minting a dead Write token for an

@@ -61,7 +61,8 @@ describe("Merkliste Share code", () => {
   it("builds a messenger text with the code on its own line", () => {
     const text = merklisteShareText("AB3K-7N2Q");
     expect(text).toContain("Event Radar");
-    expect(text).toContain("Freunde");
+    expect(text).toMatch(/Einladung/i);
+    expect(text).not.toMatch(/unter Freunde einfügen/i);
     expect(text).toMatch(/\n\nAB3K-7N2Q$/);
     expect(parseMerklisteShareInput(text)).toBe("AB3K7N2Q");
   });

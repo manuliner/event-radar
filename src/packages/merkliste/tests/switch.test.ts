@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   labelForIncomingMerkliste,
+  merklisteClaimedForeignNotice,
   merklisteSwitchPrompt,
   parseListeQueryParam,
 } from "@/packages/merkliste/switch";
@@ -75,6 +76,20 @@ describe("merklisteSwitchPrompt", () => {
     );
     expect(merklisteSwitchPrompt("  ")).toBe(
       "Zu dieser Merkliste wechseln? Die bisherige auf diesem Gerät wird ersetzt.",
+    );
+  });
+});
+
+describe("merklisteClaimedForeignNotice", () => {
+  it("refuses Write takeover and points to the Geräte-Link", () => {
+    expect(merklisteClaimedForeignNotice("Ada#4821")).toMatch(
+      /Geräte-Link|privaten Link/i,
+    );
+    expect(merklisteClaimedForeignNotice("Ada#4821")).toMatch(
+      /nicht gewechselt|kein Schreibzugriff|bleibt/i,
+    );
+    expect(merklisteClaimedForeignNotice(null)).toMatch(
+      /Geräte-Link|privaten Link/i,
     );
   });
 });

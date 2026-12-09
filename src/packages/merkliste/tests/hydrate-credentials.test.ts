@@ -4,7 +4,40 @@ import {
   isValidWriteToken,
 } from "@/packages/merkliste/write-token";
 import { createListId, isValidListId } from "@/packages/merkliste/list-id";
-import { resolveHydrateCredentials } from "@/packages/merkliste/credentials";
+import {
+  merklisteRemoteClaimed,
+  resolveHydrateCredentials,
+} from "@/packages/merkliste/credentials";
+
+describe("merklisteRemoteClaimed", () => {
+  it("treats an empty hex API shell (no shareCode/handle) as unclaimed", () => {
+    expect(
+      merklisteRemoteClaimed({
+        shareCode: null,
+        handle: null,
+      }),
+    ).toBe(false);
+  });
+
+  it("treats a missing payload as unclaimed", () => {
+    expect(merklisteRemoteClaimed(null)).toBe(false);
+  });
+
+  it("treats shareCode or Handle as a claimed Merkliste", () => {
+    expect(
+      merklisteRemoteClaimed({
+        shareCode: "AB3K7N2Q",
+        handle: null,
+      }),
+    ).toBe(true);
+    expect(
+      merklisteRemoteClaimed({
+        shareCode: null,
+        handle: { displayName: "Ada", nameTag: "4821" },
+      }),
+    ).toBe(true);
+  });
+});
 
 describe("resolveHydrateCredentials", () => {
   it("mints a personal Merkliste when first visiting an already-claimed ?liste=", () => {
@@ -26,6 +59,21 @@ describe("resolveHydrateCredentials", () => {
       existing: null,
       targetListId,
       remoteExists: false,
+    });
+    expect(decided.credentials.listId).toBe(targetListId);
+    expect(decided.skippedUnwritableRemote).toBe(false);
+  });
+
+  it("claims a bare ?liste= hex when hydrate only saw an empty shell", () => {
+    const targetListId = createListId();
+    const emptyShellClaimed = merklisteRemoteClaimed({
+      shareCode: null,
+      handle: null,
+    });
+    const decided = resolveHydrateCredentials({
+      existing: null,
+      targetListId,
+      remoteExists: emptyShellClaimed,
     });
     expect(decided.credentials.listId).toBe(targetListId);
     expect(decided.skippedUnwritableRemote).toBe(false);

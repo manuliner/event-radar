@@ -1,6 +1,9 @@
 export {
   adjustSaveCount,
+  alleEmptyOnlyDueToHides,
+  alleHiddenEmptyHint,
   countInterestDecisions,
+  filterAlleFeedEvents,
   filterDismissedEvents,
   filterNewSwipeCandidates,
   filterOutDismissedEvents,

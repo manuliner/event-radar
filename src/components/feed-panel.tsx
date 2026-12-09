@@ -24,7 +24,11 @@ import {
   parseEventShareParams,
   shouldOfferEventShareConnect,
 } from "@/packages/merkliste/event-share";
-import { isValidInviteId } from "@/packages/merkliste/invite";
+import {
+  inviteConfirmOwnHandleTip,
+  isValidInviteId,
+} from "@/packages/merkliste/invite";
+import { formatHandle } from "@/packages/merkliste/handle";
 import {
   hasCompletedOnboarding,
   markOnboardingCompleted,
@@ -54,10 +58,12 @@ import {
 } from "@/packages/events/feed";
 import {
   adjustSaveCount,
+  alleEmptyOnlyDueToHides,
+  alleHiddenEmptyHint,
   countInterestDecisions,
+  filterAlleFeedEvents,
   filterDismissedEvents,
   filterNewSwipeCandidates,
-  filterOutDismissedEvents,
   filterSavedEvents,
   filterSwipeCandidates,
   getInterestEntry,
@@ -239,7 +245,9 @@ function FeedPanelInner({
   const venueFiltered = filterEventsByVenue(upcoming, venueFilter);
   const tagFiltered = filterEventsByTag(venueFiltered, tagFilter);
   const filtered = filterEventsByDate(tagFiltered, dateFilter);
-  const alleEvents = filterOutDismissedEvents(filtered, interests);
+  const alleEvents = filterAlleFeedEvents(filtered, interests, {
+    includeHidden: showDismissed,
+  });
   const savedEvents = filterSavedEvents(filtered, interests);
   const swipeCandidates = filterSwipeCandidates(filtered, interests);
   const newSwipeCandidates = filterNewSwipeCandidates(
@@ -248,7 +256,12 @@ function FeedPanelInner({
     knownEventIds,
   );
   const hasAnyDecisions = counts.saved > 0;
-  const dismissedEvents = filterDismissedEvents(upcoming, interests);
+  const dismissedInFiltered = filterDismissedEvents(filtered, interests);
+  const emptyOnlyDueToHides = alleEmptyOnlyDueToHides(
+    filtered,
+    interests,
+    showDismissed,
+  );
   const feedIds = events.map((event) => event.id);
   const filtersActive =
     venueFilter !== "alle" ||
@@ -820,6 +833,9 @@ function FeedPanelInner({
       <InviteConfirmDialog
         open={Boolean(pendingInviteId)}
         friendLabel={pendingInviteLabel}
+        ownHandleTip={
+          handle ? inviteConfirmOwnHandleTip(formatHandle(handle)) : null
+        }
         loading={inviteAccepting}
         onConfirm={() => {
           void confirmPendingInvite();
@@ -878,6 +894,8 @@ function FeedPanelInner({
         savedCount={counts.saved}
         openCount={swipeCandidates.length}
         matchCount={matchCount}
+        handle={handle}
+        onOpenGemeinsam={() => setMode("gemeinsam")}
       />
 
       {fingerprint ? (
@@ -940,6 +958,11 @@ function FeedPanelInner({
               onTagChange={setTagFilter}
               onDateChange={setDateFilter}
               onClear={clearFilters}
+              showHidden={mode === "raw" ? showDismissed : undefined}
+              hiddenCount={mode === "raw" ? dismissedInFiltered.length : 0}
+              onShowHiddenChange={
+                mode === "raw" ? setShowDismissed : undefined
+              }
             />
           ) : null}
 
@@ -960,7 +983,7 @@ function FeedPanelInner({
                 Rechts swipen merkt · Links blendet aus (mit Rückgängig). Herz
                 merkt oder nimmt von der Merkliste, ohne auszublenden.
               </p>
-              {filtersActive && alleEvents.length === 0 ? (
+              {filtersActive && alleEvents.length === 0 && !emptyOnlyDueToHides ? (
                 <div className="mt-4">
                   <button
                     type="button"
@@ -971,19 +994,40 @@ function FeedPanelInner({
                   </button>
                 </div>
               ) : null}
-              <FeedList
-                events={alleEvents}
-                emptyMessage={feedEmptyMessage(
-                  venueFilter,
-                  tagFilter,
-                  dateFilter,
-                )}
-                interests={interests}
-                onToggleSaved={handleToggleSaved}
-                onDecide={handleAlleDecide}
-                saveCounts={saveCounts}
-                onShare={(event) => void shareEvent(event)}
-              />
+              {emptyOnlyDueToHides ? (
+                <div className="mt-4 space-y-3">
+                  <p className="text-sm text-[var(--ink-muted)]" role="status">
+                    {alleHiddenEmptyHint()}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setShowDismissed(true)}
+                    className="inline-flex min-h-11 items-center border border-[var(--ink-line)] px-3 text-sm hover:border-[var(--ink)]/40"
+                  >
+                    Ausgeblendete anzeigen
+                    {" · "}
+                    {dismissedInFiltered.length}
+                  </button>
+                </div>
+              ) : (
+                <FeedList
+                  events={alleEvents}
+                  emptyMessage={feedEmptyMessage(
+                    venueFilter,
+                    tagFilter,
+                    dateFilter,
+                  )}
+                  interests={interests}
+                  onToggleSaved={handleToggleSaved}
+                  onDecide={handleAlleDecide}
+                  onRestoreHidden={(eventId) => {
+                    restoreHidden(eventId);
+                    setToastMessage("Wieder in Alle.");
+                  }}
+                  saveCounts={saveCounts}
+                  onShare={(event) => void shareEvent(event)}
+                />
+              )}
               {canLoadLater ? (
                 <LaterEventsControl
                   remaining={remainingBeyond}
@@ -993,49 +1037,6 @@ function FeedPanelInner({
                     void loadThroughDays(throughDays + FEED_WINDOW_STEP_DAYS)
                   }
                 />
-              ) : null}
-              {counts.hidden > 0 ? (
-                <div className="mt-8 border-t border-[var(--ink-line)] pt-6">
-                  <button
-                    type="button"
-                    onClick={() => setShowDismissed((open) => !open)}
-                    className="inline-flex min-h-11 items-center text-sm text-[var(--ink-muted)] hover:text-[var(--ink)]"
-                  >
-                    {showDismissed ? "Ausgeblendete ausblenden" : "Ausgeblendete anzeigen"}
-                    {" · "}
-                    {counts.hidden}
-                  </button>
-                  {showDismissed ? (
-                    <div className="mt-4 space-y-3">
-                      <p className="text-sm text-[var(--ink-muted)]">
-                        Tippe „Wiederherstellen“, um einen Termin wieder in Alle
-                        zu bringen. Im Finder bleibt er zu.
-                      </p>
-                      <ul className="space-y-2">
-                        {dismissedEvents.map((event) => (
-                          <li
-                            key={event.id}
-                            className="flex items-center justify-between gap-3 border-b border-[var(--ink-line)] py-2"
-                          >
-                            <span className="min-w-0 truncate text-sm text-[var(--ink)]">
-                              {displayEventTitle(event.title)}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                restoreHidden(event.id);
-                                setToastMessage("Wieder in Alle.");
-                              }}
-                              className="inline-flex min-h-11 shrink-0 items-center border border-[var(--ink-line)] px-3 text-sm hover:border-[var(--ink)]/40"
-                            >
-                              Wiederherstellen
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ) : null}
-                </div>
               ) : null}
             </>
           ) : (

@@ -116,7 +116,13 @@ describe("onboarding copy + mailto", () => {
     expect(deviceRestoreLinkLabel()).toBe("Link kopieren");
     expect(deviceRestoreMailLabel()).toMatch(/E-Mail/i);
     expect(deviceTransferSectionTitle()).toBe("Auf einem anderen Gerät");
-    expect(deviceTransferIntroCopy()).toMatch(/Handy und Laptop/i);
+    expect(deviceTransferIntroCopy()).toMatch(
+      /dieselbe (Liste|Merkliste)|gleiche (Liste|Merkliste)/i,
+    );
+    expect(deviceTransferIntroCopy()).toMatch(/Einladung/i);
+    expect(deviceTransferIntroCopy()).toMatch(
+      /nur Freunde|nicht .*Liste|stellt .* nicht/i,
+    );
     expect(deviceKeyFallbackCopy()).toMatch(/Sicherungscode/i);
   });
 });
