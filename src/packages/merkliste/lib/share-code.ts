@@ -103,7 +103,7 @@ export function shareCodeFromPayload(value: unknown): string | null {
 }
 
 export const MERKLISTE_SHARE_INTRO =
-  "Hey, ich möchte mit dir mein Event Radar teilen. Wenn du diesen Code unter Freunde einfügst, siehst du, was ich mir gemerkt habe — und unter Gemeinsam, wohin wir beide wollen.";
+  "Hey, ich möchte mit dir mein Event Radar teilen. Das ist mein Share-Code — Freunde verbinden wir über eine Einladung unter Gemeinsam, nicht durch Einfügen dieses Codes.";
 
 /** Fallback messenger text when only a Share code is available (no Einladung link). */
 export function merklisteShareText(formattedCode: string): string {

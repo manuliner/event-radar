@@ -48,6 +48,12 @@ export function zusammenAbsoluteUrl(
 export const MERKLISTE_INVITE_SHARE_INTRO =
   "Hey, hier ist meine Event Radar Einladung. Öffne den Link — dann sind wir verbunden und sehen unter Gemeinsam, wohin wir beide wollen.";
 
+/** Tip when an Einladung opens while the visitor already has a Handle. */
+export function inviteConfirmOwnHandleTip(ownHandle: string): string {
+  const handle = ownHandle.trim();
+  return `Du bleibst ${handle}. Die Einladung verbindet nur Freunde — keine neue Merkliste.`;
+}
+
 /** UI phase for the Gemeinsam „Einladung teilen“ control. */
 export type InviteSharePhase =
   | "idle"

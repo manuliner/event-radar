@@ -3,6 +3,9 @@ import type { Event } from "@/packages/events";
 import {
   adjustSaveCount,
   countInterestDecisions,
+  alleEmptyOnlyDueToHides,
+  alleHiddenEmptyHint,
+  filterAlleFeedEvents,
   filterDismissedEvents,
   filterNewSwipeCandidates,
   filterOutDismissedEvents,
@@ -268,5 +271,29 @@ describe("interest counts and copy", () => {
     expect(saveCountLabel(0)).toBe("");
     expect(saveCountLabel(1)).toBe("1-mal gemerkt");
     expect(saveCountLabel(4)).toBe("4-mal gemerkt");
+  });
+});
+
+describe("Alle feed with Ausgeblendete anzeigen", () => {
+  it("keeps hidden rows out by default and includes them when toggled on", () => {
+    const interests = hideInterest(hideInterest({}, "a"), "b");
+    expect(ids(filterAlleFeedEvents(feed, interests, { includeHidden: false }))).toEqual([
+      "c",
+    ]);
+    expect(ids(filterAlleFeedEvents(feed, interests, { includeHidden: true }))).toEqual([
+      "a",
+      "b",
+      "c",
+    ]);
+  });
+
+  it("detects Alle empty solely because of hides", () => {
+    const interests = hideInterest(hideInterest(hideInterest({}, "a"), "b"), "c");
+    expect(alleEmptyOnlyDueToHides(feed, interests, false)).toBe(true);
+    expect(alleEmptyOnlyDueToHides(feed, interests, true)).toBe(false);
+    expect(alleEmptyOnlyDueToHides(feed, hideInterest({}, "a"), false)).toBe(
+      false,
+    );
+    expect(alleHiddenEmptyHint()).toMatch(/Ausgeblendete anzeigen/i);
   });
 });

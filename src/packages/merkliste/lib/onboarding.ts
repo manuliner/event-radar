@@ -105,7 +105,7 @@ export function deviceTransferSectionTitle(): string {
 }
 
 export function deviceTransferIntroCopy(): string {
-  return "Dieselbe Liste auf Handy und Laptop? Schick dir den Link oder kopiere ihn. Nur für dich — Freunde bekommen eine Einladung.";
+  return "Dieser Link = dieselbe Merkliste auf deinen Geräten. Eine Einladung verbindet nur Freunde — sie stellt deine Liste nicht wieder her.";
 }
 
 export function deviceKeyFallbackCopy(): string {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   connectionFromCounterpart,
+  inviteConfirmOwnHandleTip,
   inviteShareButtonLabel,
   inviteShareStatusMessage,
   merklisteInviteShareText,
@@ -37,6 +38,14 @@ describe("Einladung helpers", () => {
     expect(text).toContain("Event Radar");
     expect(text).toContain(`/?zusammen=${id}`);
     expect(text).toContain("Lina#4821");
+  });
+
+  it("tips that an existing Handle stays put when opening an Einladung", () => {
+    const tip = inviteConfirmOwnHandleTip("Lina#4821");
+    expect(tip).toContain("Lina#4821");
+    expect(tip).toMatch(/bleib/i);
+    expect(tip).toMatch(/Freunde|Einladung/i);
+    expect(tip).toMatch(/keine neue Merkliste|verbindet nur Freunde/i);
   });
 
   it("picks the counterpart connection from an accepted invite", () => {

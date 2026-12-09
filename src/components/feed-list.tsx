@@ -21,6 +21,7 @@ import {
   teaserDescription,
 } from "@/packages/events/feed";
 import {
+  isEventHidden,
   isEventSaved,
   saveCountLabel,
   saveCountMark,
@@ -44,6 +45,8 @@ type FeedListProps = {
   onToggleSaved?: (eventId: string) => void;
   /** Alle list swipe: left dismissed, right saved. */
   onDecide?: (eventId: string, decision: InterestDecision) => void;
+  /** Restore a hidden row when Ausgeblendete are shown inline. */
+  onRestoreHidden?: (eventId: string) => void;
   /** How often each Event was gemerkt across Merklisten. */
   saveCounts?: SaveCountMap;
   onShare?: (event: Event) => void;
@@ -294,7 +297,9 @@ type EventRowProps = {
   onToggle: () => void;
   subtitle: string | null;
   saved: boolean;
+  hidden: boolean;
   onToggleSaved?: (eventId: string) => void;
+  onRestoreHidden?: (eventId: string) => void;
   saveCount: number;
   onShare?: (event: Event) => void;
 };
@@ -306,7 +311,9 @@ function EventRow({
   onToggle,
   subtitle,
   saved,
+  hidden,
   onToggleSaved,
+  onRestoreHidden,
   saveCount,
   onShare,
 }: EventRowProps) {
@@ -314,9 +321,10 @@ function EventRow({
   const hasDescription = description.length > 0;
   const descriptionId = `event-desc-${event.id}`;
   const kindLabel = eventKindLabel(event);
-  const showHeart = Boolean(onToggleSaved);
-  const showShare = Boolean(onShare);
-  const showActions = showHeart || showShare;
+  const showHeart = Boolean(onToggleSaved) && !hidden;
+  const showShare = Boolean(onShare) && !hidden;
+  const showRestore = hidden && Boolean(onRestoreHidden);
+  const showActions = showHeart || showShare || showRestore;
   const countMark = saveCountMark(saveCount);
   const countLabel = saveCountLabel(saveCount);
   const place = eventPlace(event);
@@ -328,11 +336,13 @@ function EventRow({
             ? "grid-cols-[5.5rem_minmax(0,1fr)_auto] sm:grid-cols-[7.5rem_minmax(0,1fr)_auto]"
             : "grid-cols-[5.5rem_minmax(0,1fr)] sm:grid-cols-[7.5rem_minmax(0,1fr)]"
         } ${
-          hasDescription
+          hasDescription && !hidden
             ? "cursor-pointer transition-colors hover:bg-[color-mix(in_oklab,var(--canvas)_82%,#fff)]"
             : ""
-        } ${expanded ? "bg-[color-mix(in_oklab,var(--canvas)_86%,#fff)]" : ""}`}
-        onClick={hasDescription ? onToggle : undefined}
+        } ${expanded ? "bg-[color-mix(in_oklab,var(--canvas)_86%,#fff)]" : ""} ${
+          hidden ? "opacity-55" : ""
+        }`}
+        onClick={hasDescription && !hidden ? onToggle : undefined}
       >
         <div className="relative aspect-[4/5] overflow-hidden rounded-sm bg-[var(--ink)]/5 sm:aspect-[5/6]">
           <EventPreviewImage
@@ -353,6 +363,11 @@ function EventRow({
             {kindLabel ? (
               <span className="text-xs tracking-[0.12em] text-[var(--ink-muted)] uppercase">
                 {kindLabel}
+              </span>
+            ) : null}
+            {hidden ? (
+              <span className="border border-[var(--ink-line)] px-1.5 py-0.5 text-[0.65rem] tracking-[0.08em] text-[var(--ink-muted)] uppercase">
+                Ausgeblendet
               </span>
             ) : null}
           </div>
@@ -428,6 +443,18 @@ function EventRow({
             showActions ? "flex" : "hidden"
           }`}
         >
+          {showRestore ? (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onRestoreHidden?.(event.id);
+              }}
+              className="inline-flex min-h-11 items-center border border-[var(--ink-line)] px-3 text-sm text-[var(--ink)] hover:border-[var(--ink)]/40"
+            >
+              Wiederherstellen
+            </button>
+          ) : null}
           {showShare ? (
             <EventShareButton onShare={() => onShare?.(event)} />
           ) : null}
@@ -491,6 +518,7 @@ export function FeedList({
   interests,
   onToggleSaved,
   onDecide,
+  onRestoreHidden,
   saveCounts,
   onShare,
   defaultExpandedId,
@@ -627,15 +655,19 @@ export function FeedList({
             : "mt-8 flex flex-col gap-0 sm:mt-10"
         }
       >
-        {rows.map(({ event, when, day, dayKey, showDay }) => (
+        {rows.map(({ event, when, day, dayKey, showDay }) => {
+          const hidden = interests
+            ? isEventHidden(interests, event.id)
+            : false;
+          return (
           <li key={event.id}>
             {showDay && !hideDayHeaders ? (
               <DayHeader dayKey={dayKey} day={day} when={when} />
             ) : null}
             <SwipeableRow
-              enabled={Boolean(onDecide)}
+              enabled={Boolean(onDecide) && !hidden}
               onDecide={
-                onDecide
+                onDecide && !hidden
                   ? (decision) => onDecide(event.id, decision)
                   : undefined
               }
@@ -646,7 +678,9 @@ export function FeedList({
                 expanded={expandedId === event.id}
                 subtitle={subtitleFor?.(event) ?? null}
                 saved={interests ? isEventSaved(interests, event.id) : false}
+                hidden={hidden}
                 onToggleSaved={onToggleSaved}
+                onRestoreHidden={onRestoreHidden}
                 saveCount={saveCounts?.[event.id] ?? 0}
                 onShare={onShare}
                 onToggle={() =>
@@ -657,7 +691,8 @@ export function FeedList({
               />
             </SwipeableRow>
           </li>
-        ))}
+          );
+        })}
       </ol>
     </div>
   );

@@ -21,6 +21,10 @@ type FeedFilterBarProps = {
   onTagChange: (next: TagFilter) => void;
   onDateChange: (next: DateFilter) => void;
   onClear: () => void;
+  /** Alle: show hidden rows inline. Omit when not applicable. */
+  showHidden?: boolean;
+  hiddenCount?: number;
+  onShowHiddenChange?: (next: boolean) => void;
 };
 
 function venueSummary(
@@ -66,6 +70,9 @@ export function FeedFilterBar({
   onTagChange,
   onDateChange,
   onClear,
+  showHidden,
+  hiddenCount = 0,
+  onShowHiddenChange,
 }: FeedFilterBarProps) {
   const [open, setOpen] = useState(false);
   const chips = [
@@ -74,6 +81,10 @@ export function FeedFilterBar({
     dateSummary(dateFilter),
   ].filter((value): value is string => Boolean(value));
   const active = chips.length > 0;
+  const canToggleHidden =
+    typeof showHidden === "boolean" &&
+    typeof onShowHiddenChange === "function" &&
+    hiddenCount > 0;
 
   return (
     <div className="mt-4">
@@ -111,6 +122,23 @@ export function FeedFilterBar({
           >
             <X className="size-3.5" aria-hidden />
             Filter zurücksetzen
+          </button>
+        ) : null}
+        {canToggleHidden ? (
+          <button
+            type="button"
+            aria-pressed={showHidden}
+            onClick={() => onShowHiddenChange(!showHidden)}
+            className={cn(
+              "inline-flex min-h-11 items-center border px-3 text-sm transition-colors",
+              showHidden
+                ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--canvas)]"
+                : "border-[var(--ink-line)] text-[var(--ink-muted)] hover:border-[var(--ink)]/40 hover:text-[var(--ink)]",
+            )}
+          >
+            Ausgeblendete anzeigen
+            {" · "}
+            {hiddenCount}
           </button>
         ) : null}
         <span className="text-xs text-[var(--ink-muted)]">
