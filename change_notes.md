@@ -5,23 +5,18 @@
 
 ## 🎉 What's New
 
-<!-- Add new features here -->
-
 ## 🐛 Bug Fixes
 
-<!-- Add bug fixes here -->
+- Event-Vorschlag zeigt Datum und Wochentag inline, wenn Day-Header ausgeblendet sind — vorher nur die Uhrzeit (z. B. „18:30“ ohne „17.12.2026“)
+- Location-Hinweise, die nur den Venue-Namen wiederholen (z. B. „P8 P8“), werden unterdrückt
 
 ## 🔧 Improvements
 
-<!-- Add improvements here -->
+- Scan-Tests pinnten die Uhr, damit Fixtures mit `startsAt` 2026-12-10 nach dem 15. Dezember nicht als „vergangen“ weggefiltert werden und CI leer scheitert
 
 ## 📚 Documentation
 
-<!-- Add documentation changes here -->
-
 ## ⚠️ Breaking Changes
-
-<!-- Add breaking changes here (if any) -->
 
 ---
 *This file is automatically converted to release notes during production release.*
