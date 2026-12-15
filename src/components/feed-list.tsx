@@ -10,7 +10,11 @@ import {
 import { DayScrollRail, feedDayElementId } from "@/components/day-scroll-rail";
 import { EventShareButton } from "@/components/event-share-button";
 import type { Event } from "@/packages/events";
-import { formatDayHeading, formatEventWhen } from "@/packages/events/dates";
+import {
+  formatDayHeading,
+  formatEventWhen,
+  formatEventWhenLine,
+} from "@/packages/events/dates";
 import { eventKindLabel } from "@/packages/events/tags";
 import {
   calendarDayKey,
@@ -293,6 +297,8 @@ function DayHeader({
 type EventRowProps = {
   event: Event;
   when: ReturnType<typeof formatEventWhen>;
+  /** When day headers are off (Event-Vorschlag), show weekday+date inline. */
+  showInlineDate?: boolean;
   expanded: boolean;
   onToggle: () => void;
   subtitle: string | null;
@@ -307,6 +313,7 @@ type EventRowProps = {
 function EventRow({
   event,
   when,
+  showInlineDate = false,
   expanded,
   onToggle,
   subtitle,
@@ -358,7 +365,9 @@ function EventRow({
               dateTime={event.startsAt}
               className="font-mono text-sm tabular-nums text-[var(--signal)]"
             >
-              {when.time || "ganztägig"}
+              {showInlineDate
+                ? formatEventWhenLine(when)
+                : when.time || "ganztägig"}
             </time>
             {kindLabel ? (
               <span className="text-xs tracking-[0.12em] text-[var(--ink-muted)] uppercase">
@@ -675,6 +684,7 @@ export function FeedList({
               <EventRow
                 event={event}
                 when={when}
+                showInlineDate={hideDayHeaders}
                 expanded={expandedId === event.id}
                 subtitle={subtitleFor?.(event) ?? null}
                 saved={interests ? isEventSaved(interests, event.id) : false}

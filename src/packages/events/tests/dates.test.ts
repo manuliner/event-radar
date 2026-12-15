@@ -5,6 +5,7 @@ import {
   throughDaysToCover,
   formatDayHeading,
   formatEventWhen,
+  formatEventWhenLine,
   isBeyondFeedHorizon,
   isPast,
   parseFlexibleDateTime,
@@ -114,6 +115,37 @@ describe("formatEventWhen (Europe/Berlin display)", () => {
       day: "01.12.2026",
       time: "20:00",
     });
+  });
+});
+
+describe("formatEventWhenLine", () => {
+  it("joins weekday, calendar day, and time", () => {
+    expect(
+      formatEventWhenLine({
+        weekday: "Do",
+        day: "17.12.2026",
+        time: "18:30",
+      }),
+    ).toBe("Do 17.12.2026 · 18:30");
+  });
+
+  it("uses ganztägig when time is empty", () => {
+    expect(
+      formatEventWhenLine({
+        weekday: "Fr.",
+        day: "04.12.2026",
+        time: "",
+      }),
+    ).toBe("Fr. 04.12.2026 · ganztägig");
+  });
+
+  it("falls back to time alone when calendar parts are missing", () => {
+    expect(
+      formatEventWhenLine({ weekday: "", day: "", time: "18:30" }),
+    ).toBe("18:30");
+    expect(
+      formatEventWhenLine({ weekday: "", day: "", time: "" }),
+    ).toBe("ganztägig");
   });
 });
 

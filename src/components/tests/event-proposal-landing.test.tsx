@@ -50,6 +50,31 @@ describe("EventProposalLanding", () => {
     expect(container.textContent).not.toContain("Mit Ada verbinden");
   });
 
+  it("shows the calendar date inline when day headers are hidden", () => {
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+    act(() => {
+      root.render(
+        <EventProposalLanding
+          headline="Ada schlägt die folgende Veranstaltung vor:"
+          event={{
+            ...event,
+            title: "Normal – Eine Besichtigung des Wahns",
+            startsAt: "2026-12-17T18:30:00",
+            locationHint: "P8",
+          }}
+        />,
+      );
+    });
+    const text = container.textContent ?? "";
+    expect(text).toContain("17.12.2026");
+    expect(text).toContain("18:30");
+    // Venue name and identical locationHint must not both render as "P8 P8"
+    expect(text).toContain("P8");
+    expect(text).not.toMatch(/P8\s*P8/);
+  });
+
   it("keeps the headline and shows the missing copy when the Event is gone", () => {
     container = document.createElement("div");
     document.body.appendChild(container);
