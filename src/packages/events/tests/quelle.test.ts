@@ -113,7 +113,31 @@ describe("eventPlace", () => {
     ).toMatchObject({
       name: "ZKM",
       shortName: "ZKM",
-      locationHint: "ZKM",
+      locationHint: null,
+    });
+  });
+
+  it("drops a locationHint that only repeats the Venue name", () => {
+    expect(
+      eventPlace({
+        venueId: "p8",
+        locationHint: "P8",
+      }),
+    ).toMatchObject({
+      name: "P8",
+      locationHint: null,
+    });
+  });
+
+  it("keeps a distinct locationHint under the Venue name", () => {
+    expect(
+      eventPlace({
+        venueId: "p8",
+        locationHint: "Hinterhof",
+      }),
+    ).toMatchObject({
+      name: "P8",
+      locationHint: "Hinterhof",
     });
   });
 

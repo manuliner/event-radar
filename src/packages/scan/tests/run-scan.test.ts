@@ -175,6 +175,7 @@ describe("createScanService", () => {
     const scan = createScanService({
       runners: counting,
       ttlMs: 60_000,
+      now: () => new Date("2026-12-01T12:00:00+01:00"),
       storage: {
         async read() {
           return null;
@@ -388,6 +389,7 @@ describe("createScanService", () => {
     const scan = createScanService({
       runners: counting,
       ttlMs: 60_000,
+      now: () => new Date("2026-12-01T12:00:00+01:00"),
       storage: {
         async read() {
           return null;
@@ -741,6 +743,7 @@ describe("createScanService", () => {
         },
       ],
       ttlMs: 60_000,
+      now: () => new Date("2026-12-01T12:00:00+01:00"),
       storage: {
         async read() {
           return null;
@@ -942,6 +945,7 @@ describe("createScanService", () => {
         },
       ],
       ttlMs: 60_000,
+      now: () => new Date("2026-12-01T12:00:00+01:00"),
       storage: {
         async read() {
           return null;

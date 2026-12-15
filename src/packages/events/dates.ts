@@ -4,6 +4,7 @@ export {
   dateKey,
   formatDayHeading,
   formatEventWhen,
+  formatEventWhenLine,
   FEED_WINDOW_DAYS,
   FEED_WINDOW_STEP_DAYS,
   FEED_HORIZON_MAX_DAYS,

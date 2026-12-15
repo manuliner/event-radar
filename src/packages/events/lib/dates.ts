@@ -266,3 +266,17 @@ export function formatEventWhen(iso: string): {
 
   return { day, time, weekday };
 }
+
+/**
+ * Single-line when label for contexts without a day header (Finder,
+ * Event-Vorschlag). Missing calendar parts fall back to time / ganztägig.
+ */
+export function formatEventWhenLine(when: {
+  day: string;
+  time: string;
+  weekday: string;
+}): string {
+  const time = when.time || "ganztägig";
+  const head = [when.weekday, when.day].filter(Boolean).join(" ");
+  return head ? `${head} · ${time}` : time;
+}

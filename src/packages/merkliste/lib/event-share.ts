@@ -1,3 +1,4 @@
+import { formatEventWhenLine } from "@/packages/events/dates";
 import { isValidEventFingerprint } from "@/packages/events/merge";
 import { isValidInviteId } from "./invite";
 
@@ -51,9 +52,7 @@ export function eventShareWhenLine(when: {
   time: string;
   weekday: string;
 }): string {
-  const time = when.time || "ganztägig";
-  const head = [when.weekday, when.day].filter(Boolean).join(" ");
-  return head ? `${head} · ${time}` : time;
+  return formatEventWhenLine(when);
 }
 
 /** OS share / clipboard text: title, when · venue, then the Event-Vorschlag URL. */

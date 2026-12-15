@@ -1,4 +1,8 @@
-import { codeVenue, isAggregatorVenue } from "@/packages/venues";
+import {
+  codeVenue,
+  isAggregatorVenue,
+  normalizePlaceName,
+} from "@/packages/venues";
 import type { Event } from "./types";
 
 export type EventSourceRef = Event["sources"][number];
@@ -80,11 +84,18 @@ export function eventPlace(
     };
   }
   const venue = codeVenue(event.venueId);
+  const name = venue?.name ?? event.venueId;
+  const shortName = venue?.shortName ?? event.venueId;
+  const hintKey = hint ? normalizePlaceName(hint) : "";
+  const redundantHint =
+    Boolean(hintKey) &&
+    (hintKey === normalizePlaceName(name) ||
+      hintKey === normalizePlaceName(shortName));
   return {
-    name: venue?.name ?? event.venueId,
-    shortName: venue?.shortName ?? event.venueId,
+    name,
+    shortName,
     color: venue?.color ?? "#1a1a1a",
-    locationHint: hint,
+    locationHint: redundantHint ? null : hint,
   };
 }
 
